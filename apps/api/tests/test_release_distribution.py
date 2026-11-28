@@ -108,8 +108,27 @@ with patch("socket.getaddrinfo", side_effect=AssertionError("offline fixture att
             config.write_text("ATLAS_INSTALL_METHOD=docker_compose\n" + "".join(f"{key}={secrets.token_hex(32)}\n" for key in ("POSTGRES_PASSWORD", "AUTH_SECRET_KEY", "ATLAS_DATA_ENCRYPTION_KEY")))
             config.chmod(0o600)
             before = config.read_bytes()
+            docker = tmp_path / "docker"
+            docker.write_text(f"#!{sys.executable}\n" + """
+import json
+import sys
+
+args = sys.argv[1:]
+if args[-4:] == ["config", "--format", "json", "api"]:
+    print(json.dumps({"name": "atlas", "services": {"api": {"environment": {"ATLAS_ONBOARDING_PREVIEW": "true"}}}}))
+elif args[-4:] == ["ps", "--all", "--quiet", "api"]:
+    print("a" * 64)
+elif args[:2] == ["container", "inspect"]:
+    print("running", "atlas", "api", "False", sep=chr(10))
+elif args[0] == "exec" and args[-1] == "ATLAS_ONBOARDING_PREVIEW":
+    print("null")
+else:
+    sys.exit("Unexpected Docker operation during validation")
+""")
+            docker.chmod(0o700)
             subprocess.run([sys.executable, str(tree / "infra/install/upgrade.py"), "--method", method,
-                            "--env-file", str(config), "--validate-only"], check=True, capture_output=True)
+                            "--env-file", str(config), "--validate-only"], check=True, capture_output=True,
+                           env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"})
             assert config.read_bytes() == before
         else:
             subprocess.run([sys.executable, str(tree / "infra/install/native.py"), "--help"], check=True, capture_output=True)
@@ -304,18 +323,118 @@ def installer_module(name):
 def test_docker_upgrade_stops_writers_after_build_and_preserves_configuration(monkeypatch, tmp_path):
     module = installer_module("upgrade")
     calls = []
-    monkeypatch.setattr(module, "run", lambda arguments, **kwargs: calls.append(arguments))
+    monkeypatch.setenv(module.ONBOARDING_OVERRIDE, "false")
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "atlas-existing")
+    def run(arguments, *, env):
+        assert module.ONBOARDING_OVERRIDE not in env
+        assert env["COMPOSE_PROJECT_NAME"] == "atlas-existing"
+        calls.append(arguments[6:])
+    def preflight(compose, env, shell_override):
+        assert shell_override == "false"
+        calls.append(["preflight"])
+        return "atlas-existing", "false", "a" * 64, "false"
+    monkeypatch.setattr(module, "run", run)
+    monkeypatch.setattr(module, "docker_upgrade_preflight", preflight)
+    monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("b" * 64, "false"))
+    monkeypatch.setattr(module, "add_runtime_configuration", lambda *_: None)
     monkeypatch.setattr(module, "protected_configuration", lambda path, method: {})
     environment = tmp_path / "existing.env"
     environment.write_text("operator configuration"); before = environment.read_bytes()
     module.docker_upgrade(environment)
-    tails = [call[6:] for call in calls]
-    assert tails[0] == ["config", "--quiet"]
-    assert tails[1] == ["build", "api", "web", "worker", "runtime", "runtime-init", "connector-bootstrap"]
-    assert tails[2] == ["stop", "gateway", "web", "worker", "api"]
-    assert "up" in tails[3]
+    assert calls[:4] == [
+        ["preflight"],
+        ["build", "api", "web", "worker", "runtime", "runtime-init", "connector-bootstrap"],
+        ["preflight"],
+        ["stop", "gateway", "web", "worker", "api"],
+    ]
+    assert calls[4][0] == "up"
     assert not any("down" in call or "-v" in call for call in calls)
     assert environment.read_bytes() == before
+
+
+@pytest.mark.parametrize(("current", "candidate", "accepted"), [
+    (None, "true", True), (None, "false", True),
+    ("false", "false", True), ("false", "true", False),
+    ("", "", True), ("", "true", False),
+    ("TrUe", "TrUe", True), ("TrUe", "true", False),
+    (" true ", " true ", True), (" true ", "true", False),
+    ("invalid", "", False), ("true", "false", False),
+])
+def test_onboarding_upgrade_compares_exact_effective_override(monkeypatch, current, candidate, accepted):
+    module = installer_module("upgrade")
+    monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", candidate))
+    monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("a" * 64, current))
+    if accepted:
+        assert module.docker_upgrade_preflight([], {}) == ("atlas", candidate, "a" * 64, current)
+    else:
+        with pytest.raises(ValueError, match="blocked before cutover.*exact running value"):
+            module.docker_upgrade_preflight([], {})
+
+
+def test_onboarding_upgrade_refuses_conflicting_upgrade_shell_override(monkeypatch):
+    module = installer_module("upgrade")
+    monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "true"))
+    monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("a" * 64, None))
+    with pytest.raises(ValueError, match="blocked before cutover.*upgrade shell.*Unset it"):
+        module.docker_upgrade_preflight([], {}, "false")
+    assert module.docker_upgrade_preflight([], {}, "true") == ("atlas", "true", "a" * 64, None)
+
+
+@pytest.mark.parametrize(("identifiers", "inspection", "probe"), [
+    ("", "", "null"),
+    ("a" * 64 + "\n" + "b" * 64, "", "null"),
+    ("a" * 64, "exited\natlas\napi\nFalse", "null"),
+    ("a" * 64, "running\nother\napi\nFalse", "null"),
+    ("a" * 64, "running\natlas\napi\nTrue", "null"),
+    ("a" * 64, "running\natlas\napi\nFalse", "{"),
+    ("a" * 64, "running\natlas\napi\nFalse", 1),
+])
+def test_upgrade_refuses_indeterminate_api_configuration(monkeypatch, identifiers, inspection, probe):
+    module = installer_module("upgrade")
+    def output(args, env):
+        if args[:2] == ["docker", "exec"]:
+            if probe == 1:
+                raise subprocess.CalledProcessError(1, args, stderr="private engine diagnostics")
+            return probe
+        return inspection if args[:2] == ["docker", "container"] else identifiers
+    monkeypatch.setattr(module, "compose_output", output)
+    monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "true"))
+    with pytest.raises(ValueError, match="blocked before cutover.*start its original API") as error:
+        module.docker_upgrade_preflight(["docker", "compose"], {})
+    assert "private engine diagnostics" not in str(error.value)
+
+
+@pytest.mark.parametrize("api_unavailable", [True, False])
+def test_upgrade_rechecks_api_before_cutover_without_writing_configuration(monkeypatch, tmp_path, api_unavailable):
+    module = installer_module("upgrade")
+    from configuration import generate_configuration
+
+    environment = tmp_path / "existing.env"
+    generate_configuration(environment, "docker_compose", ingress={})
+    before = re.sub(rb"^ATLAS_RUNTIME_URL=.*\n", b"", environment.read_bytes(), flags=re.M)
+    environment.write_bytes(before)
+    environment.chmod(0o640)
+    before_mode = environment.stat().st_mode
+    calls = []
+
+    def running_api(*_):
+        calls.append("inspect")
+        if calls == ["inspect"]:
+            return "a" * 64, "false"
+        if api_unavailable:
+            raise ValueError("Could not verify the running API")
+        return "b" * 64, "false"
+
+    monkeypatch.delenv(module.ONBOARDING_OVERRIDE, raising=False)
+    monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "false"))
+    monkeypatch.setattr(module, "running_api_configuration", running_api)
+    monkeypatch.setattr(module, "run", lambda arguments, **kw: calls.append(arguments[6]))
+    with pytest.raises(ValueError, match="Upgrade blocked before cutover"):
+        module.docker_upgrade(environment)
+    assert calls == ["inspect", "build", "inspect"]
+    configuration_unchanged = environment.read_bytes() == before
+    assert configuration_unchanged, "Preflight refusal changed the protected env-file"
+    assert environment.stat().st_mode == before_mode
 
 
 def test_native_upgrade_reuses_install_primitives_and_preserves_state(monkeypatch, tmp_path):

@@ -445,7 +445,7 @@ export function OnboardingSession({ customerId, siteId }) {
         selected = false;
       }
       if (signal.aborted) return;
-      if (!selected) setSetupHandoff({ path, status: progress.status });
+      if (!selected) setSetupHandoff(path);
     }
     try {
       router.replace(authenticatedHome(user));

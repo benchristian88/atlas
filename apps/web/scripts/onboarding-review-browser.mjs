@@ -102,8 +102,9 @@ export async function checkReviewReady({
   await gapAction.waitFor();
   await action(page, "Review Integration issues").waitFor();
   const integrations = stageRow("Add integrations").getByRole("list", { name: "Configured Integrations" });
-  await integrations.getByText("Failed", { exact: true }).waitFor();
-  await integrations.getByText("Unconfigured", { exact: true }).waitFor();
+  const integration = name => integrations.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+  await integration("Failed discovery " + "LongIntegrationName".repeat(6)).getByText("Failed", { exact: true }).waitFor();
+  await integration("Incomplete configuration fixture").getByText("Unconfigured", { exact: true }).waitFor();
   assert.deepEqual(writes, []);
 
   for (const title of ["Environment", "Capabilities", "Add integrations", "Discovery review", "Link Services"]) {
@@ -347,17 +348,16 @@ export async function checkReviewReady({
   await page.route(contextUrl, route => route.fulfill({ status: 503, json: { detail: "Workspace temporarily unavailable" } }), { times: 1 });
   await action(page, "Save & exit").click();
   await page.waitForURL("**/dashboard");
-  const savedNotice = page.getByRole("status").filter({ hasText: "Setup progress was saved." });
-  await savedNotice.waitFor();
+  const recovery = link(page.getByRole("status"), "Open guided setup");
+  await recovery.waitFor();
   await assertWorkspace(manualCustomer.id, manualSite.id);
   const saved = await progress(workshopHref);
   assert.equal(saved.status, "saved");
   assert.equal(saved.current_stage, "review_ready");
   assert.equal(saved.version, beforeFailedSave.version + 1);
   assert.deepEqual(saved.stage_decisions, initial.stage_decisions);
-  const resume = link(savedNotice, "Resume saved setup");
-  assert.equal(await resume.getAttribute("href"), workshopHref);
-  await resume.click();
+  assert.equal(await recovery.getAttribute("href"), workshopHref);
+  await recovery.click();
   await resumeWithKeyboard(page, stage);
   await loaded.waitFor();
   const resumed = await progress(workshopHref);

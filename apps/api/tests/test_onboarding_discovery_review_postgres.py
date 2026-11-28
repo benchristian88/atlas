@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import secrets
 from threading import Barrier, Event
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 import pytest
@@ -329,12 +329,15 @@ def test_rollback_then_competing_decisions_and_revoked_permissions(env, review_s
     assert page(actor, pair)["eligible"] == 1
 
 
-def test_discovery_review_preview_gate(env, review_site, monkeypatch):
+def test_discovery_review_availability(env, review_site, monkeypatch):
     pair = review_site()
     actor = env.actor(GRANTS)
     state = state_at_review(actor, pair)
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     assert actor.client.get(REVIEW, headers=scope_headers(pair)).status_code == 404
+    assert actor.client.post(REVIEW + "/accept", headers=scope_headers(pair),
+                             json={"items": [{"id": str(uuid4()), "version": "0" * 64}]}).status_code == 404
+    assert actor.client.get("/api/reconciliation-entities", headers=scope_headers(pair)).status_code == 200
     assert advance(actor, pair, state["version"], "skipped").status_code == 404
 
 
@@ -344,7 +347,7 @@ def test_proxmox_identity_case_uses_canonical_comparison_and_decision(cases, mon
     from app.authorization import get_principal
 
     monkeypatch.setenv("AUTH_SECRET_KEY", secrets.token_hex(48))
-    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "true")
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
     case = cases()
     case.seed()
     case.retire()

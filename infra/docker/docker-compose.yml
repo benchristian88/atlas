@@ -43,6 +43,8 @@ services:
       # gateway sanitizes public headers before Uvicorn interprets them.
       FORWARDED_ALLOW_IPS: "*"
       ATLAS_INSTALL_METHOD: ${ATLAS_INSTALL_METHOD:-docker_compose}
+      # A set but empty override must reach the API as an empty value.
+      ATLAS_ONBOARDING_PREVIEW: ${ATLAS_ONBOARDING_PREVIEW-true}
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       ATLAS_STATE_DIR: /var/lib/atlas
       ATLAS_RUNTIME_ENABLED: ${ATLAS_RUNTIME_ENABLED:-true}

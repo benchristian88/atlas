@@ -27,6 +27,9 @@ curated knowledge is first-class; you can start without a discovery integration.
   and reconciliation keep observations separate from accepted knowledge.
 - **Local administration:** scoped permissions, secure first-run setup, local
   authentication, optional TOTP MFA and audit history.
+- **Guided setup:** optional Dashboard entry for authorized operators, with
+  Homelab and Blank profiles, saved Site progress and explicit completion.
+  [First-run and guided setup](docs/deployment/installation.md#first-run-browser-experience).
 - **Recovery and updates:** passphrase-encrypted portable backups, packaged
   installation and upgrades, and informational release checks.
 
@@ -40,9 +43,10 @@ or certify recovery readiness.
 Atlas is an actively developed **beta** focused on homelab and self-hosted use.
 The core platform, secure deployment, backup/restore, dependency and knowledge
 capabilities, and release/update infrastructure are implemented. First-party
-integration workflows and guided onboarding are the substantial remaining
-product work toward **1.0.0**, followed by final UX, documentation, screenshots
-and security/release qualification. There is no promised release date.
+integration workflows remain product work toward **1.0.0**, alongside final UX,
+documentation, screenshots and security/release qualification. Guided onboarding
+is implemented and enabled by default in this source tree. Independent acceptance,
+PR CI and release publication are separate gates. There is no promised release date.
 
 The Proxmox adapter and vendor-neutral plugin contracts exist, but live
 configure/test/run/reconcile operation is not yet an end-to-end product feature.

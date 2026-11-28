@@ -12,7 +12,10 @@ application data-encryption material, inside passphrase-authenticated encryption
 It preserves accounts/password hashes, access assignments, customers/sites,
 inventory, Services/Business Functions, relationships, accepted knowledge and
 history, settings, documents, audit history, active MFA/recovery verifiers and
-encrypted Integration credential revisions.
+encrypted Integration credential revisions. The archive also preserves the
+source installation's onboarding identity, shared Site progress, drafts,
+catalogue receipts, completion history and personal dismissals. A fresh host
+with a restored database uses that database's existing setup state.
 
 It does not contain application binaries/images, source `.env`, database or
 Redis credentials, authentication signing key, bind/network/host settings,

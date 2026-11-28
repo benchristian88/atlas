@@ -99,7 +99,7 @@ export default function DashboardPage() {
   const { hasAnyPermission, hasPermission } = useAuth();
   const workspace = useWorkspaceContext();
   const { setupHandoff, setSetupHandoff } = workspace;
-  const [setupReceipt, setSetupReceipt] = useState(null);
+  const [handoffPath, setHandoffPath] = useState(setupHandoff);
   const [data, setData] = useState({});
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -107,7 +107,7 @@ export default function DashboardPage() {
   const canGraph = hasAnyPermission(["assets.view", "services.view", "business_functions.view"]);
   useEffect(() => {
     if (setupHandoff) {
-      setSetupReceipt(setupHandoff);
+      setHandoffPath(setupHandoff);
       setSetupHandoff(null);
     }
   }, [setupHandoff, setSetupHandoff]);
@@ -122,12 +122,8 @@ export default function DashboardPage() {
   }, [canView, canGraph, hasPermission, workspace.customerId, workspace.siteId, retry]);
   if (!canView) return <AccessDenied />;
   return <div className="operations-page">
-    <DashboardOnboardingHeader key={workspace.reloadKey} customerId={workspace.customerId} siteId={workspace.siteId}>
-      {setupReceipt && <p className="status-banner" role="status">
-        {setupReceipt.status === "completed" ? <>Setup is complete. The Dashboard is using the available workspace. <Link href={setupReceipt.path}>View completed setup</Link></>
-          : <>Setup progress was saved. <Link href={setupReceipt.path}>Resume saved setup</Link></>}
-      </p>}
-    </DashboardOnboardingHeader>
+    <DashboardOnboardingHeader key={workspace.reloadKey} customerId={workspace.customerId} siteId={workspace.siteId}
+      handoffPath={handoffPath} />
     {!workspace.customerId || !workspace.siteId ? <section className="ops-card"><h2>Set up your environment</h2><p>Select a Customer and Site to build your service landscape.</p>{hasPermission("sites.manage") && <Link className="text-button" href="/admin/sites">Manage Sites →</Link>}</section> : <>
       {error && <div className="error-banner" role="alert">{error} <button className="text-button" onClick={() => setRetry((n) => n + 1)} type="button">Try again</button></div>}
       <div className="ops-dashboard">{WIDGETS.map((widget) => { const Component = widgetComponents[widget.id]; return <div className={`widget-${widget.id}`} data-widget-id={widget.id} key={widget.id}><Component {...data} workspace={workspace} hasPermission={hasPermission} /></div>; })}</div>

@@ -805,7 +805,7 @@ def test_permissions_scope_receipt_and_disabled_routes(env, monkeypatch):
     assert verify_only.post(path + "/apply", json=command).status_code == 404
     assert scoped.post(path + "/apply", json=command).status_code == 403
     assert manager_no_link_view.post(path + "/apply", json=command).status_code == 404
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     for method, suffix, data in [
         ("GET", "", None), ("POST", "/preview", {"version": 4, "selection": subset()}),
         ("PUT", "/draft", {"version": 4, "selection": subset()}),
