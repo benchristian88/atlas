@@ -183,6 +183,13 @@ setting is redacted/read-only through Settings. `AUTH_SECRET_KEY` and target dat
 key/environment files are never imported or rewritten. A restored installation
 must have a usable global Master and consistent active MFA, and stays initialized.
 
+Restore finalization runs the canonical
+[Knowledge Completeness repair](knowledge-completeness.md#requirement-lifecycle-and-upgrade-repair)
+after migration and system seeding, while maintenance still blocks normal
+access. The repair, its system audit marker and `restore.completed` commit in
+the same transaction. An archive with the marker skips the repair. A repair
+failure follows the existing rollback or local recovery path.
+
 Redis is flushed before normal operation resumes. On failure after replacement,
 the original database is restored from the protected rollback archive, validated
 and audited. Safe rollback clears maintenance. Failed rollback or a crash in

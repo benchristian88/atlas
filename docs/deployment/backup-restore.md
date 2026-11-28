@@ -86,6 +86,12 @@ are authenticated and rewrapped in one transaction to the
 target data key; no source `.env` or signing key is needed. Source/target old
 sessions and challenges are invalidated. Setup remains permanently closed.
 
+Restore finalization repairs legacy Knowledge Completeness data before normal
+access resumes. It clears current obligations from inactive requirements and
+retired Assets, corrects affected totals and retains gap history. Previously
+repaired backups keep their repair marker and history. You can sign in after
+restore completes without restarting Atlas.
+
 Incorrect passphrase/corrupt/unsupported backup leaves application data in place;
 normal password/factor verification still updates its security bookkeeping.
 A failure after replacement attempts automatic rollback. A successful rollback

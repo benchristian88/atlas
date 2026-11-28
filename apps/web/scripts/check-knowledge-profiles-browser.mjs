@@ -31,7 +31,8 @@ try {
       const method = route.request().method();
       const permissions = ["asset_types.view", "service_types.view", "asset_types.manage", "service_types.manage", ...(canView ? ["knowledge_requirements.view"] : []), ...(canManage ? ["knowledge_requirements.manage"] : [])];
       let body = [];
-      if (path === "/api/auth/me") body = { id: "fixture", email: "profile@example.test", display_name: "Profile tester", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
+      if (path === "/api/setup/status") body = { state: "INITIALISED" };
+      else if (path === "/api/auth/me") body = { id: "fixture", email: "profile@example.test", display_name: "Profile tester", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
       else if (path === "/api/context") body = { customers: [], sites: [], global_access: true };
       else if (path === `/api/${entity}-types`) body = [{ id: typeId, name: "Example", key: "example", active: true }];
       else if (path === "/api/knowledge-requirements") {
@@ -160,7 +161,9 @@ try {
     assert.equal(await entry.getAttribute("href"), globalPath);
     assert.ok((await entry.getAttribute("class")).includes("button-secondary"));
     assert.ok((await page.getByRole("button", { name: `Add ${entity === "asset" ? "Asset" : "Service"} type`, exact: true }).getAttribute("class")).includes("button-primary"));
-    assert.equal(await page.locator(".admin-tabs a").count(), 2);
+    const referenceTabs = page.locator(".admin-tabs");
+    assert.equal(await referenceTabs.locator('a[href="/admin/asset-types"]').count(), 1);
+    assert.equal(await referenceTabs.locator('a[href="/admin/service-types"]').count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "type-list heading actions fit the viewport");
     await page.screenshot({ path: `${output}/${entity}-types-${theme}-${width}.png`, fullPage: true });
     await entry.focus(); await page.keyboard.press("Enter");

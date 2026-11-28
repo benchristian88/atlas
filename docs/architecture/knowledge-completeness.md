@@ -12,7 +12,7 @@ Atlas separates three kinds of knowledge state:
 
 ## Data model
 
-`KnowledgeRequirementDefinition` stores database-driven, non-executable rules. Applicability is partitioned by `entity_type`: Asset profiles include only Asset requirements and Service profiles include only Service requirements. Within that entity type, a null `asset_type_id` (Asset) or `service_type_id` (Service) is global; otherwise the immutable type UUID anchors a type profile. Human-readable type and relationship names are resolved at read time, so renames do not break rules. References use restrictive foreign keys and are validated before persistence.
+`KnowledgeRequirementDefinition` stores database-driven, non-executable rules. Applicability is partitioned by `entity_type`: Asset profiles include only Asset requirements and Service profiles include only Service requirements. Within that entity type, a null `asset_type_id` (Asset) or `service_type_id` (Service) is global; otherwise the immutable type UUID anchors a type profile. Customer and Site grants scope access to entities and their results. Requirement definitions are managed globally. Human-readable type and relationship names are resolved at read time, so renames do not break rules. References use restrictive foreign keys and are validated before persistence.
 
 `KnowledgeGap` stores the lifecycle of a failed rule for an entity. A PostgreSQL partial unique index permits only one active (`open`, `deferred`, or `exception`) gap for a requirement/entity pair while retaining resolved and superseded history.
 
@@ -24,7 +24,37 @@ All three use Atlas's Python `uuid4` model convention and PostgreSQL `gen_random
 
 The deterministic evaluator loads active global requirements plus the profile for the asset's current Asset Type. It validates each structured rule, evaluates current operational state, opens or updates one gap, resolves satisfied gaps, supersedes no-longer-applicable gaps, processes expired exceptions/deferrals, and refreshes the summary in one transaction.
 
-Direct mutations use a database savepoint. An unexpected evaluator defect leaves the valid operational edit intact and records `not_evaluated` rather than false completeness. Profile-wide reevaluation is bounded; no new broker or background system is introduced.
+Direct knowledge mutations use a database savepoint. An unexpected evaluator defect leaves the valid operational edit intact and records `not_evaluated` rather than false completeness. Explicit bulk reevaluation remains bounded.
+
+## Requirement lifecycle and upgrade repair
+
+Policy changes flush the requirement state before evaluation and rebuild all
+affected current summaries in the same transaction as the configuration audit.
+Deactivation supersedes open, deferred and excepted gaps. The original rows,
+assignments, deferral and exception dispositions, and audit remain available.
+Reactivation checks current knowledge and opens a fresh gap where an applicable
+requirement still fails. The earlier gap keeps its history and disposition.
+
+PostgreSQL evaluations hold a shared transaction advisory lock for their
+entity kind. Policy writers try an exclusive lock before selecting entities
+and lock those rows in UUID order without waiting. A writer encountering a
+conflict returns the existing retryable conflict response. This avoids waiting
+on entities already locked by evaluations, moves or knowledge edits. An
+evaluation of a concurrently inserted entity reads committed policy after the
+writer finishes. The synchronous policy pass covers the whole affected profile,
+including entities beyond the limit used by the explicit batch endpoint.
+
+On startup and during encrypted backup restore finalization, Atlas checks the
+database for the repair's system audit marker. When it is absent, Atlas
+rebuilds affected live profiles with inactive requirements and supersedes active
+gaps left on retired Assets. It includes summaries that counted a previously
+satisfied inactive requirement. The repair and marker commit together before
+normal access resumes. During restore they share the finalization transaction
+with the restore completion audit. A repair failure follows the existing
+[restore rollback and recovery path](encrypted-backup-restore.md#quiescence-failure-and-key-portability).
+The marker travels with an encrypted backup and prevents replay on restore.
+The repair uses the current schema and the normal evaluator. Reads perform no
+repair writes.
 
 Statuses are:
 
@@ -68,6 +98,16 @@ decision about cross-scope Gap history visibility. Where an earlier move left
 active gaps in the wrong scope, Atlas also hides summaries that could still
 count those gaps. A successful reevaluation supersedes the mismatched rows and
 creates current gaps as needed.
+
+## Retired Assets
+
+Manual and reconciliation retirement supersede active gaps in the same
+transaction while retaining the previous summary and gap history. Current
+completeness reads, metrics and assessment filters exclude retired Assets.
+Asset detail labels their gap history and pauses assessment. Explicit
+restoration checks current knowledge and creates fresh gaps where applicable.
+Assets that are missing or temporarily no longer observed remain eligible
+unless an operator retires them.
 
 ## Knowledge Gaps workspace
 
@@ -125,7 +165,9 @@ existing create, patch, activate/deactivate and delete APIs and authorization.
 The global list supplies `can_delete` using the existing system-defined/history
 rules. Delete is offered only for custom requirements without gap history; the
 DELETE endpoint rechecks eligibility. Built-in requirements and requirements with
-history can still be deactivated. An empty global Asset list is valid and never
+history can still be deactivated, and global management identifies the reason
+each restriction applies. Affected-entity counts respect the caller's inventory
+view grants. An empty global Asset list is valid and never
 creates baseline requirements automatically. No database schema changes or new
 permissions are needed.
 

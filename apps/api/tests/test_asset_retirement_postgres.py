@@ -36,7 +36,7 @@ def assert_dashboard_asset_counts(inventory, total, non_retired, *, headers=None
         summary = response.json()
         assert (summary['assets'], summary['non_retired_assets']) == (total, non_retired)
         # These callers have no completeness records in their summary.
-        assert summary['assets_not_evaluated'] == total
+        assert summary['assets_not_evaluated'] == non_retired
 
 
 def test_retirement_collection_history_and_edges(inventory):

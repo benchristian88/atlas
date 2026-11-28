@@ -25,6 +25,12 @@ Retired Asset detail, facts, Changes, source associations and audit remain
 available with their existing permissions.
 Missing, inactive, unknown and other statuses retain their previous visibility.
 
+Retirement pauses Knowledge Completeness assessment and supersedes outstanding
+gaps. Asset detail keeps the gap history. Knowledge Gaps, Dashboard and Review
+& Ready exclude retired Assets from active gap counts. When an operator restores
+an Asset to active, Atlas evaluates the currently applicable requirements
+against its current knowledge.
+
 An Interface linked to retained discovery history cannot be deleted, even after
 removing relationships or disabling its source. The refusal explains this without
 exposing source identifiers. If its Asset is out of service, use reconciliation

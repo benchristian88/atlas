@@ -32,7 +32,7 @@ def _not_deleted_reference(kind, entity_id):
     )
 
 
-def _matches_live_completeness_scope(row):
+def _matches_live_completeness_scope(row, *, asset_condition=True):
     assets = Asset.__table__
     services = Service.__table__
     return or_(
@@ -40,6 +40,7 @@ def _matches_live_completeness_scope(row):
             assets.c.id == row.entity_id,
             assets.c.customer_id == row.customer_id,
             assets.c.site_id.is_not_distinct_from(row.site_id),
+            asset_condition,
         ).correlate_except(assets).exists(),
         (row.entity_type == "service") & select(services.c.id).where(
             services.c.id == row.entity_id,
@@ -60,7 +61,7 @@ def _matches_live_summary_scope(row):
         gaps.c.status.in_(("open", "deferred", "exception")),
         or_(gaps.c.customer_id != row.customer_id, gaps.c.site_id.is_distinct_from(row.site_id)),
     ).correlate_except(gaps).exists()
-    return _matches_live_completeness_scope(row) & ~stale_gap
+    return _matches_live_completeness_scope(row, asset_condition=Asset.__table__.c.status != "retired") & ~stale_gap
 
 
 @event.listens_for(Session, "do_orm_execute")
@@ -76,6 +77,16 @@ def exclude_entity_tombstones(execute_state):
         # Scope filters on persisted completeness rows are safe only while the
         # row still belongs to the live entity's customer and site.
         execute_state.statement = execute_state.statement.options(
-            with_loader_criteria(KnowledgeGap, _matches_live_completeness_scope, include_aliases=True),
+            with_loader_criteria(KnowledgeGap, _matches_projected_gap_scope, include_aliases=True),
             with_loader_criteria(KnowledgeCompletenessSummary, _matches_live_summary_scope, include_aliases=True),
         )
+
+
+def _matches_projected_gap_scope(row):
+    return _matches_live_completeness_scope(
+        row,
+        asset_condition=or_(
+            Asset.__table__.c.status != "retired",
+            row.status.in_(("resolved", "superseded")),
+        ),
+    )

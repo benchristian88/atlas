@@ -163,7 +163,7 @@ def list_assets(
             )
         )
     if completeness_status or has_critical_gaps is not None or has_open_knowledge_gaps is not None or not_evaluated is not None:
-        query = query.outerjoin(
+        query = query.where(Asset.status != "retired").outerjoin(
             KnowledgeCompletenessSummary,
             (KnowledgeCompletenessSummary.entity_type == "asset")
             & (KnowledgeCompletenessSummary.entity_id == Asset.id),

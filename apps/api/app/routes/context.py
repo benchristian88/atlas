@@ -209,7 +209,7 @@ def dashboard_summary(
         "critical_knowledge_gap_count": sum(item.severity == "critical" for item in active_gaps),
         "high_knowledge_gap_count": sum(item.severity == "high" for item in active_gaps),
         "assets_with_critical_gaps": len({item.entity_id for item in active_asset_gaps if item.severity == "critical"}),
-        "assets_not_evaluated": max(0, asset_count_value - sum(item.completeness_status != "not_evaluated" for item in asset_completeness)),
+        "assets_not_evaluated": max(0, non_retired_asset_count - sum(item.completeness_status != "not_evaluated" for item in asset_completeness)),
         "assets_operationally_complete": sum(item.completeness_status in {"complete", "operationally_complete", "exception_accepted"} for item in asset_completeness),
         "expired_exception_count": sum(item.status == "exception" and item.exception_expires_at is not None and item.exception_expires_at <= now for item in gaps),
         "services": int(db.scalar(service_query) or 0),
