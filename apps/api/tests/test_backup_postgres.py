@@ -16,14 +16,15 @@ from fastapi.testclient import TestClient
 import pyotp
 import pytest
 from redis import Redis
-from sqlalchemy import create_engine, func, select, text
+from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.auth import COOKIE_NAME, create_session_token, hash_password, verify_password
 from app.database import get_db
 from app.main import app
 from app.models import (AccessAssignment, Asset, AssetIconCache, AssetInterface, AssetRelationship, AuditEvent,
-                        BusinessFunction, CriticalityLevel, Customer, InstallationState, MfaChallenge, MfaRecoveryCode,
+                        BusinessFunction, CriticalityLevel, Customer, InstallationState, KnowledgeAssertion, KnowledgeChange,
+                        KnowledgeCompletenessSummary, KnowledgeGap, KnowledgeRequirementDefinition, MfaChallenge, MfaRecoveryCode,
                         Network, OnboardingCapabilitySubmission, OnboardingInvitationDismissal, Role, Service, ServiceAssetDependency, ServiceType, Site, SiteOnboarding,
                         SystemSetting, User, UserMfa, Workspace, RelationshipType)
 from app.services import backup_runtime as runtime, backups, mfa
@@ -32,6 +33,8 @@ from app.services.backup_postgres import migration_config
 from app.services.encrypted_data import ENCRYPTED_DATA_ADAPTERS, rewrap_application_data
 from app.services.homelab_catalogue import load_catalogue
 from app.services.installation import SETUP_COOKIE, reset_setup_code, verify_setup_code
+from app.services.knowledge_completeness import ACTIVE_GAP_STATUSES
+from app.services.knowledge_requirement_lifecycle import REPAIR_EVENT
 from scripts.seed_system import seed_system
 
 pytestmark = pytest.mark.skipif(not (os.getenv("ATLAS_TEST_H3_SOURCE_URL") and os.getenv("ATLAS_TEST_H3_TARGET_URL")),
@@ -346,6 +349,171 @@ def test_failure_after_replace_automatically_recovers_original_database(installa
         assert db.scalar(select(SystemSetting.value_).where(SystemSetting.key == "rollback.sentinel")) == "original"
         assert db.scalar(select(func.count()).select_from(User)) == 0
         assert "restore.rollback_completed" in list(db.scalars(select(AuditEvent.event_type)))
+
+
+def test_live_restore_repairs_legacy_completeness_atomically_and_once(installations):
+    inst = installations
+    source, target = inst["source"], inst["target"]
+    email = "completeness-restore@example.com"
+    credentials = {"email": email, "password": inst["password"]}
+    for engine in (source, target):
+        with Session(engine) as db, db.begin():
+            seed_system(db)
+            role = db.scalar(select(Role).where(Role.name == "Master Administrator"))
+            operator = User(email=email, display_name="Restore operator", password_hash=hash_password(inst["password"]))
+            db.add(operator)
+            db.flush()
+            db.add(AccessAssignment(user_id=operator.id, role_id=role.id, scope_type="global"))
+            db.get(InstallationState, 1).initialized_at = datetime.now(timezone.utc)
+
+    engine = source
+
+    def database():
+        with Session(engine, autoflush=False, expire_on_commit=False) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = database
+    with TestClient(app) as client:
+        def call(method, path, status=200, **kwargs):
+            response = client.request(method, "/api" + path, **kwargs)
+            assert response.status_code == status, (path, response.status_code)
+            return response.json()
+
+        call("POST", "/auth/login", json=credentials)
+        workspace = call("GET", "/context")
+        customer, site = workspace["customers"][0]["id"], workspace["sites"][0]["id"]
+        missing, retired, satisfied = [
+            uuid.UUID(call("POST", "/assets", 201, json={
+                "name": name, "asset_type": "virtual_machine", "customer_id": customer, "site_id": site, **fields,
+            })["id"])
+            for name, fields in (("Missing vendor", {}), ("Retired fixture", {}), ("Satisfied vendor", {"vendor": "Known"}))
+        ]
+        vendor, model = [
+            uuid.UUID(call("POST", "/knowledge-requirements", 201, json={
+                "name": name, "key": "legacy_" + field, "rule_type": "field_present",
+                "rule_config_json": {"field": field}, "requirement_level": level, "severity": "medium",
+            })["id"])
+            for name, field, level in (("Asset Vendor", "vendor", "required"), ("Asset Model", "model", "recommended"))
+        ]
+        gap_id = uuid.UUID(next(
+            gap["id"] for gap in call("GET", f"/assets/{missing}/completeness")["active_gaps"]
+            if gap["requirement_definition_id"] == str(vendor)
+        ))
+        retired_gap_id = next(
+            gap["id"] for gap in call("GET", f"/assets/{retired}/completeness")["active_gaps"]
+            if gap["requirement_definition_id"] == str(model)
+        )
+        reason = "Wait for vendor inventory"
+        call("POST", f"/knowledge-gaps/{gap_id}/defer", json={
+            "reason": reason, "deferred_until": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
+        })
+        with source.begin() as connection:
+            # Recreate the persisted pre-B1 defect while keeping the fixture
+            # independent of historical application code.
+            connection.execute(update(KnowledgeRequirementDefinition).where(
+                KnowledgeRequirementDefinition.id == vendor,
+            ).values(active=False))
+            connection.execute(update(Asset).where(Asset.id == retired).values(status="retired"))
+            assert connection.scalar(select(KnowledgeCompletenessSummary.required_total).where(
+                KnowledgeCompletenessSummary.entity_id == satisfied,
+            )) == 1
+        archive = portable_backup(inst)
+        engine = target
+        inst["monkeypatch"].setenv("ATLAS_DATA_ENCRYPTION_KEY", inst["target_key"])
+        call("POST", "/auth/login", json=credentials)
+
+        def live_restore(path, during_restore=None):
+            job = call("POST", "/system-settings/restore/authorize", 202, json={
+                "current_password": inst["password"], "passphrase": inst["passphrase"], "acknowledgement": "RESTORE",
+            })
+            call("PUT", f"/system-settings/restore/{job['id']}/upload", 202, content=path.read_bytes())
+            if during_restore:
+                during_restore()
+            for _ in range(300):
+                status = call("GET", f"/restore-status/{job['id']}")
+                if status["state"] in {"failed", "complete"}:
+                    break
+                time.sleep(.05)
+            runtime.unlock(runtime.lock_file("operation.lock", exclusive=True, blocking=True))
+            return status
+
+        marker_query = select(AuditEvent.id).where(AuditEvent.event_type == REPAIR_EVENT)
+        completion_query = select(AuditEvent.id).where(AuditEvent.event_type == "restore.completed")
+        repair_flushed, release = threading.Event(), threading.Event()
+        repair = backups.repair_requirement_lifecycle
+
+        def fail_before_commit(db):
+            repair(db)
+            db.flush()
+            assert db.scalars(marker_query).one()
+            repair_flushed.set()
+            assert release.wait(10)
+            raise RuntimeError("Injected failure before repair commit")
+
+        def check_maintenance():
+            try:
+                assert repair_flushed.wait(10)
+                call("GET", "/assets", 503)
+                with target.connect() as connection:
+                    assert connection.scalar(marker_query) is None
+                    assert connection.scalar(select(KnowledgeGap.status).where(KnowledgeGap.id == gap_id)) == "deferred"
+            finally:
+                release.set()
+
+        with inst["monkeypatch"].context() as patch:
+            patch.setattr(backups, "repair_requirement_lifecycle", fail_before_commit)
+            failure = live_restore(archive, check_maintenance)
+        assert failure["state"] == "failed" and "original Atlas data was recovered" in failure["message"]
+        assert runtime.maintenance() is None
+        assert call("GET", "/assets") == []
+        with target.connect() as connection:
+            assert connection.scalar(marker_query) is None
+            assert connection.scalar(completion_query) is None
+            assert connection.scalars(select(AuditEvent.id).where(AuditEvent.event_type == "restore.rollback_completed")).one()
+
+        assert live_restore(archive)["state"] == "complete"
+        assert runtime.maintenance() is None
+        call("GET", "/auth/me", 401)
+        call("POST", "/auth/login", json=credentials)
+        assert call("GET", "/dashboard/summary")["open_knowledge_gap_count"] == 0
+        assert call("GET", "/knowledge-gaps", params={"requirement_id": str(vendor)}) == []
+        retired_completeness = call("GET", f"/assets/{retired}/completeness")
+        assert retired_completeness["active_gaps"] == []
+        assert any(gap["id"] == retired_gap_id and gap["status"] == "superseded"
+                   for gap in retired_completeness["resolved_gaps"])
+        assert call("GET", f"/assets/{satisfied}/completeness")["summary"]["required_total"] == 0
+        gaps = KnowledgeGap.__table__
+        with target.connect() as connection:
+            assert connection.execute(select(gaps.c.status, gaps.c.resolution_reason).where(
+                gaps.c.id == gap_id,
+            )).one() == ("superseded", reason)
+            assert connection.scalar(select(gaps.c.id).where(
+                gaps.c.status.in_(ACTIVE_GAP_STATUSES),
+                (gaps.c.requirement_definition_id == vendor) | (gaps.c.entity_id == retired),
+            )) is None
+            assert connection.scalars(select(AuditEvent.id).where(
+                AuditEvent.target_id == gap_id, AuditEvent.event_type == "knowledge_gap.deferred",
+            )).one()
+            assert connection.scalars(completion_query).one()
+
+        def snapshot(connection, models):
+            return tuple(connection.execute(select(row).order_by(row.c.id)).all()
+                         for row in (model.__table__ for model in models))
+
+        with source.connect() as before, target.connect() as after:
+            assertions = snapshot(before, (KnowledgeAssertion,))
+            assert assertions[0] and snapshot(after, (KnowledgeAssertion,)) == assertions
+            marker = after.scalars(marker_query).one()
+            models = (KnowledgeGap, KnowledgeCompletenessSummary, KnowledgeChange, KnowledgeAssertion)
+            repaired = snapshot(after, models)
+
+        work = inst["tmp"] / "repaired-work"
+        work.mkdir(mode=0o700)
+        inst["jobs"].service.create(work, inst["passphrase"])
+        assert live_restore(work / "backup.atlasbackup")["state"] == "complete"
+        with target.connect() as connection:
+            assert connection.scalars(marker_query).one() == marker
+            assert snapshot(connection, models) == repaired
 
 
 def test_failed_rollback_crash_restart_keeps_encrypted_recovery_and_fail_closed(installations):

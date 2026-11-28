@@ -27,6 +27,7 @@ from app.services.backup_archive import BackupError, decrypt_archive, encrypt_ar
 from app.services.backup_postgres import PostgresBackup, migration_config, supported_revision
 from app.services.encrypted_data import rewrap_application_data
 from app.services.installation import installation_state, require_uninitialized
+from app.services.knowledge_requirement_lifecycle import repair_requirement_lifecycle
 
 RESTORE_EPOCH_KEY = "auth.restore_epoch"
 logger = logging.getLogger("atlas.backup")
@@ -167,6 +168,7 @@ class BackupService:
                                           description="Internal session revocation generation after restore.")
                     db.add(epoch)
                 epoch.value_ = str(uuid.uuid4())
+                repair_requirement_lifecycle(db)
                 add_audit_event(db, action="restore.completed", target_type="installation",
                                 actor_email=actor_email, metadata={
                                     "source_revision": opened.manifest.source_revision,

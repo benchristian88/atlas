@@ -8,8 +8,9 @@ from sqlalchemy.exc import OperationalError
 
 from app.auth import _secret_key
 from app.config import data_encryption_key
-from app.database import engine
+from app.database import SessionLocal, engine
 from app.release import build_metadata
+from app.services.knowledge_requirement_lifecycle import repair_requirement_lifecycle
 from scripts.seed_system import main as seed_system
 
 
@@ -33,6 +34,8 @@ def main() -> None:
             if subprocess.run(["alembic", "upgrade", "head"]).returncode:
                 raise SystemExit("Atlas migration failed")
             seed_system()
+            with SessionLocal.begin() as db:
+                repair_requirement_lifecycle(db)
     else:
         print("Atlas remains in maintenance mode; use the local backup recover command.")
     os.execvp("uvicorn", ["uvicorn", "app.main:app", "--host", os.getenv("ATLAS_API_HOST", "0.0.0.0"), "--port", "8000"])

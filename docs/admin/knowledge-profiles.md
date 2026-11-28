@@ -12,9 +12,20 @@ Typical starter profiles are policy examples, not built-in type-name logic:
 - Switch: require an uplink unless a selected network-role custom field is `root` or `core`; recommend model, firmware, location, and management IP.
 - Firewall/router: require a management interface, select appropriate internal/WAN relationships, and recommend backup/configuration knowledge.
 
-Rules reference stable record IDs, so renaming display names is safe. Atlas blocks deletion of referenced definitions. Deactivation marks affected configuration invalid and prevents the evaluator from silently declaring assets complete. Correct the reference or deactivate the requirement, then reevaluate affected assets.
+Rules reference stable record IDs, so renaming display names is safe. Atlas
+blocks deletion of referenced definitions. Deactivating a rule reference marks
+affected configuration invalid. Correct the reference or deactivate the
+requirement.
 
-Changing a profile may open or resolve gaps on its assets. Atlas performs a bounded synchronous pass and exposes a batch reevaluation API for controlled follow-up. Existing assets remain valid even when policy finds gaps.
+Use **Deactivate** to remove a requirement from current assessment and keep its
+gap history. Atlas supersedes open, deferred and excepted gaps and updates
+completeness across the affected profile. **Reactivate** checks current
+knowledge and opens a fresh gap only where an applicable requirement still
+fails. Previous assignments, deferrals and exceptions stay in history.
+
+Custom requirements with no gap history can be deleted. Atlas protects system
+requirements and requirements with retained gap history. Deactivate those
+requirements to remove them from current assessment.
 
 Gap actions live on Asset detail and the Operations **Knowledge Gaps** page:
 

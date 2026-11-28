@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from fastapi import HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -68,6 +69,36 @@ def lock_completeness_entity(db: Session, model: type[Asset] | type[Service], en
     return db.get(model, entity_id, with_for_update={"key_share": True}, populate_existing=True)
 
 
+def lock_requirement_policy(db: Session, entity_type: str, *, exclusive: bool = False) -> None:
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    key = func.hashtextextended(f"atlas-knowledge-requirements:{entity_type}", 0)
+    if exclusive:
+        # A queued exclusive lock would also block later readers. Evaluators
+        # can already hold one entity lock while waiting to evaluate another.
+        if not db.scalar(select(func.pg_try_advisory_xact_lock(key))):
+            raise HTTPException(409, "Knowledge completeness is being updated. Retry the requirement change.")
+    else:
+        db.execute(select(func.pg_advisory_xact_lock_shared(key)))
+
+
+def supersede_gap(db: Session, gap: KnowledgeGap, reason: str, now: datetime, actor_user_id: uuid.UUID | None) -> None:
+    record_change(
+        db, customer_id=gap.customer_id, site_id=gap.site_id,
+        change_type="knowledge_gap_superseded", entity_type=gap.entity_type,
+        entity_id=gap.entity_id, entity_name=gap.entity_type.capitalize(),
+        predicate="knowledge_completeness", previous_value=gap.status,
+        new_value="superseded", actor_user_id=actor_user_id,
+        summary=f"Knowledge gap superseded. {reason}",
+        metadata={"knowledge_gap_id": gap.id, "requirement_definition_id": gap.requirement_definition_id},
+        occurred_at=now,
+    )
+    gap.status = "superseded"
+    gap.resolved_at = gap.last_state_changed_at = now
+    if gap.resolution_reason is None:
+        gap.resolution_reason = reason
+
+
 def _supersede_scope_gaps(db: Session, entity_type: str, entity: Asset | Service, *, scope_changed: bool = False, actor_user_id: uuid.UUID | None = None) -> bool:
     gaps = db.scalars(select(KnowledgeGap).where(
         KnowledgeGap.entity_type == entity_type,
@@ -79,25 +110,36 @@ def _supersede_scope_gaps(db: Session, entity_type: str, entity: Asset | Service
     for gap in gaps:
         if not scope_changed and (gap.customer_id, gap.site_id) == (entity.customer_id, entity.site_id):
             continue
-        record_change(
-            db, customer_id=gap.customer_id, site_id=gap.site_id,
-            change_type="knowledge_gap_superseded", entity_type=entity_type,
-            entity_id=entity.id, entity_name=entity_type.capitalize(),
-            predicate="knowledge_completeness", previous_value=gap.status,
-            new_value="superseded", actor_user_id=actor_user_id,
-            summary="Knowledge gap superseded because its entity scope changed",
-            metadata={"knowledge_gap_id": gap.id, "requirement_definition_id": gap.requirement_definition_id},
-            occurred_at=now,
-        )
-        gap.status = "superseded"
-        gap.resolved_at = gap.last_state_changed_at = now
-        if gap.resolution_reason is None:
-            gap.resolution_reason = "Entity scope changed"
+        supersede_gap(db, gap, "Entity scope changed", now, actor_user_id)
         changed = True
     if changed:
         # Release the active-per-requirement slot before inserting replacement gaps.
         db.flush()
     return changed
+
+
+def unevaluated_asset_summary(asset: Asset) -> KnowledgeCompletenessSummary:
+    return KnowledgeCompletenessSummary(
+        entity_type="asset", entity_id=asset.id,
+        customer_id=asset.customer_id, site_id=asset.site_id,
+        required_total=0, required_satisfied=0,
+        recommended_total=0, recommended_satisfied=0,
+        critical_gap_count=0, high_gap_count=0, open_gap_count=0,
+        exception_count=0, completeness_status="not_evaluated",
+        last_evaluated_at=None,
+    )
+
+
+def _retire_asset_completeness(db: Session, asset: Asset, actor_user_id: uuid.UUID | None) -> KnowledgeCompletenessSummary:
+    # The caller holds the entity lock. Keep its stored summary and dispositions as history.
+    gaps = db.scalars(select(KnowledgeGap).where(
+        KnowledgeGap.entity_type == "asset", KnowledgeGap.entity_id == asset.id,
+        KnowledgeGap.status.in_(ACTIVE_GAP_STATUSES),
+    ).execution_options(include_unmatched_completeness=True))
+    now = datetime.now(timezone.utc)
+    for gap in gaps:
+        supersede_gap(db, gap, "Asset was retired", now, actor_user_id)
+    return unevaluated_asset_summary(asset)
 
 
 def _stored_summary(db: Session, entity_type: str, entity: Asset | Service) -> KnowledgeCompletenessSummary:
@@ -322,6 +364,9 @@ def evaluate_asset(
     asset = lock_completeness_entity(db, Asset, asset_id)
     if asset is None:
         raise ValueError("Asset not found")
+    if asset.status == "retired":
+        return _retire_asset_completeness(db, asset, actor_user_id)
+    lock_requirement_policy(db, "asset")
     repaired_scope = _supersede_scope_gaps(db, "asset", asset, actor_user_id=actor_user_id)
     now = datetime.now(timezone.utc)
     asset_type = db.scalar(select(AssetType).where(AssetType.key == asset.asset_type))
@@ -414,7 +459,8 @@ def evaluate_asset(
     )):
         previous_gap_status = obsolete.status
         obsolete.status = "superseded"
-        obsolete.resolution_reason = "Asset profile or requirement applicability changed"
+        if obsolete.resolution_reason is None:
+            obsolete.resolution_reason = "Asset profile or requirement applicability changed"
         obsolete.resolved_at = now
         obsolete.last_evaluated_at = now
         obsolete.last_state_changed_at = now
@@ -478,6 +524,14 @@ def evaluate_asset_safely(
         # The transfer already holds the entity lock. Preserve this transition
         # in the outer transaction even if evaluation rolls back its savepoint.
         _supersede_scope_gaps(db, "asset", asset_or_id, scope_changed=True, actor_user_id=actor_user_id)
+    if isinstance(asset_or_id, Asset) and asset_or_id.status == "retired":
+        # Retirement and its gap transitions commit together, outside the
+        # evaluator savepoint used for ancillary operational edits.
+        asset = lock_completeness_entity(db, Asset, asset_id)
+        if asset is None:
+            return None
+        if asset.status == "retired":
+            return _retire_asset_completeness(db, asset, actor_user_id)
     try:
         with db.begin_nested():
             return evaluate_asset(
@@ -495,7 +549,7 @@ def evaluate_asset_safely(
 
 
 def evaluate_assets_for_asset_type(db: Session, asset_type_id: uuid.UUID | None, *, limit: int = 100, actor_user_id: uuid.UUID | None = None) -> int:
-    query = select(Asset).order_by(Asset.updated_at.desc()).limit(limit)
+    query = select(Asset).where(Asset.status != "retired").order_by(Asset.updated_at.desc()).limit(limit)
     if asset_type_id is not None:
         asset_type = db.get(AssetType, asset_type_id)
         if asset_type is None:
@@ -602,6 +656,7 @@ def evaluate_service(
     service = lock_completeness_entity(db, Service, service_id)
     if service is None or service.deleted_at is not None:
         raise ValueError("Service not found")
+    lock_requirement_policy(db, "service")
     repaired_scope = _supersede_scope_gaps(db, "service", service, actor_user_id=actor_user_id)
     now = datetime.now(timezone.utc)
     requirements = list(db.scalars(select(KnowledgeRequirementDefinition).where(
@@ -661,7 +716,9 @@ def evaluate_service(
         KnowledgeGap.status.in_(ACTIVE_GAP_STATUSES),
         KnowledgeGap.requirement_definition_id.not_in(applicable_ids or {uuid.UUID(int=0)}),
     )):
-        previous = obsolete.status; obsolete.status = "superseded"; obsolete.resolution_reason = "Service profile or requirement applicability changed"; obsolete.resolved_at = now; obsolete.last_evaluated_at = now; obsolete.last_state_changed_at = now
+        previous = obsolete.status; obsolete.status = "superseded"; obsolete.resolved_at = now; obsolete.last_evaluated_at = now; obsolete.last_state_changed_at = now
+        if obsolete.resolution_reason is None:
+            obsolete.resolution_reason = "Service profile or requirement applicability changed"
         _service_completeness_change(db, service, "knowledge_requirement_changed", f"{service.name} no longer has an applicable requirement for {obsolete.summary}", gap=obsolete, actor_user_id=actor_user_id, previous=previous, new="superseded")
 
     active_gaps = list(db.scalars(select(KnowledgeGap).where(KnowledgeGap.entity_type == "service", KnowledgeGap.entity_id == service.id, KnowledgeGap.status.in_(ACTIVE_GAP_STATUSES))))

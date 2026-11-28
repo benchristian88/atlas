@@ -11,7 +11,7 @@ from sqlalchemy import exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.audit import add_audit_event
-from app.authorization import Principal, RequestContext, require_any_permission, require_global, require_permission, require_scope, scope_condition
+from app.authorization import Principal, RequestContext, refresh_principal, require_any_permission, require_global, require_permission, require_scope, scope_condition
 from app.database import get_db
 from app.models import Asset, AssetType, KnowledgeCompletenessSummary, KnowledgeGap, KnowledgeRequirementDefinition, Service, ServiceType, User
 from app.routes.crud_helpers import commit, flush, not_found
@@ -27,11 +27,12 @@ from app.schemas import (
 )
 from app.services.knowledge_completeness import (
     ACTIVE_GAP_STATUSES, OPEN_GAP_STATUSES, REQUIRED_GAP_LEVELS, evaluate_asset,
-    evaluate_assets_for_asset_type, evaluate_service, evaluate_services_for_service_type,
-    lock_completeness_entity, scoped_completeness_query,
+    evaluate_assets_for_asset_type, evaluate_service, lock_completeness_entity,
+    lock_requirement_policy, scoped_completeness_query, unevaluated_asset_summary,
 )
 from app.services.knowledge_changes import record_change
 from app.services.knowledge_locks import concurrent_decision
+from app.services.knowledge_requirement_lifecycle import reevaluate_requirement_profile
 from app.services.knowledge_requirement_references import interpret_rule, validate_rule_config
 from app.utils.json_values import to_json_value
 
@@ -39,15 +40,24 @@ router = APIRouter(tags=["knowledge completeness"])
 GAP_ENTITY_MODELS = {"asset": Asset, "service": Service}
 
 
-def _requirement_response(db: Session, item: KnowledgeRequirementDefinition) -> dict:
+def _requirement_response(db: Session, item: KnowledgeRequirementDefinition, principal: Principal) -> dict:
     asset_type = db.get(AssetType, item.asset_type_id) if item.asset_type_id else None
     service_type = db.get(ServiceType, item.service_type_id) if item.service_type_id else None
     if item.entity_type == "service":
-        asset_count = int(db.scalar(select(func.count()).select_from(Service).where(Service.service_type_id == service_type.id)) or 0) if service_type else int(db.scalar(select(func.count()).select_from(Service)) or 0)
+        query = select(func.count()).select_from(Service).where(
+            scope_condition(principal, "services.view", Service.customer_id, Service.site_id),
+        )
+        if service_type:
+            query = query.where(Service.service_type_id == service_type.id)
     else:
-        asset_count = int(db.scalar(select(func.count()).select_from(Asset).where(Asset.asset_type == asset_type.key)) or 0) if asset_type else int(db.scalar(select(func.count()).select_from(Asset)) or 0)
+        query = select(func.count()).select_from(Asset).where(
+            scope_condition(principal, "assets.view", Asset.customer_id, Asset.site_id),
+            Asset.status != "retired",
+        )
+        if asset_type:
+            query = query.where(Asset.asset_type == asset_type.key)
     result = KnowledgeRequirementResponse.model_validate(item).model_dump()
-    result.update(asset_type_name=asset_type.name if asset_type else None, service_type_name=service_type.name if service_type else None, rule_summary=interpret_rule(db, item.rule_type, item.rule_config_json or {}), affected_asset_count=asset_count)
+    result.update(asset_type_name=asset_type.name if asset_type else None, service_type_name=service_type.name if service_type else None, rule_summary=interpret_rule(db, item.rule_type, item.rule_config_json or {}), affected_asset_count=int(db.scalar(query) or 0))
     return to_json_value(result)
 
 
@@ -88,10 +98,10 @@ def _entity_completeness_query(row, entity_type: str, entity: Asset | Service):
     )
 
 
-def _reevaluate_requirement_entities(db: Session, item: KnowledgeRequirementDefinition, actor_user_id: uuid.UUID | None) -> int:
-    if item.entity_type == "service":
-        return evaluate_services_for_service_type(db, item.service_type_id, actor_user_id=actor_user_id)
-    return evaluate_assets_for_asset_type(db, item.asset_type_id, actor_user_id=actor_user_id)
+def _require_policy_manager(db: Session, principal: Principal) -> Principal:
+    principal = refresh_principal(principal, db)
+    require_global(principal, "knowledge_requirements.manage")
+    return principal
 
 
 @router.get("/asset-types/{asset_type_id}/knowledge-requirements", response_model=list[KnowledgeRequirementResponse])
@@ -100,12 +110,15 @@ def list_profile_requirements(asset_type_id: uuid.UUID, principal: Principal = D
     if db.get(AssetType, asset_type_id) is None:
         raise not_found("Asset type")
     rows = db.scalars(select(KnowledgeRequirementDefinition).where(KnowledgeRequirementDefinition.entity_type == "asset", or_(KnowledgeRequirementDefinition.asset_type_id == asset_type_id, KnowledgeRequirementDefinition.asset_type_id.is_(None))).order_by(KnowledgeRequirementDefinition.sort_order, KnowledgeRequirementDefinition.name))
-    return [_requirement_response(db, item) for item in rows]
+    return [_requirement_response(db, item, principal) for item in rows]
 
 
 @router.post("/asset-types/{asset_type_id}/knowledge-requirements", response_model=KnowledgeRequirementResponse, status_code=status.HTTP_201_CREATED)
+@concurrent_decision
 def create_profile_requirement(asset_type_id: uuid.UUID, payload: KnowledgeRequirementCreate, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
     require_global(principal, "knowledge_requirements.manage")
+    lock_requirement_policy(db, "asset", exclusive=True)
+    principal = _require_policy_manager(db, principal)
     asset_type = db.get(AssetType, asset_type_id)
     if asset_type is None:
         raise not_found("Asset type")
@@ -117,11 +130,12 @@ def create_profile_requirement(asset_type_id: uuid.UUID, payload: KnowledgeRequi
     item = KnowledgeRequirementDefinition(**values, rule_config_json=to_json_value(payload.rule_config_json), asset_type_id=asset_type.id, system_defined=False, configuration_valid=True, created_by_user_id=principal.user.id, updated_by_user_id=principal.user.id)
     db.add(item)
     flush(db, "Knowledge requirement")
-    count = evaluate_assets_for_asset_type(db, asset_type.id, actor_user_id=principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement created", metadata={"key": item.key, "affected_assets": count}, request=request)
+    if item.active:
+        reevaluate_requirement_profile(db, item, retire_previous=False, actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement created", metadata={"key": item.key}, request=request)
     commit(db, "Knowledge requirement")
     db.refresh(item)
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
 @router.get("/service-types/{service_type_id}/knowledge-requirements", response_model=list[KnowledgeRequirementResponse])
@@ -133,12 +147,15 @@ def list_service_profile_requirements(service_type_id: uuid.UUID, principal: Pri
         KnowledgeRequirementDefinition.entity_type == "service",
         or_(KnowledgeRequirementDefinition.service_type_id == service_type_id, KnowledgeRequirementDefinition.service_type_id.is_(None)),
     ).order_by(KnowledgeRequirementDefinition.sort_order, KnowledgeRequirementDefinition.name))
-    return [_requirement_response(db, item) for item in rows]
+    return [_requirement_response(db, item, principal) for item in rows]
 
 
 @router.post("/service-types/{service_type_id}/knowledge-requirements", response_model=KnowledgeRequirementResponse, status_code=status.HTTP_201_CREATED)
+@concurrent_decision
 def create_service_profile_requirement(service_type_id: uuid.UUID, payload: KnowledgeRequirementCreate, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
     require_global(principal, "knowledge_requirements.manage")
+    lock_requirement_policy(db, "service", exclusive=True)
+    principal = _require_policy_manager(db, principal)
     if db.get(ServiceType, service_type_id) is None:
         raise not_found("Service type")
     valid, errors, _ = validate_rule_config(db, payload.rule_type, payload.rule_config_json)
@@ -148,10 +165,11 @@ def create_service_profile_requirement(service_type_id: uuid.UUID, payload: Know
     values["entity_type"] = "service"
     item = KnowledgeRequirementDefinition(**values, rule_config_json=to_json_value(payload.rule_config_json), asset_type_id=None, service_type_id=service_type_id, system_defined=False, configuration_valid=True, created_by_user_id=principal.user.id, updated_by_user_id=principal.user.id)
     db.add(item); flush(db, "Knowledge requirement")
-    count = evaluate_services_for_service_type(db, service_type_id, actor_user_id=principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Service knowledge requirement created", metadata={"key": item.key, "affected_services": count}, request=request)
+    if item.active:
+        reevaluate_requirement_profile(db, item, retire_previous=False, actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Service knowledge requirement created", metadata={"key": item.key}, request=request)
     commit(db, "Knowledge requirement"); db.refresh(item)
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
 @router.post("/knowledge-requirements/validate", response_model=KnowledgeRequirementValidationResponse)
@@ -172,13 +190,16 @@ def list_global_requirements(entity_type: Literal["asset", "service"] = Query(..
         KnowledgeRequirementDefinition.asset_type_id.is_(None),
         KnowledgeRequirementDefinition.service_type_id.is_(None),
     ).order_by(KnowledgeRequirementDefinition.sort_order, KnowledgeRequirementDefinition.name))
-    return [dict(_requirement_response(db, item), can_delete=not item.system_defined and not history) for item, history in rows]
+    return [dict(_requirement_response(db, item, principal), can_delete=not item.system_defined and not history) for item, history in rows]
 
 
 @router.post("/knowledge-requirements", response_model=KnowledgeRequirementResponse, status_code=status.HTTP_201_CREATED)
+@concurrent_decision
 def create_global_requirement(payload: KnowledgeRequirementCreate, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
     """Create a global requirement. Type-specific definitions use the profile route."""
     require_global(principal, "knowledge_requirements.manage")
+    lock_requirement_policy(db, payload.entity_type, exclusive=True)
+    principal = _require_policy_manager(db, principal)
     valid, errors, _ = validate_rule_config(db, payload.rule_type, payload.rule_config_json)
     if not valid:
         raise HTTPException(status_code=422, detail={"message": "Invalid requirement configuration", "errors": errors})
@@ -186,24 +207,32 @@ def create_global_requirement(payload: KnowledgeRequirementCreate, request: Requ
     item = KnowledgeRequirementDefinition(**values, rule_config_json=to_json_value(payload.rule_config_json), asset_type_id=None, service_type_id=None, system_defined=False, configuration_valid=True, created_by_user_id=principal.user.id, updated_by_user_id=principal.user.id)
     db.add(item)
     flush(db, "Knowledge requirement")
-    count = _reevaluate_requirement_entities(db, item, principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Global knowledge requirement created", metadata={"key": item.key, "affected_assets": count}, request=request)
+    if item.active:
+        reevaluate_requirement_profile(db, item, retire_previous=False, actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.created", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Global knowledge requirement created", metadata={"key": item.key}, request=request)
     commit(db, "Knowledge requirement")
     db.refresh(item)
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
-def _requirement(db: Session, requirement_id: uuid.UUID) -> KnowledgeRequirementDefinition:
-    item = db.get(KnowledgeRequirementDefinition, requirement_id)
+def _requirement_for_write(db: Session, requirement_id: uuid.UUID) -> KnowledgeRequirementDefinition:
+    entity_type = db.scalar(select(KnowledgeRequirementDefinition.entity_type).where(KnowledgeRequirementDefinition.id == requirement_id))
+    if entity_type is None:
+        raise not_found("Knowledge requirement")
+    lock_requirement_policy(db, entity_type, exclusive=True)
+    item = db.get(KnowledgeRequirementDefinition, requirement_id, with_for_update={"key_share": True, "nowait": True}, populate_existing=True)
     if item is None:
         raise not_found("Knowledge requirement")
     return item
 
 
 @router.patch("/knowledge-requirements/{requirement_id}", response_model=KnowledgeRequirementResponse)
+@concurrent_decision
 def update_requirement(requirement_id: uuid.UUID, payload: KnowledgeRequirementUpdate, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
     require_global(principal, "knowledge_requirements.manage")
-    item = _requirement(db, requirement_id)
+    item = _requirement_for_write(db, requirement_id)
+    principal = _require_policy_manager(db, principal)
+    was_active = item.active
     changes = payload.model_dump(exclude_unset=True)
     if "rule_config_json" in changes:
         changes["rule_config_json"] = to_json_value(changes["rule_config_json"])
@@ -217,52 +246,67 @@ def update_requirement(requirement_id: uuid.UUID, payload: KnowledgeRequirementU
     item.configuration_valid = True
     item.configuration_error = None
     item.updated_by_user_id = principal.user.id
-    count = _reevaluate_requirement_entities(db, item, principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.updated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement updated", metadata={"changed_fields": sorted(changes), "affected_assets": count}, request=request)
+    flush(db, "Knowledge requirement")
+    if was_active or item.active or "active" in changes:
+        reevaluate_requirement_profile(db, item, retire_previous=not (was_active and item.active), actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.updated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement updated", metadata={"changed_fields": sorted(changes)}, request=request)
     commit(db, "Knowledge requirement")
     db.refresh(item)
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
 @router.delete("/knowledge-requirements/{requirement_id}", status_code=status.HTTP_204_NO_CONTENT)
+@concurrent_decision
 def delete_requirement(requirement_id: uuid.UUID, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)) -> Response:
     require_global(principal, "knowledge_requirements.manage")
-    item = _requirement(db, requirement_id)
+    item = _requirement_for_write(db, requirement_id)
+    principal = _require_policy_manager(db, principal)
+    if item.system_defined:
+        raise HTTPException(status_code=409, detail="System requirements are protected. Deactivate the requirement to remove it from current assessment.")
     history = KnowledgeGap.__table__
-    gap_count = int(db.scalar(select(func.count()).select_from(history).where(history.c.requirement_definition_id == item.id)) or 0)
-    if item.system_defined or gap_count:
-        raise HTTPException(status_code=409, detail="Requirement has history and must be deactivated instead of deleted")
+    if db.scalar(select(exists().where(history.c.requirement_definition_id == item.id))):
+        raise HTTPException(status_code=409, detail="This requirement has retained gap history. Deactivate it to remove it from current assessment and keep that history.")
     add_audit_event(db, action="knowledge_requirement.deleted", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement deleted", metadata={"key": item.key}, request=request)
     db.delete(item)
+    flush(db, "Knowledge requirement")
+    if item.active:
+        reevaluate_requirement_profile(db, item, retire_previous=False, actor_user_id=principal.user.id)
     commit(db, "Knowledge requirement")
     return Response(status_code=204)
 
 
 @router.post("/knowledge-requirements/{requirement_id}/activate", response_model=KnowledgeRequirementResponse)
+@concurrent_decision
 def activate_requirement(requirement_id: uuid.UUID, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
-    item = _requirement(db, requirement_id)
     require_global(principal, "knowledge_requirements.manage")
+    item = _requirement_for_write(db, requirement_id)
+    principal = _require_policy_manager(db, principal)
+    was_active = item.active
     valid, errors, _ = validate_rule_config(db, item.rule_type, item.rule_config_json)
     if not valid:
         raise HTTPException(status_code=422, detail={"message": "Requirement references are invalid", "errors": errors})
     item.active = True
     item.configuration_valid = True
     item.configuration_error = None
-    count = _reevaluate_requirement_entities(db, item, principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.activated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement activated", metadata={"affected_assets": count}, request=request)
+    item.updated_by_user_id = principal.user.id
+    reevaluate_requirement_profile(db, item, retire_previous=not was_active, actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.activated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement activated", request=request)
     commit(db, "Knowledge requirement activation")
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
 @router.post("/knowledge-requirements/{requirement_id}/deactivate", response_model=KnowledgeRequirementResponse)
+@concurrent_decision
 def deactivate_requirement(requirement_id: uuid.UUID, request: Request, principal: Principal = Depends(require_permission("knowledge_requirements.manage")), db: Session = Depends(get_db)):
-    item = _requirement(db, requirement_id)
     require_global(principal, "knowledge_requirements.manage")
+    item = _requirement_for_write(db, requirement_id)
+    principal = _require_policy_manager(db, principal)
     item.active = False
-    count = _reevaluate_requirement_entities(db, item, principal.user.id)
-    add_audit_event(db, action="knowledge_requirement.deactivated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement deactivated", metadata={"affected_assets": count}, request=request)
+    item.updated_by_user_id = principal.user.id
+    reevaluate_requirement_profile(db, item, retire_previous=True, actor_user_id=principal.user.id)
+    add_audit_event(db, action="knowledge_requirement.deactivated", target_type="knowledge_requirement", target_id=item.id, actor=principal.user, summary="Knowledge requirement deactivated", request=request)
     commit(db, "Knowledge requirement deactivation")
-    return _requirement_response(db, item)
+    return _requirement_response(db, item, principal)
 
 
 @router.post("/assets/{asset_id}/evaluate-completeness", response_model=KnowledgeCompletenessSummaryResponse)
@@ -287,15 +331,7 @@ def asset_completeness(asset_id: uuid.UUID, principal: Principal = Depends(requi
     asset = _scoped_entity(db, principal, Asset, asset_id, "knowledge_gaps.view")
     summary = db.scalar(_entity_completeness_query(KnowledgeCompletenessSummary, "asset", asset))
     if summary is None:
-        summary = KnowledgeCompletenessSummary(
-            entity_type="asset", entity_id=asset.id,
-            customer_id=asset.customer_id, site_id=asset.site_id,
-            required_total=0, required_satisfied=0,
-            recommended_total=0, recommended_satisfied=0,
-            critical_gap_count=0, high_gap_count=0, open_gap_count=0,
-            exception_count=0, completeness_status="not_evaluated",
-            last_evaluated_at=None,
-        )
+        summary = unevaluated_asset_summary(asset)
     gaps = list(db.scalars(_entity_completeness_query(KnowledgeGap, "asset", asset).order_by(KnowledgeGap.created_at.desc()).limit(500)))
     return {"asset_id": asset.id, "summary": summary, "active_gaps": [_gap_response(db, item) for item in gaps if item.status in ACTIVE_GAP_STATUSES], "resolved_gaps": [_gap_response(db, item) for item in gaps if item.status not in ACTIVE_GAP_STATUSES]}
 
@@ -366,6 +402,7 @@ def gap_summary(
     active_open = [item for item in gaps if item.status in OPEN_GAP_STATUSES]
     summaries = list(db.scalars(scoped_completeness_query(KnowledgeCompletenessSummary, context, principal, include_customer_wide=include_customer_wide)))
     asset_count_query = select(func.count()).select_from(Asset).where(
+        Asset.status != "retired",
         scope_condition(principal, "knowledge_gaps.view", Asset.customer_id, Asset.site_id)
     )
     if context.customer_id: asset_count_query = asset_count_query.where(Asset.customer_id == context.customer_id)

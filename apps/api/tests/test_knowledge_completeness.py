@@ -2,6 +2,8 @@ import uuid
 from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 
+from sqlalchemy.dialects import sqlite
+
 from app.models import (
     Asset, AssetInterface, AssetRelationship, AssetType, CustomFieldDefinition,
     KnowledgeChange, KnowledgeCompletenessSummary, KnowledgeGap,
@@ -18,6 +20,11 @@ class CompletenessSession:
 
     def add(self, value):
         self.records.append(value)
+
+    def get_bind(self):
+        return self
+
+    dialect = sqlite.dialect()
 
     def flush(self):
         now = datetime.now(timezone.utc)
