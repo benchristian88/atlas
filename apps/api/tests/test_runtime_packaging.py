@@ -60,6 +60,29 @@ def test_local_release_operator_merged_compose_has_one_valid_tmpfs(tmp_path):
     assert operator["tmpfs"] == ["/tmp:size=128m,mode=1777"]
 
 
+@pytest.mark.parametrize("development", [False, True])
+def test_compose_preserves_explicit_onboarding_override(tmp_path, monkeypatch, development):
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
+    source = tmp_path / "atlas.env"
+    secrets_config = "".join(f"{key}={secrets.token_hex(32)}\n" for key in (
+        "POSTGRES_PASSWORD", "AUTH_SECRET_KEY", "ATLAS_DATA_ENCRYPTION_KEY",
+    ))
+    compose = ["docker", "compose", "--env-file", str(source),
+               "-f", str(ROOT / "infra/docker/docker-compose.yml")]
+    if development:
+        compose += ["-f", str(ROOT / "infra/docker/docker-compose.dev.yml")]
+    for override, expected in ((None, "true"), ("true", "true"), ("false", "false"), ("", ""), ("1", "1")):
+        value = "" if override is None else f"ATLAS_ONBOARDING_PREVIEW={override}\n"
+        source.write_text(secrets_config + value)
+        result = subprocess.run(compose + ["config", "--format", "json"], capture_output=True, text=True,
+                                check=True, timeout=30)
+        services = json.loads(result.stdout)["services"]
+        assert services["api"]["environment"]["ATLAS_ONBOARDING_PREVIEW"] == expected
+        web = services["web"]
+        assert "ATLAS_ONBOARDING_PREVIEW" not in web.get("environment", {})
+        assert "ATLAS_ONBOARDING_PREVIEW" not in web["build"].get("args", {})
+
+
 def test_bundled_restoration_retains_authority_mounts_and_only_selects_ordinary_store():
     override = yaml.safe_load((ROOT / "infra/docker/docker-compose.local-release-restoration.yml").read_text())
     assert override == {"services": {name: {"environment": {"ATLAS_CONNECTOR_STORE_PATH": "/var/lib/atlas-connectors"}}

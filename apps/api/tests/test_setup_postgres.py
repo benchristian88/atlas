@@ -367,9 +367,9 @@ def test_competing_first_admin_requests_create_exactly_one(engine, monkeypatch):
             connection.execute(text(f'DROP SCHEMA "{schema}" CASCADE'))
 
 
-@pytest.mark.parametrize("preexisting", [False, True])
+@pytest.mark.parametrize("preexisting", [None, "empty", "populated"])
 def test_secure_setup_captures_only_the_actual_new_bootstrap_pair(db, client, monkeypatch, preexisting):
-    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "true")
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
     if preexisting:
         workspace = Workspace(name="Existing Atlas", slug="existing-atlas")
         db.add(workspace)
@@ -380,7 +380,8 @@ def test_secure_setup_captures_only_the_actual_new_bootstrap_pair(db, client, mo
         site = Site(name="Homelab", customer_id=customer.id)
         db.add(site)
         db.flush()
-        db.add(Network(name="Existing LAN", network_type="lan", customer_id=customer.id, site_id=site.id))
+        if preexisting == "populated":
+            db.add(Network(name="Existing LAN", network_type="lan", customer_id=customer.id, site_id=site.id))
         db.commit()
 
     authorize(db, client)
@@ -410,14 +411,14 @@ def test_secure_setup_captures_only_the_actual_new_bootstrap_pair(db, client, mo
     response = client.get(pair)
     assert response.json()["status"] == "not_started"
     assert response.headers["cache-control"] == "no-store"
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     assert client.get(pair).status_code == 404
     assert client.post(f"{pair}/start").status_code == 404
     assert client.get("/api/auth/me").status_code == 200
 
 
 def test_initial_setup_reuses_existing_customer_that_has_no_site(db, client, monkeypatch):
-    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "true")
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
     workspace = Workspace(name="Existing installation", slug="existing-installation")
     db.add(workspace)
     db.flush()

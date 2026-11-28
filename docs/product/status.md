@@ -38,20 +38,16 @@ See the [feature reference](feature-ledger.md) for implemented scope and limits.
 Dependency impact analysis uses recorded knowledge and hypothetical scenarios;
 it is not live monitoring or evidence of recovery readiness.
 
-Guided onboarding (AT-R01) includes all seven stages in the default-off
-preview. The Dashboard can start or resume shared Site setup. Operators confirm
-the Environment and, for the Homelab profile, can select, customise, save,
-review and apply starter Capabilities as Customer-wide records. Add Integrations
-reuses the Connector Catalogue, scoped configuration, connection testing and
-supported discovery. Discovery Review lets operators inspect and reconcile
-findings at the confirmed Site. Link Services lets operators add or end manual
-Service-to-Asset dependencies at that Site and continue with unmapped Services.
-Review & Ready compares saved stage decisions with current authorised
-configuration and offers next steps for outstanding work. Showcase presents the
-recorded environment and offers exploration and explicit completion while
-work remains outstanding. The Dashboard offers voluntary access to completed
-setup. Public activation and final acceptance remain pending.
-[Guided setup preview](../architecture/guided-onboarding.md).
+Guided onboarding (AT-R01) is implemented and enabled by default. After secure
+setup and sign-in, eligible operators can accept a Dashboard invitation or
+continue manually. Site managers can voluntarily start, save, resume and revisit
+shared setup. The seven stages cover Environment, Capabilities, Add Integrations,
+Discovery Review, Link Services, Review & Ready and Showcase. Finish records
+explicit completion. E1-I.3.2 preserves the protected configuration through
+Docker upgrade preflight and uses a state-neutral Dashboard recovery link.
+Focused independent acceptance, hosted PR CI, operator deployment acceptance,
+live native/systemd acceptance and public release remain pending.
+[Guided onboarding](../architecture/guided-onboarding.md).
 
 ## Next development
 
@@ -60,7 +56,7 @@ setup. Public activation and final acceptance remain pending.
   and [phased roadmap](../architecture/integrations/integration-roadmap.md):
   architecture/contracts, runtime/catalogue and generic configuration/secrets are
   implemented through I3. Next are Proxmox, Docker/Compose, local
-  UniFi infrastructure, onboarding and final integration acceptance. The current
+  UniFi infrastructure and final integration acceptance. The current
   Proxmox Connector remains probe-only; vendor discovery is not implemented. Core hardening is retained, with its acceptance gaps.
   The [I2 validation record](../architecture/integrations/i2-completion-report.md)
   records completed SDK extraction, live Docker/Proxmox connection acceptance and
@@ -70,11 +66,11 @@ setup. Public activation and final acceptance remain pending.
   acceptance. Native live acceptance, remote GitHub/Sigstore qualification and I4
   Proxmox discovery/9.2.11 qualification remain outstanding.
 
-## Engineering backlog
+## Accepted engineering changes
 
-- **E1-I.2 — Integration save concurrency (pending independent acceptance).** Reproduced the
-  single-worker stall at `39093db2`: a second save blocked the API loop on an
-  advisory lock while the first awaited the runtime. Integration and related
+- **E1-I.2 — Integration save concurrency.** Independently accepted and merged in PR #89 at `9ab2822`. A
+  second save previously blocked the API loop on an advisory lock while the first
+  awaited the runtime. Integration and related
   writer transactions now run off the API loop. A save that encounters the
   Connector or creation-key lock returns a retryable 409, and a committed
   creation key replays without duplicate writes. A single-worker regression
@@ -84,9 +80,11 @@ setup. Public activation and final acceptance remain pending.
   retained after recoverable initial discovery preparation. Connector-wide
   contention still requires retry, and runtime latency affects the save that
   holds the lock. Shared thread and database
-  connection capacity remain finite. Guided onboarding remains default-off
-  and public activation requires independent acceptance and green PR CI.
+  connection capacity remain finite.
   [Integration architecture](../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md#integration-saves-and-package-lifecycle)
+
+## Engineering backlog
+
 - **Service move with rename.** A single `PATCH /api/services/{id}` that changes
   the name and clears `site_id` can return `409` when the accepted name assertion
   still belongs to the original Site. PostgreSQL's
@@ -110,7 +108,7 @@ setup. Public activation and final acceptance remain pending.
 
 ## Before 1.0
 
-- Complete integration/plugin workflows and qualify guided onboarding for public activation.
+- Complete integration/plugin workflows and close the remaining guided onboarding acceptance gates.
 - Final UX refinements, feature documentation, current screenshots and documentation freeze.
 - Final dependency/security review, including reassessment and remediation or
   explicit disposition of known dependency findings.

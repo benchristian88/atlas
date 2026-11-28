@@ -19,7 +19,8 @@ from app.main import app
 from app.models import (
     AccessAssignment, Asset, AuditEvent, BusinessFunction, Customer, InstallationState,
     DataSource, Integration, KnowledgeAssertion, KnowledgeChange, KnowledgeCompletenessSummary, KnowledgeGap,
-    Network, Permission, Role, RolePermission, Service, ServiceBusinessFunction, Site, SiteOnboarding,
+    Network, OnboardingInvitationDismissal, Permission, Role, RolePermission, Service, ServiceBusinessFunction,
+    Site, SiteOnboarding,
     User, Workspace,
 )
 from app.permissions import CUSTOMER_ADMINISTRATOR, MASTER_ADMINISTRATOR, ROLE_PERMISSION_KEYS, VIEWER
@@ -34,7 +35,7 @@ INVITATION = CONTEXT | {"assets.view", "integrations.view", "networks.view", "se
 
 @pytest.fixture
 def env(monkeypatch, tmp_path):
-    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "true")
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
     monkeypatch.setenv("AUTH_SECRET_KEY", secrets.token_hex(48))
     monkeypatch.setenv("ATLAS_STATE_DIR", str(tmp_path / "state"))
     engine = create_engine(os.environ["ATLAS_TEST_DATABASE_URL"],
@@ -120,6 +121,64 @@ def env(monkeypatch, tmp_path):
 
 def confirm(client, path, version=1, profile="homelab"):
     return client.patch(f"{path}/environment", json={"version": version, "environment_profile": profile})
+
+
+@pytest.mark.parametrize(("override", "expected"), [
+    (None, 200), ("true", 200), ("TrUe", 200), ("false", 404), ("FALSE", 404),
+    ("", 404), (" true ", 404), ("1", 404),
+])
+def test_onboarding_override(env, monkeypatch, override, expected):
+    pair = env.pair()
+    actor = env.actor(ENTRY).client
+    if override is not None:
+        monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", override)
+    for path in ("/api/onboarding/contexts", pair.path):
+        response = actor.get(path)
+        assert response.status_code == expected
+        if expected == 404:
+            assert response.json() == {"detail": "Record not found"}
+    assert actor.get("/api/auth/me").status_code == 200
+
+
+def test_disable_and_reenable_preserves_progress_and_personal_dismissal(env, monkeypatch):
+    pair = env.pair()
+    actor = env.actor(INVITATION)
+    with env.sessions.begin() as db:
+        marker = db.get(InstallationState, 1)
+        marker.onboarding_customer_id, marker.onboarding_site_id = pair.customer.id, pair.site.id
+    assert actor.client.post(f"{pair.path}/invitation/dismiss").status_code == 204
+    save = actor.client.post(f"{pair.path}/save", json={"version": 0, "draft_profile": "homelab"})
+    assert save.status_code == 200
+    before = actor.client.get(pair.path).json()
+
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
+    assert actor.client.get(pair.path).status_code == 404
+    for action, payload in (("start", None), ("resume", {"version": save.json()["version"]}),
+                            ("invitation/dismiss", None)):
+        assert actor.client.post(f"{pair.path}/{action}", json=payload).status_code == 404
+    with env.sessions() as db:
+        state = onboarding.progress(db, pair.site)
+        assert state.version == save.json()["version"] and state.draft_profile == "homelab"
+        assert db.get(OnboardingInvitationDismissal, actor.id) is not None
+
+    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    assert actor.client.get(pair.path).json() == before
+    assert actor.client.post(f"{pair.path}/start").json() == save.json()
+    with env.sessions() as db:
+        assert db.scalar(select(func.count()).select_from(SiteOnboarding).where(
+            SiteOnboarding.site_id == pair.site.id,
+        )) == 1
+
+
+def test_mandatory_password_change_blocks_default_onboarding(env):
+    pair = env.pair()
+    actor = env.actor(INVITATION)
+    with env.sessions.begin() as db:
+        db.get(User, actor.id).force_password_change = True
+    assert actor.client.get("/api/auth/me").json()["force_password_change"] is True
+    assert actor.client.get("/api/onboarding/contexts").status_code == 403
+    assert actor.client.get(pair.path).status_code == 403
+    assert actor.client.post(f"{pair.path}/start").status_code == 403
 
 
 def test_existing_progress_is_shared_versioned_and_resumable_without_domain_writes(env):
@@ -336,13 +395,26 @@ def test_dismissal_is_personal_and_does_not_start_the_site(env):
         marker.onboarding_site_id = pair.site.id
     a, b = (env.actor(INVITATION, "customer", pair.customer.id) for _ in range(2))
     scoped = env.actor(INVITATION, "site", pair.customer.id, pair.site.id)
-    assert scoped.client.get(pair.path).json()["invitation"]["offered"] is False
+    scoped_status = scoped.client.get(pair.path).json()
+    assert scoped_status["invitation"] == {"offered": False, "dismissed": False}
+    with env.sessions.begin() as db:
+        hidden = BusinessFunction(customer_id=pair.customer.id, name="Hidden customer-wide function")
+        db.add(hidden)
+    assert scoped.client.get(pair.path).json() == scoped_status
+    with env.sessions.begin() as db:
+        db.delete(hidden)
     assert a.client.get(pair.path).json()["invitation"]["offered"] is True
     for _ in range(2):
         assert a.client.post(f"{pair.path}/invitation/dismiss").status_code == 204
     assert a.client.get(pair.path).json()["invitation"] == {"offered": False, "dismissed": True}
     assert b.client.get(pair.path).json()["invitation"] == {"offered": True, "dismissed": False}
     assert b.client.get(pair.path).json()["status"] == "not_started"
+    with env.sessions() as db:
+        assert onboarding.progress(db, pair.site) is None
+        assert db.get(OnboardingInvitationDismissal, a.id) is not None
+        assert db.get(OnboardingInvitationDismissal, b.id) is None
+        for model in (Asset, Integration, Network, Service, BusinessFunction):
+            assert db.scalar(select(func.count()).select_from(model).where(model.customer_id == pair.customer.id)) == 0
     assert a.client.post(f"{pair.path}/start").status_code == 200
     assert b.client.get(pair.path).json()["status"] == "in_progress"
     with env.sessions() as db:
@@ -431,7 +503,8 @@ def test_permission_revoked_while_progress_write_waits_for_lock(env, monkeypatch
         assert onboarding.progress(db, pair.site).version == version
 
 
-def test_bootstrap_marker_alone_clears_on_unused_site_transfer(env):
+@pytest.mark.parametrize("action", ["transfer", "delete"])
+def test_bootstrap_marker_alone_clears_on_unused_site_transfer_or_delete(env, action):
     original = env.pair()
     destination = env.pair()
     with env.sessions.begin() as db:
@@ -439,8 +512,12 @@ def test_bootstrap_marker_alone_clears_on_unused_site_transfer(env):
         marker.onboarding_customer_id = original.customer.id
         marker.onboarding_site_id = original.site.id
     actor = env.actor(CONTEXT).client
-    moved = actor.patch(f"/api/sites/{original.site.id}", json={"customer_id": str(destination.customer.id)})
-    assert moved.status_code == 200 and moved.json()["id"] == str(original.site.id)
+    path = f"/api/sites/{original.site.id}"
+    if action == "transfer":
+        moved = actor.patch(path, json={"customer_id": str(destination.customer.id)})
+        assert moved.status_code == 200 and moved.json()["id"] == str(original.site.id)
+    else:
+        assert actor.delete(path).status_code == 204
     with env.sessions() as db:
         marker = db.get(InstallationState, 1)
         assert (marker.onboarding_customer_id, marker.onboarding_site_id) == (None, None)

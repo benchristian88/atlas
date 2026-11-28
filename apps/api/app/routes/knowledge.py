@@ -1169,10 +1169,10 @@ def list_reconciliation_entities(
 
 
 def _discovery_review_context(context, principal):
-    from app.routes.onboarding import require_preview_enabled
+    from app.routes.onboarding import require_onboarding_enabled
     from app.services.onboarding import require_site_access
 
-    require_preview_enabled()
+    require_onboarding_enabled()
     if context.customer_id is None or context.site_id is None:
         raise HTTPException(422, "Select a Customer and Site for Discovery Review")
     require_site_access(principal, context.customer_id, context.site_id, manage=False)

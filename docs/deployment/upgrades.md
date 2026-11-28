@@ -110,6 +110,12 @@ before using the ordinary upgrade instructions below.
 
 Upgrades do not perform automatic rollback. If an upgrade fails, keep traffic closed,
 inspect service logs and recover using the matching release and encrypted restore procedure.
+
+Guided setup becomes available by default after upgrade. An explicit
+`ATLAS_ONBOARDING_PREVIEW` override in retained deployment configuration still
+applies. Atlas keeps existing drafts, completed setup and personal dismissals.
+An initialized database without a bootstrap invitation marker continues to open
+the ordinary Dashboard. Site managers can open Guided setup voluntarily.
 A failed upgrade does not require discarding the backup or creating new keys.
 
 ## Docker Compose upgrade
@@ -131,17 +137,63 @@ settings and Compose project name overrides. Retain the old package directory
 because it contains the protected configuration. Record the new active root and
 use its Compose file together with that **same env-file** for subsequent commands.
 
-Missing local runtime settings are appended once; existing runtime opt-out,
-control credential and store volumes are preserved. The helper validates Compose,
-builds API/web/worker and isolated runtime images before stopping writers,
-stops gateway/web/API/worker, then starts the new matching stack and waits for
-health. It never removes volumes. The existing project name `atlas` (or an
+The helper validates Compose and builds API/web/worker and isolated runtime
+images with the retained env-file. After both preflight checks succeed, it
+appends any missing local runtime settings, retains existing settings and file
+permissions, and starts cutover. It stops gateway/web/API/worker, then starts
+the new matching stack and waits for health. It preserves the control credential
+and all existing volumes. The existing project name `atlas` (or an
 existing `COMPOSE_PROJECT_NAME` override) preserves PostgreSQL, Redis and protected
 `atlas_state` named volumes across directories. API startup applies migrations
 and managed definitions before serving. Gateway configuration is loaded from the
 new package. No `down -v`, setup-code reset, secret rotation or restore is part
 of a normal upgrade. Do not override project identity between old/new commands.
 Do not run two application stacks against the same database during migration.
+
+### Preserve the effective Guided setup setting
+
+Leave the original API running during validation. The helper resolves the
+candidate for the same Compose project from the new package and protected
+env-file, then reads only `ATLAS_ONBOARDING_PREVIEW` from the running API
+process. `--validate-only` runs this check and leaves the env-file unchanged.
+A full upgrade repeats the check after the image build and before persisting
+runtime defaults or stopping services. An absent value in the original API
+allows the new default. An explicit value must match exactly, including an
+empty value, letter case and significant whitespace.
+
+An explicit value supplied through an earlier Compose override or shell
+invocation may differ from the candidate. The packaged helper derives this
+setting from the retained env-file and does not load external overlay files.
+A conflicting value in the upgrade shell also blocks cutover. Unset that
+shell value or make it agree with the retained candidate. Other supported
+configuration and Compose project selection follow the existing upgrade path.
+
+If the helper reports **Upgrade blocked before cutover**, the check has
+stopped the upgrade with the existing services and protected env-file intact.
+Keep using the original deployment and resolve the reported issue:
+
+1. Use the original Compose project and invocation to identify its running
+   API. If it is stopped, start it with the original configuration. If the
+   project or API process cannot be verified, resolve that ambiguity before
+   proceeding.
+2. For a reported mismatch, confirm the original API value. For a standard
+   packaged API, append `exec -T api printenv ATLAS_ONBOARDING_PREVIEW` to
+   the original Compose invocation. This reads just the feature setting.
+3. Add or replace only `ATLAS_ONBOARDING_PREVIEW` in the retained protected
+   env-file. Use the exact value. For example, write
+   `ATLAS_ONBOARDING_PREVIEW=false`, or `ATLAS_ONBOARDING_PREVIEW=` for an
+   explicit empty value. Quote significant spaces, as in
+   `ATLAS_ONBOARDING_PREVIEW=' true '`. Keep the file permissions and other
+   keys intact.
+4. Run the new package's `--validate-only` again with the original API
+   running. Once validated, use the encrypted backup and ordinary upgrade
+   command above. Make further feature changes after the upgrade using the
+   retained env-file and API recreation.
+
+After replacement and startup, the helper verifies the running API setting
+against the candidate accepted at preflight. If this verification fails,
+services may already be running from the new package. Keep traffic closed
+and use the maintenance-window recovery procedure above.
 
 Check `/api/health`, normal/MFA login and installed identity under System
 Settings → Updates. The artifact-carried SHA takes precedence over the old

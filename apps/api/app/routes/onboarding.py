@@ -1,4 +1,4 @@
-"""Authenticated preview of the Guided Onboarding foundation."""
+"""Authenticated Guided Onboarding and Site progress."""
 from datetime import datetime
 import os
 from typing import Annotated, Literal
@@ -23,16 +23,16 @@ router = APIRouter(prefix="/onboarding", tags=["guided onboarding"])
 PAIR = "/{customer_id}/{site_id}"
 
 
-def require_preview_enabled():
-    if os.getenv("ATLAS_ONBOARDING_PREVIEW", "").lower() != "true":
+def require_onboarding_enabled():
+    if os.getenv("ATLAS_ONBOARDING_PREVIEW", "true").lower() != "true":
         raise HTTPException(status_code=404, detail="Record not found")
 
 
-def preview_principal(
+def onboarding_principal(
     response: Response,
     principal: CurrentPrincipal,
 ) -> Principal:
-    require_preview_enabled()
+    require_onboarding_enabled()
     if principal.user.force_password_change:
         raise forbidden("You must change your password before continuing")
     if not all(principal.can_anywhere(permission) for permission in ("customers.view", "sites.view")):
@@ -41,7 +41,7 @@ def preview_principal(
     return principal
 
 
-PreviewPrincipal = Annotated[Principal, Depends(preview_principal)]
+OnboardingPrincipal = Annotated[Principal, Depends(onboarding_principal)]
 Database = Annotated[Session, Depends(get_db)]
 
 
@@ -221,7 +221,7 @@ class Showcase(BaseModel):
 
 
 @router.get(PAIR + "/showcase", response_model=Showcase)
-def showcase(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: Database):
+def showcase(customer_id: UUID, site_id: UUID, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id)
     return onboarding_showcase.showcase(db, site, customer, principal)
 
@@ -229,13 +229,13 @@ def showcase(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: 
 @router.post(PAIR + "/complete", response_model=Progress)
 @concurrent_decision
 def complete(customer_id: UUID, site_id: UUID, payload: VersionedRequest,
-             request: Request, principal: PreviewPrincipal, db: Database):
+             request: Request, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.update(db, customer, site, principal, request, version=payload.version, action="completed")
 
 
 @router.get(PAIR + "/review-ready", response_model=ReviewReady)
-def review_ready(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: Database):
+def review_ready(customer_id: UUID, site_id: UUID, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id)
     return onboarding_review.review(db, site, customer, principal)
 
@@ -244,7 +244,7 @@ def review_ready(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, 
 @concurrent_decision
 def decide_review_ready(
     customer_id: UUID, site_id: UUID, payload: VersionedRequest, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.update(
@@ -311,7 +311,7 @@ class AddMappingOutcome(BaseModel):
 
 @router.get(LINK_SERVICES, response_model=LinkServicePage)
 def link_service_page(
-    customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, principal: OnboardingPrincipal, db: Database,
     search: str = Query(default="", max_length=300), mapping: Literal["all", "unlinked", "linked"] = "all",
     offset: int = Query(default=0, ge=0), limit: int = Query(default=25, ge=1, le=100),
 ):
@@ -321,7 +321,7 @@ def link_service_page(
 
 @router.get(LINK_SERVICE, response_model=LinkMappingPage)
 def link_mapping_page(
-    customer_id: UUID, site_id: UUID, service_id: UUID, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, service_id: UUID, principal: OnboardingPrincipal, db: Database,
     search: str = Query(default="", max_length=300), asset_type: str = Query(default="", max_length=100),
     offset: int = Query(default=0, ge=0), limit: int = Query(default=25, ge=1, le=100),
 ):
@@ -333,7 +333,7 @@ def link_mapping_page(
 @concurrent_decision
 def add_link_mapping(
     customer_id: UUID, site_id: UUID, service_id: UUID, asset_id: UUID, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, _, principal = links.context(db, principal, customer_id, site_id, write=True)
     return links.add_mapping(db, principal, site, service_id, asset_id, request)
@@ -344,7 +344,7 @@ def add_link_mapping(
 def remove_link_mapping(
     customer_id: UUID, site_id: UUID, service_id: UUID, dependency_id: UUID,
     payload: ConfirmMappingRemoval, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, _, principal = links.context(db, principal, customer_id, site_id, write=True)
     links.remove_mapping(db, principal, site, service_id, dependency_id, payload.removal_version, request)
@@ -354,7 +354,7 @@ def remove_link_mapping(
 @concurrent_decision
 def decide_link_services(
     customer_id: UUID, site_id: UUID, payload: DecideLinkServices, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return links.decide(db, customer, site, principal, request, version=payload.version,
@@ -365,7 +365,7 @@ def decide_link_services(
 @concurrent_decision
 def decide_discovery_review(
     customer_id: UUID, site_id: UUID, payload: DecideDiscoveryReview, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.decide_discovery_review(
@@ -378,7 +378,7 @@ def decide_discovery_review(
 @concurrent_decision
 def decide_integrations(
     customer_id: UUID, site_id: UUID, payload: DecideIntegrations, request: Request,
-    principal: PreviewPrincipal, db: Database,
+    principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.decide_integrations(
@@ -388,7 +388,7 @@ def decide_integrations(
 
 
 @router.get("/contexts", response_model=ContextOptions)
-def contexts(principal: PreviewPrincipal, db: Database):
+def contexts(principal: OnboardingPrincipal, db: Database):
     visible = scope_condition(principal, "customers.view", Customer.id)
     rows = db.execute(
         select(Site, SiteOnboarding.status)
@@ -419,7 +419,7 @@ def contexts(principal: PreviewPrincipal, db: Database):
 
 
 @router.get(PAIR, response_model=SiteStatus)
-def site_status(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: Database):
+def site_status(customer_id: UUID, site_id: UUID, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id)
     state = onboarding.progress(db, site)
     return {
@@ -431,7 +431,7 @@ def site_status(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, d
 
 
 @router.post(PAIR + "/start", response_model=Progress)
-def start(customer_id: UUID, site_id: UUID, request: Request, principal: PreviewPrincipal, db: Database):
+def start(customer_id: UUID, site_id: UUID, request: Request, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.start(db, customer, site, principal, request)
 
@@ -439,7 +439,7 @@ def start(customer_id: UUID, site_id: UUID, request: Request, principal: Preview
 @router.patch(PAIR + "/environment", response_model=Progress)
 def confirm(
     customer_id: UUID, site_id: UUID, payload: ConfirmEnvironment,
-    request: Request, principal: PreviewPrincipal, db: Database,
+    request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.update(
@@ -451,7 +451,7 @@ def confirm(
 @router.post(PAIR + "/save", response_model=Progress)
 def save(
     customer_id: UUID, site_id: UUID, payload: SaveProgress,
-    request: Request, principal: PreviewPrincipal, db: Database,
+    request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     if payload.version == 0:
@@ -467,14 +467,14 @@ def save(
 @router.post(PAIR + "/resume", response_model=Progress)
 def resume(
     customer_id: UUID, site_id: UUID, payload: VersionedRequest,
-    request: Request, principal: PreviewPrincipal, db: Database,
+    request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True, manage=True)
     return onboarding.update(db, customer, site, principal, request, version=payload.version, action="resumed")
 
 
 @router.post(PAIR + "/invitation/dismiss", status_code=204)
-def dismiss(customer_id: UUID, site_id: UUID, request: Request, principal: PreviewPrincipal, db: Database):
+def dismiss(customer_id: UUID, site_id: UUID, request: Request, principal: OnboardingPrincipal, db: Database):
     site, customer, principal = onboarding.scoped_site(db, principal, customer_id, site_id, lock=True)
     onboarding.dismiss(db, customer, site, principal, request)
 
@@ -484,7 +484,7 @@ class CapabilitiesRoute(APIRoute):
         handler = super().get_route_handler()
 
         async def bounded_body(request: Request):
-            require_preview_enabled()
+            require_onboarding_enabled()
             size = 0
 
             async def receive():
@@ -556,14 +556,14 @@ def capability_context(db, principal, customer_id, site_id, *, write=False, home
 
 
 @capabilities_router.get(CAPABILITIES, response_model=CapabilitiesStatus, response_model_exclude_unset=True)
-def get_capabilities(customer_id: UUID, site_id: UUID, principal: PreviewPrincipal, db: Database):
+def get_capabilities(customer_id: UUID, site_id: UUID, principal: OnboardingPrincipal, db: Database):
     site, _, principal, state = capability_context(db, principal, customer_id, site_id)
     return starter.read(state, principal, site)
 
 
 @capabilities_router.post(CAPABILITIES + "/preview", response_model=SelectionPreview)
 def preview_capabilities(
-    customer_id: UUID, site_id: UUID, payload: PreviewSelection, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, payload: PreviewSelection, principal: OnboardingPrincipal, db: Database,
 ):
     _, customer, principal, state = capability_context(db, principal, customer_id, site_id, homelab=True)
     starter.require_version(state, payload.version)
@@ -574,7 +574,7 @@ def preview_capabilities(
 @capabilities_router.put(CAPABILITIES + "/draft", response_model=Progress)
 @concurrent_decision
 def save_capabilities_draft(
-    customer_id: UUID, site_id: UUID, payload: SaveSelection, request: Request, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, payload: SaveSelection, request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal, state = capability_context(
         db, principal, customer_id, site_id, write=True, homelab=True,
@@ -586,7 +586,7 @@ def save_capabilities_draft(
 @capabilities_router.post(CAPABILITIES + "/apply", response_model=starter.ApplyOutcome)
 @concurrent_decision
 def apply_capabilities(
-    customer_id: UUID, site_id: UUID, payload: ApplySelection, request: Request, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, payload: ApplySelection, request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal, state = capability_context(
         db, principal, customer_id, site_id, write=True, homelab=True,
@@ -597,7 +597,7 @@ def apply_capabilities(
 @capabilities_router.post(CAPABILITIES + "/skip", response_model=Progress)
 @concurrent_decision
 def skip_capabilities(
-    customer_id: UUID, site_id: UUID, payload: VersionedRequest, request: Request, principal: PreviewPrincipal, db: Database,
+    customer_id: UUID, site_id: UUID, payload: VersionedRequest, request: Request, principal: OnboardingPrincipal, db: Database,
 ):
     site, customer, principal, state = capability_context(db, principal, customer_id, site_id, write=True)
     starter.skip(db, customer, site, principal, request, state, payload.version)

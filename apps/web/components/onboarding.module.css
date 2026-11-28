@@ -101,6 +101,38 @@
 .invitation h2, .invitation p { margin: 0; }
 .invitation p { color: var(--muted); }
 
+.welcome {
+  border-inline-start: var(--space-1) solid var(--accent);
+  gap: var(--space-4);
+}
+
+.welcomeIntro {
+  align-items: flex-start;
+  display: flex;
+  flex: 1 1 24rem;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.welcomeIntro h2 { margin-bottom: var(--space-1); }
+.welcomeIntro p { font-size: var(--type-body); max-width: 60ch; }
+
+.welcomeIcon {
+  align-items: center;
+  background: var(--accent-soft);
+  border-radius: var(--radius-control);
+  color: var(--accent-soft-foreground);
+  display: inline-flex;
+  flex: none;
+  height: var(--space-8);
+  justify-content: center;
+  width: var(--space-8);
+}
+
+.welcome p.welcomeError { color: var(--danger); flex-basis: 100%; }
+
+.welcome .actions { flex: 0 0 auto; max-width: 100%; }
+
 .actions, .footer {
   align-items: center;
   display: flex;

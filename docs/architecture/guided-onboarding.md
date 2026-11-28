@@ -1,12 +1,22 @@
-# Guided setup preview (AT-R01 / E1-A through E1-H)
+# Guided onboarding (AT-R01)
 
-## Preview operation
+## Availability and first-install entry
 
-Set `ATLAS_ONBOARDING_PREVIEW=true` in the **API process environment** and restart
-that process on a development or test installation. The web client uses the API
-response to determine entry availability. With the flag unset, entry is hidden
-and direct wizard routes show an unavailable state. All seven stages are
-available in the preview. Public activation remains a separate release packet.
+Guided setup is available by default to authenticated, authorized operators.
+The retained API environment override is `ATLAS_ONBOARDING_PREVIEW`. When
+absent, or explicitly set to `true` in any letter case, the feature is enabled.
+Every other value received by the API disables it, including `false`, an
+empty value, and values padded with whitespace. Apply changes by restarting the API with
+the updated environment. Compose supplies the default only when the variable
+is absent, and native systemd reads the override from the existing API environment
+file. The web client uses the API response to determine availability.
+
+When disabled, Dashboard entry is hidden, direct wizard routes show an
+unavailable state, and onboarding API operations and Discovery Review's
+onboarding-specific projection and bulk action are unavailable. Ordinary
+administration remains available. The same authorized workflows, drafts,
+receipts, completion history and personal dismissals are accessible again
+when re-enabled.
 
 Secure first-administrator installation and sign-in use the existing setup-code,
 session and MFA flows. The initial Dashboard invitation targets the exact
@@ -19,9 +29,12 @@ emptiness only when the operator can read every scope
 being queried. In particular, a Site-only grant can use voluntary entry without
 learning whether Customer-wide records exist.
 
-**Set up manually** or **Dismiss invitation** dismisses the optional invitation
-for the signed-in user. The compact Guided setup area below the Dashboard
-heading shows **Start guided setup** for a new setup and **Resume** with the
+The **Welcome to Atlas Impact** invitation offers **Start guided setup** for
+operators with Site management access. Environment is where operators choose
+Homelab or Blank. **Set up manually** or **Dismiss invitation** saves a personal
+dismissal for the signed-in user without creating shared progress or canonical
+records. Voluntary setup remains available to authorized operators. The compact
+Guided setup area below the Dashboard heading shows **Start guided setup** for a new setup and **Resume** with the
 saved profile and current stage for shared progress. It targets the active
 Dashboard Site or identifies a sole resumable Site if it differs from the
 workspace selection. After completion, Site managers see one outlined
@@ -126,7 +139,9 @@ in per-tab storage and replays that exact command to recover its outcome.
   returns 409 and the wizard offers **Reload progress**. Reads preserve all
   timestamps and version. Only the explicit Finish command records completion.
 - Site progress and invitation preferences participate in Atlas's PostgreSQL
-  backup and restore. Migration `20261122_0034` adds empty tables and nullable
+  backup and restore. Restoring onto a fresh host keeps the source installation
+  identity and saved setup. An older database without a marker remains without one.
+  Migration `20261122_0034` adds empty tables and nullable
   bootstrap markers. Its downgrade removes these E1-A records and markers.
 
 ## API surface
@@ -148,7 +163,7 @@ All paths below use the `/api/onboarding` prefix. The pair prefix is
 
 ## Capabilities API (E1-B)
 
-Each endpoint uses the same authenticated preview gate and exact Customer/Site
+Each endpoint uses the same authenticated availability check and exact Customer/Site
 pair as Environment. The confirmed profile remains fixed. All paths in the
 table are relative to `/api/onboarding/{customer_id}/{site_id}/capabilities`.
 
@@ -371,7 +386,7 @@ the current workflow stage and later decisions.
   [Integration save concurrency](integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md#integration-saves-and-package-lifecycle).
 - `POST /api/onboarding/{customer_id}/{site_id}/integrations/decision`
   accepts `{version, decision, discovery_run_id?}` and returns existing
-  progress. The preview gate and scoped Site management apply.
+  progress. The availability check and scoped Site management apply.
   `completed` requires a current authorized run for a live integration in
   that exact Site. `skipped` carries no run ID. Shared version conflict
   returns 409 and the wizard offers **Reload progress**. The existing
@@ -447,7 +462,7 @@ the saved cursor and stage decisions.
 
 ### API contracts
 
-- `GET /api/reconciliation-entities/discovery-review` is a preview-gated
+- `GET /api/reconciliation-entities/discovery-review` uses the Guided setup availability check and is a
   proposal view over the existing entity-review projection. A confirmed
   Customer/Site context and its canonical view permissions are required.
   `search`, `source_id`, `category`, `offset` and `limit`
@@ -519,7 +534,7 @@ commits survive a conflict.
 ### API and write contract
 
 All paths are relative to `/api/onboarding/{customer_id}/{site_id}/link-services`.
-Reads and writes use the authenticated preview gate and the confirmed pair.
+Reads and writes use the authenticated availability check and the confirmed pair.
 
 | Method and path | Contract |
 | --- | --- |
@@ -548,7 +563,7 @@ Atlas compares the reviewed removal version with the current relationship and
 endpoint identity under those locks, before any canonical removal side effects.
 Relationship provenance, Changes, audit and Knowledge Completeness use existing
 canonical code. Progress writes use the existing Site workflow lock and
-optimistic version. The preview uses the existing database schema.
+optimistic version. The workflow uses the existing database schema.
 
 ## Review & Ready (E1-G, D86)
 
@@ -568,7 +583,7 @@ establishes the confirmed Customer and Site workspace before opening the Dashboa
 required-or-conditional, open-or-deferred filter. Leaving the wizard or choosing
 a newer workspace invalidates a pending handoff.
 
-`GET /api/onboarding/{customer_id}/{site_id}/review-ready` is a read-only preview
+`GET /api/onboarding/{customer_id}/{site_id}/review-ready` is a read-only
 projection that becomes available when Step 6 is reached. It uses the path's
 confirmed UUID pair and ignores ambient workspace headers. The wizard makes a
 single request for authorised counts and display-safe integration status. The
@@ -585,8 +600,18 @@ Gaps reuse the Dashboard's scope, live-record policy, requirement levels and
 statuses. Restricted projections are null. Verified visible counts can be zero.
 
 **Save & exit** keeps the shared cursor. If Atlas confirms the save and the
-workspace lookup fails, Dashboard shows the save confirmation and a link to
-resume the same setup. **Continue to Showcase** sends the
+workspace lookup fails, the Dashboard receives the Site path from the earlier
+operation. It reads authorized Site status once per path and shares the
+response between normal entry and recovery. The response describes workflow
+state at the time of the server read. When that snapshot shows a completed
+workflow for the active Site, the Dashboard uses the **Guided setup** header
+action. Otherwise the recovery link is **Open guided setup**, with the
+Customer and Site identified when they differ from the active workspace.
+Opening either link loads the persisted workflow from the API and shows its
+current stage. Disabled Guided setup or a failed, unavailable or unauthorized
+status read suppresses recovery. Navigating away or switching workspace
+cancels pending recovery.
+**Continue to Showcase** sends the
 current workflow version to `POST .../review-ready/decision`. It records the
 advisory acknowledgement and advances to Showcase. It uses the existing
 Site management check, progress lock, grant refresh, version conflict recovery
@@ -647,7 +672,3 @@ manager can reopen a completed workflow, visit earlier stages, make
 explicit configuration changes or additional Capability Catalogue imports,
 and return from Showcase without another Finish request. Completion and
 invitation eligibility are scoped to each Site.
-
-Public activation remains pending independent acceptance and green PR CI.
-Its separate engineering packet includes owner-led assessment of the
-[Integration save concurrency issue](../product/status.md#engineering-backlog).

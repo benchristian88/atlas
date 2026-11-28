@@ -538,14 +538,14 @@ def test_competing_ordinary_relationship_is_recognized_after_lock_wait(case, mon
     assert str(row.id) == saved["id"] and row.created_by_user_id == admin.id
 
 
-def test_reads_and_writes_require_preview_and_link_stage(case, monkeypatch):
+def test_reads_and_writes_require_onboarding_and_link_stage(case, monkeypatch):
     service, asset = case.service("Site Service"), case.asset("Provider")
     client = case.client
     assert client.get(case.sibling.path + "/link-services").status_code == 404
     started = ok(client.post(case.sibling.path + "/start"))
     ok(client.patch(case.sibling.path + "/environment", json={"version": started["version"], "environment_profile": "blank"}))
     assert client.get(case.sibling.path + "/link-services").status_code == 404
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     assert client.get(case.path).status_code == 404
     assert client.get(case.member(service)).status_code == 404
     assert case.add(service, asset).status_code == 404

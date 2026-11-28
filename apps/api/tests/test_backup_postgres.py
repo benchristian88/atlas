@@ -153,6 +153,11 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
     }
     draft = {**load_catalogue().versions, "functions": [],
              "services": [{"id": "svc.internet-access", "name": "Later WAN"}], "associations": []}
+    completed_at = datetime(2026, 11, 25, 1, 0, tzinfo=timezone.utc)
+    completed_decisions = dict.fromkeys(("environment", "review_ready", "showcase"), "completed")
+    completed_decisions.update(dict.fromkeys(
+        ("capabilities", "integrations", "discovery_review", "link_services"), "skipped",
+    ))
     with Session(inst["source"]) as db:
         site = db.scalar(select(Site))
         actor_id = inst["ids"]["user"]
@@ -177,6 +182,18 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         db.flush()
         db.add(OnboardingCapabilitySubmission(id=submission_id, onboarding_id=repeat_progress.id,
                                               requested_version=3, outcome=receipt_outcome))
+        completed_site = Site(customer_id=site.customer_id, name="Completed Site")
+        db.add(completed_site)
+        db.flush()
+        completed_site_id, customer_id, bootstrap_site_id = completed_site.id, site.customer_id, site.id
+        db.add(SiteOnboarding(
+            customer_id=customer_id, site_id=completed_site_id, last_actor_id=actor_id,
+            environment_profile="blank", current_stage="showcase", status="completed", version=8,
+            stage_decisions=completed_decisions, completed_at=completed_at,
+        ))
+        db.add(AuditEvent(event_type="onboarding.completed", target_type="site_onboarding",
+                          target_id=completed_site_id, user_id=actor_id, site_id=completed_site_id,
+                          customer_id=customer_id, actor_email="h3@example.com"))
         db.commit()
     archive = portable_backup(inst)
     signing_key = os.environ["AUTH_SECRET_KEY"]
@@ -224,6 +241,7 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         inst["monkeypatch"].setenv("ATLAS_DATA_ENCRYPTION_KEY", inst["target_key"])
         installation = db.get(InstallationState, 1)
         assert installation.initialized_at and installation.setup_code_hash is None
+        assert (installation.onboarding_customer_id, installation.onboarding_site_id) == (customer_id, bootstrap_site_id)
         assert installation.setup_generation == 11
         progress = db.scalar(select(SiteOnboarding).where(SiteOnboarding.site_id == installation.onboarding_site_id))
         assert progress.customer_id == installation.onboarding_customer_id
@@ -236,6 +254,13 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         assert receipt.outcome == receipt_outcome and receipt.requested_version == 3
         repeat_progress = db.get(SiteOnboarding, receipt.onboarding_id)
         assert repeat_progress.capabilities_draft == draft and repeat_progress.version == 5
+        completed = db.scalar(select(SiteOnboarding).where(SiteOnboarding.site_id == completed_site_id))
+        assert (completed.status, completed.version, completed.completed_at, completed.stage_decisions) == (
+            "completed", 8, completed_at, completed_decisions,
+        )
+        completion_audit = db.scalars(select(AuditEvent).where(AuditEvent.target_id == completed_site_id,
+                                                              AuditEvent.event_type == "onboarding.completed")).one()
+        assert completion_audit.user_id == user.id
 
         actions = list(db.scalars(select(AuditEvent.event_type)))
         assert "h3.fixture" in actions and "restore.completed" in actions
@@ -247,6 +272,8 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         client.cookies.set(COOKIE_NAME, old_token)
         assert client.get("/api/auth/me").status_code == 401
         assert client.post("/api/auth/login", json={"email": "h3@example.com", "password": inst["password"]}).json()["mfa_required"]
+        inst["monkeypatch"].delenv("ATLAS_ONBOARDING_PREVIEW", raising=False)
+        assert client.get("/api/onboarding/contexts").status_code == 401
         # Exercise the step consumed by restore even if the wall clock has advanced.
         inst["monkeypatch"].setattr(mfa, "now", lambda: restored_instant)
         assert client.post("/api/auth/mfa/verify", json={"code": totp.at(restored_instant)}).status_code == 400
@@ -255,6 +282,11 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         response = client.post("/api/auth/mfa/verify", json={"code": totp.at(next_instant)})
         assert response.status_code == 200
         assert client.get("/api/auth/me").status_code == 200
+        restored = client.get(f"/api/onboarding/{customer_id}/{bootstrap_site_id}").json()
+        assert restored["status"] == "saved"
+        assert restored["invitation"] == {"offered": False, "dismissed": True}
+        completed = client.get(f"/api/onboarding/{customer_id}/{completed_site_id}").json()
+        assert completed["status"] == "completed" and completed["progress"]["stage_decisions"] == completed_decisions
         assert client.post("/api/setup/verify", json={"code": secrets.token_urlsafe(24)}).status_code == 409
     if os.getenv("ATLAS_TEST_H3_REDIS_URL"):
         assert redis.dbsize() == 0

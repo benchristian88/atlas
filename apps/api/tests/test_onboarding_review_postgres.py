@@ -76,7 +76,7 @@ def test_empty_and_restricted_reviews_are_advisory(env, monkeypatch, profile):
     assert result["status"] == "in_progress" and result["completed_at"] is None
     assert result["version"] == resumed["version"] + 1
     assert review(reader, pair) == empty
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     assert manager.client.get(pair.path + "/review-ready").status_code == 404
     assert continue_to_showcase(manager, pair, result["version"]).status_code == 404
 

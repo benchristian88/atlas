@@ -203,6 +203,13 @@ choose [encrypted fresh restore](backup-restore.md)
 with the same one-time setup authorization. Restore uses existing accounts and
 does not create a new administrator.
 
+After sign-in, the Dashboard can offer **Welcome to Atlas Impact** for the
+Customer and Site created by secure setup. Choose **Start guided setup** to
+open Environment, where you can select Homelab or Blank, or select **Set up
+manually** to continue on the Dashboard. Dismissal is personal and persists
+across sign-ins. Site managers can open Guided setup later. An existing
+installation keeps its ordinary Dashboard and any saved or completed setup.
+
 ## Configuration classification
 
 | Category | Configuration |
@@ -212,6 +219,7 @@ does not create a new administrator.
 | Bundled ingress | `ATLAS_BIND_ADDRESS` (IPv4), `ATLAS_PORT` (1–65535, default 3000; native reserves 3001/8000), `ATLAS_TRUSTED_PROXIES` (empty by default; explicit external proxy IP/CIDR list) |
 | Artifact/install identity | `ATLAS_INSTALL_METHOD`, `ATLAS_BUILD_ID`; canonical version/channel in `apps/api/app/release.json` |
 | Standard internal defaults | DB/user `atlas`; Compose DB host `postgres`, Redis `redis://redis:6379/0`, browser API `/api` |
+| Optional API feature override | `ATLAS_ONBOARDING_PREVIEW`; omitted or case-insensitive `true` enables Guided setup. Any other value received by the API, including empty and whitespace-padded values, disables it. |
 | Advanced bootstrap overrides | `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `REDIS_URL`, `NEXT_PUBLIC_API_URL` as appropriate; custom URLs remain external |
 | Atlas System Settings | `auth.session_minutes`, labelled Session lifetime, integer 1–10080, default 480 |
 | Development only | `NEXT_ALLOWED_DEV_ORIGINS`, `.env.example` credentials and HTTP cookie setting |
@@ -272,11 +280,17 @@ state, database/role, units and nginx files. Do not remove shared PostgreSQL,
 Redis or nginx or unrelated nginx sites as part of Atlas removal. Retain the
 encrypted backup and deployment configuration until recovery is no longer needed.
 
-## Guided setup preview
+## Guided setup
 
-Guided setup is disabled by default. On a development or test installation,
-set `ATLAS_ONBOARDING_PREVIEW=true` in the API process environment and restart
-the API to expose the authenticated preview. Confirm the Site, import or skip
+Guided setup is enabled by default. To disable it in Docker, add
+`ATLAS_ONBOARDING_PREVIEW=false` to the installation's retained Compose
+environment file and recreate the API service using that file. On native
+systemd, add the same value to `/etc/atlas/atlas.env` and run
+`sudo systemctl restart atlas-api`. For direct execution, update the API
+process environment and restart it. Remove the override or set it to `true`
+to re-enable access to existing progress, drafts, completion and dismissals.
+
+Confirm the Site, import or skip
 Capabilities, then open Add Integrations. Existing Site integrations and their
 discovery history appear automatically. Installed and applicable bundled
 connectors are available offline. Global connector administrators can
@@ -317,6 +331,5 @@ Its exploration actions let you visit Atlas and return to setup. Use
 **Finish setup & explore Atlas** when you are ready to complete guided
 setup. You can finish with gaps or other outstanding work and address them
 later. After completion the Dashboard heading offers **Guided setup** to
-review the saved setup or revisit an earlier stage. Public activation
-remains scheduled for a separate packet.
-[Guided setup preview](../architecture/guided-onboarding.md).
+review the saved setup or revisit an earlier stage.
+[Guided onboarding](../architecture/guided-onboarding.md).

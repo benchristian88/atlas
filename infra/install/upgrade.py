@@ -14,6 +14,30 @@ import subprocess
 
 from configuration import ROOT, add_runtime_configuration
 
+ONBOARDING_OVERRIDE = "ATLAS_ONBOARDING_PREVIEW"
+API_INSPECTION = (
+    '{{.State.Status}}{{println}}'
+    '{{index .Config.Labels "com.docker.compose.project"}}{{println}}'
+    '{{index .Config.Labels "com.docker.compose.service"}}{{println}}'
+    '{{index .Config.Labels "com.docker.compose.oneoff"}}'
+)
+API_OVERRIDE_PROBE = """
+import json
+from pathlib import Path
+import sys
+
+process = Path("/proc/1")
+command = (process / "cmdline").read_bytes().split(b"\\0")
+if b"app.main:app" not in command or not any(arg.rsplit(b"/", 1)[-1] == b"uvicorn" for arg in command):
+    sys.exit("The packaged Atlas API is not the container's main process")
+prefix = sys.argv[1].encode() + b"="
+values = [entry[len(prefix):].decode() for entry in (process / "environ").read_bytes().split(b"\\0")
+          if entry.startswith(prefix)]
+if len(values) > 1:
+    sys.exit("The API process has duplicate override entries")
+print(json.dumps(values[0] if values else None))
+"""
+
 
 def package_identity(method):
     spec = importlib.util.spec_from_file_location("atlas_release_policy", ROOT / "apps/api/app/release.py")
@@ -59,26 +83,105 @@ def run(arguments, **kwargs):
     return subprocess.run(arguments, check=True, **kwargs)
 
 
-def docker_upgrade(configuration):
+def compose_output(arguments, env):
+    return run(arguments, env=env, capture_output=True, text=True, timeout=30).stdout
+
+
+def candidate_api_configuration(compose, env):
+    try:
+        config = json.loads(compose_output(compose + ["config", "--format", "json", "api"], env))
+        project = config["name"]
+        override = config["services"]["api"]["environment"][ONBOARDING_OVERRIDE]
+        if not isinstance(project, str) or not project or not isinstance(override, str):
+            raise ValueError("Invalid candidate API configuration")
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError, KeyError):
+        raise ValueError("Upgrade blocked before cutover: could not resolve the candidate API configuration. "
+                         "Check the protected env-file and Compose project settings.") from None
+    return project, override
+
+
+def running_api_configuration(compose, env, project):
+    try:
+        identifiers = compose_output(compose + ["ps", "--all", "--quiet", "api"], env).split()
+        if len(identifiers) != 1 or not re.fullmatch(r"[0-9a-f]{64}", identifiers[0]):
+            raise ValueError("Expected one API container")
+        identifier = identifiers[0]
+        lines = compose_output(["docker", "container", "inspect", "--format", API_INSPECTION, identifier], env)
+        state, owner, service, oneoff = lines.splitlines()
+        if (state, owner, service, oneoff.lower()) != ("running", project, "api", "false"):
+            raise ValueError("Expected one running API service")
+        override = json.loads(compose_output(
+            ["docker", "exec", identifier, "python", "-c", API_OVERRIDE_PROBE, ONBOARDING_OVERRIDE], env,
+        ))
+        if override is not None and not isinstance(override, str):
+            raise ValueError("Invalid API override")
+        return identifier, override
+    except (OSError, subprocess.SubprocessError, ValueError, TypeError):
+        raise ValueError("Could not verify one running Atlas API container for the selected Compose project. "
+                         "Use the existing installation's Compose project and env-file, and start its original "
+                         "API with its original configuration before retrying.") from None
+
+
+def docker_upgrade_preflight(compose, env, shell_override=None):
+    project, candidate = candidate_api_configuration(compose, env)
+    try:
+        identifier, current = running_api_configuration(compose, env, project)
+    except ValueError as exc:
+        raise ValueError(f"Upgrade blocked before cutover: {exc}") from None
+    if current is not None and current != candidate:
+        raise ValueError(
+            f"Upgrade blocked before cutover: the running API's explicit {ONBOARDING_OVERRIDE} differs "
+            f"from the candidate. Copy the exact running value into {ONBOARDING_OVERRIDE} in the retained "
+            "protected env-file (use KEY= for an empty value and quote significant whitespace). "
+            "Then rerun --validate-only with the original API still running."
+        )
+    if shell_override is not None and shell_override != candidate:
+        raise ValueError(
+            f"Upgrade blocked before cutover: the upgrade shell's {ONBOARDING_OVERRIDE} differs from "
+            "the retained candidate. Unset it in the upgrade shell or put the intended value in "
+            "the protected env-file, then rerun --validate-only."
+        )
+    return project, candidate, identifier, current
+
+
+def docker_upgrade(configuration, *, validate_only=False):
     compose = ["docker", "compose", "--env-file", str(configuration), "-f", str(ROOT / "infra/docker/docker-compose.yml")]
-    # Suppress rendered configuration: Compose config can contain credentials.
-    run(compose + ["config", "--quiet"])
+    # The retained file is the upgrade's source for this one operator override.
+    # Preserve Compose project selection and all unrelated interpolation inputs.
+    env = os.environ.copy()
+    shell_override = env.pop(ONBOARDING_OVERRIDE, None)
+    prepared = docker_upgrade_preflight(compose, env, shell_override)
+    if validate_only:
+        return
     # Build before the maintenance window. Writers stop before API migration.
-    run(compose + ["build", "api", "web", "worker", "runtime", "runtime-init", "connector-bootstrap"])
-    run(compose + ["stop", "gateway", "web", "worker", "api"])
+    run(compose + ["build", "api", "web", "worker", "runtime", "runtime-init", "connector-bootstrap"], env=env)
+    if docker_upgrade_preflight(compose, env, shell_override) != prepared:
+        raise ValueError("Upgrade blocked before cutover: the API container or Guided setup configuration "
+                         "changed during preparation. Verify the retained env-file and rerun the upgrade.")
+    # Compose supplies build-time defaults. Persist them only after all preflight checks pass.
+    add_runtime_configuration(configuration, "docker_compose")
     values = protected_configuration(configuration, "docker_compose")
+    run(compose + ["stop", "gateway", "web", "worker", "api"], env=env)
     services = ["gateway", "api", "web", "worker", "postgres", "redis"]
     runtime_enabled = values.get("ATLAS_RUNTIME_ENABLED", "true").lower() not in {"false", "0", "no"}
     if not runtime_enabled:
-        run(compose + ["stop", "runtime"])
-    run(compose + ["up", "-d", "--wait", "--wait-timeout", "300", *services])
+        run(compose + ["stop", "runtime"], env=env)
+    run(compose + ["up", "-d", "--wait", "--wait-timeout", "300", *services], env=env)
+    project, candidate, _, _ = prepared
+    try:
+        _, effective = running_api_configuration(compose, env, project)
+        if effective != candidate:
+            raise ValueError("Candidate API setting changed")
+    except ValueError:
+        raise ValueError(f"Could not verify the upgraded API's {ONBOARDING_OVERRIDE} against preflight. "
+                         "Keep traffic closed and check the retained env-file and API container.") from None
     if runtime_enabled:
         try:
-            run(compose + ["up", "-d", "--wait", "--wait-timeout", "60", "runtime"])
+            run(compose + ["up", "-d", "--wait", "--wait-timeout", "60", "runtime"], env=env)
         except (OSError, subprocess.SubprocessError):
             print("Local runtime is unavailable; Atlas knowledge services are ready. Inspect the runtime service and Runtime page.")
     run(compose + ["exec", "-T", "api", "python", "-c",
-                  "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5).close()"])
+                  "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5).close()"], env=env)
 
 
 def native_upgrade_preflight(values):
@@ -137,15 +240,17 @@ def main():
         values = protected_configuration(configuration, args.method)
         prepared = native_upgrade_preflight(values) if args.method == "systemd" else None
         if args.validate_only:
+            if args.method == "docker_compose":
+                docker_upgrade(configuration, validate_only=True)
             print(f"Package {metadata['version']} ({args.method}) and protected configuration validated; no changes made.")
             return
         if not args.backup_confirmed:
             raise ValueError("Create/download an encrypted Atlas backup first, then pass --backup-confirmed")
-        add_runtime_configuration(configuration, args.method)
-        values = protected_configuration(configuration, args.method)
         if args.method == "docker_compose":
             docker_upgrade(configuration)
         else:
+            add_runtime_configuration(configuration, args.method)
+            values = protected_configuration(configuration, args.method)
             native_upgrade(values, prepared=prepared)
         print(f"Atlas {metadata['version']} upgrade completed. Confirm login, MFA, health and System Settings build identity.")
     except ValueError as exc:

@@ -7,6 +7,33 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const apiDirectory = fileURLToPath(new URL("../../api/", import.meta.url));
 
+export async function checkBlankCompletion({ page, origin, href }) {
+  const heading = name => page.getByRole("heading", { name, exact: true });
+  const button = name => page.getByRole("button", { name, exact: true });
+  await page.goto(origin + href);
+  await heading("Environment").waitFor();
+  await page.getByRole("radio", { name: /^Blank/ }).check();
+  for (const [label, stage] of [
+    ["Confirm Environment", "Capabilities"],
+    ["Skip capabilities", "Add integrations"],
+    ["Continue without integrations", "Discovery review"],
+    ["Skip Discovery Review", "Link Services"],
+    ["Skip", "Review & Ready"],
+    ["Continue to Showcase", "Showcase"],
+  ]) {
+    await button(label).click();
+    await heading(stage).waitFor();
+  }
+  await heading("Your capabilities").waitFor();
+  await button("Finish setup & explore Atlas").click();
+  await page.waitForURL("**/dashboard");
+  const reopen = page.locator(".page-header").getByRole("link", { name: "Guided setup", exact: true });
+  assert.equal(await reopen.getAttribute("href"), href);
+  await reopen.click();
+  await heading("Showcase").waitFor();
+  assert.equal(await button("Finish setup & explore Atlas").count(), 0);
+}
+
 export async function checkShowcase({ a, b, api, origin, output, workshopHref, action, link, heading, openPage, resumeWithKeyboard }) {
   const { page } = a;
   const layouts = [];
@@ -250,11 +277,78 @@ export async function checkShowcase({ a, b, api, origin, output, workshopHref, a
   await finish.focus();
   await page.keyboard.press("Enter");
   await page.waitForURL("**/dashboard");
-  await link(page, "View completed setup").waitFor();
+  const partialRecovery = link(page.getByRole("status"), "Open guided setup");
+  await partialRecovery.waitFor();
+  assert.equal(await partialRecovery.getAttribute("href"), partlyHref);
+  assert.match(await partialRecovery.locator("..").innerText(), /Partially configured Site/);
   const partialAfter = await database("showcase-snapshot", partlyHref);
   assert.deepEqual(partialAfter.domain, partialBefore.domain);
   assert.equal(partialAfter.workflow.status, "completed");
   assert.equal(partialAfter.completion_audits.length, 1);
+
+  const completingActor = (await request(b, "GET", "/auth/me")).id;
+  for (const bufferResponse of [false, true]) {
+    const concurrentHref = await siteFor(bufferResponse ? "Completion before delivery" : "Completion before read", customer_id);
+    await reach(concurrentHref);
+    await page.goto(origin + "/dashboard"); // Reload the workspace after creating the Site through the API.
+    await page.getByRole("combobox", { name: "Active customer" }).selectOption(customer_id);
+    await page.getByRole("combobox", { name: "Active site" }).selectOption(ids(concurrentHref)[1]);
+    await load(concurrentHref);
+    const beforeRecovery = await database("showcase-snapshot", concurrentHref);
+    let releaseStatus, observeStatus;
+    const hold = new Promise(resolve => { releaseStatus = resolve; });
+    const intercepted = new Promise(resolve => { observeStatus = resolve; });
+    let statusReads = 0;
+    const holdStatus = async route => {
+      statusReads += 1;
+      const response = bufferResponse ? route.fetch() : null;
+      observeStatus(response);
+      await hold;
+      if (response) await route.fulfill({ response: await response });
+      else await route.continue();
+    };
+    await page.route(api + "/context", route => route.fulfill({ status: 503,
+      json: { detail: "Workspace temporarily unavailable" } }), { times: 1 });
+    await page.route(api + concurrentHref, holdStatus);
+    try {
+      const requested = page.waitForRequest(api + concurrentHref);
+      await action(page, "Save & exit").click();
+      await page.waitForURL("**/dashboard");
+      await requested;
+      const buffered = await intercepted;
+      const saved = await progress(concurrentHref);
+      assert.equal(saved.status, "saved");
+      if (bufferResponse) {
+        assert.equal(buffered.status(), 200);
+        assert.deepEqual((await buffered.json()).progress, saved);
+      }
+      const resumed = await request(b, "POST", concurrentHref + "/resume", { version: saved.version });
+      const completed = await request(b, "POST", concurrentHref + "/complete", { version: resumed.version });
+      const completedSnapshot = await database("showcase-snapshot", concurrentHref);
+      assert.deepEqual(completedSnapshot.completion_audits, [completingActor]);
+      releaseStatus();
+      const recovery = bufferResponse ? link(page.getByRole("status"), "Open guided setup")
+        : link(page.locator(".page-header"), "Guided setup");
+      await recovery.waitFor();
+      assert.equal(await recovery.getAttribute("href"), concurrentHref);
+      assert.equal(statusReads, 1);
+      assert.equal(await page.locator(`a[href="${concurrentHref}"]`).count(), 1);
+      assert.equal(await link(page, "Resume saved setup").count(), 0);
+      await page.keyboard.press("Tab");
+      await recovery.focus();
+      assert.equal(await recovery.evaluate(el => el === document.activeElement && el.matches(":focus-visible")), true);
+      await page.keyboard.press("Enter");
+      await heading(page, "Showcase").waitFor();
+      assert.equal(await finish.count(), 0);
+      assert.deepEqual(await progress(concurrentHref), completed);
+      const afterRecovery = await database("showcase-snapshot", concurrentHref);
+      assert.deepEqual(afterRecovery, completedSnapshot);
+      assert.deepEqual(afterRecovery.domain, beforeRecovery.domain);
+    } finally {
+      releaseStatus();
+      await page.unroute(api + concurrentHref, holdStatus);
+    }
+  }
 
   const blankHref = await siteFor("Blank manual Site");
   await reach(blankHref);
@@ -317,6 +411,15 @@ export async function checkShowcase({ a, b, api, origin, output, workshopHref, a
     await restricted.context.close();
   }
 
-  return { layouts, duplicateActivationGuarded: true, dashboardHandoffRecovered: true, competingActorVerified: true,
-    uncertainResponseChecked: true, canonicalStatePreserved: true, completionAudits: completed.completion_audits.length };
+  const blankCompletionHref = await siteFor("Blank completion Site");
+  const beforeBlank = await database("showcase-snapshot", blankCompletionHref);
+  await checkBlankCompletion({ page, origin, href: blankCompletionHref });
+  const afterBlank = await database("showcase-snapshot", blankCompletionHref);
+  assert.deepEqual(afterBlank.domain, beforeBlank.domain);
+  assert.equal(afterBlank.workflow.status, "completed");
+  assert.equal(afterBlank.workflow.decisions.capabilities, "skipped");
+  assert.equal(afterBlank.completion_audits.length, 1);
+
+  return { layouts, duplicateActivationGuarded: true, dashboardHandoffRecovered: true, competingActorVerified: true, blankCompletionVerified: true,
+    recoveryReadOrderings: 2, uncertainResponseChecked: true, canonicalStatePreserved: true, completionAudits: completed.completion_audits.length };
 }

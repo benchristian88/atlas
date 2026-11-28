@@ -103,8 +103,34 @@ try {
   await login(a.page, primary);
 
   const invitation = a.page.getByRole("region", { name: "Optional guided setup" });
-  await invitation.waitFor();
-  const href = await link(invitation, "Start guided setup").getAttribute("href");
+  await heading(invitation, "Welcome to Atlas Impact").waitFor();
+  const welcomeLayouts = [];
+  for (const [theme, accent] of [["light", "#2563EB"], ["dark", "#7C3AED"]]) {
+    const response = await a.context.request.patch(`${api}/auth/profile`, { data: {
+      display_name: primary.name, theme_mode: theme, accent_colour: accent,
+    } });
+    assert.equal(response.status(), 200);
+    await a.page.reload();
+    await invitation.waitFor();
+    await a.page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme);
+    assert.equal(await a.page.locator(".app-shell").evaluate(el => el.style.getPropertyValue("--accent")), accent);
+    for (const width of [1440, 1024, 900, 390]) {
+      await a.page.setViewportSize({ width, height: 950 });
+      assert.equal(await a.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.equal(await invitation.count(), 1);
+      await a.page.screenshot({ path: `${output}/welcome-${theme}-${width}.png` });
+      welcomeLayouts.push({ theme, accent, width });
+    }
+  }
+  const resetTheme = await a.context.request.patch(`${api}/auth/profile`, { data: {
+    display_name: primary.name, theme_mode: "system", accent_colour: null,
+  } });
+  assert.equal(resetTheme.status(), 200);
+  await a.page.setViewportSize({ width: 1440, height: 950 });
+  await a.page.reload();
+  const startSetup = link(invitation, "Start guided setup");
+  const manualSetup = action(invitation, "Set up manually");
+  const href = await startSetup.getAttribute("href");
   const apiSite = `${api}${href}`;
   let releaseLoad;
   const loadingRequest = new Promise(resolve => { releaseLoad = resolve; });
@@ -112,16 +138,32 @@ try {
     await loadingRequest;
     await route.continue();
   }, { times: 1 });
-  await link(invitation, "Start guided setup").click();
+  await startSetup.focus();
+  await a.page.keyboard.press("Tab");
+  assert.equal(await manualSetup.evaluate(el => el === document.activeElement && el.matches(":focus-visible")), true);
+  await a.page.keyboard.press("Shift+Tab");
+  await a.page.keyboard.press("Enter");
   await a.page.getByRole("status").filter({ hasText: "Loading setup progress" }).waitFor();
   releaseLoad();
   await heading(a.page, "Environment").waitFor();
+  assert.equal(await heading(a.page, "Environment").evaluate(el => el === document.activeElement), true);
   await a.page.getByText("Homelab", { exact: true }).last().waitFor();
   await a.page.goBack();
   await invitation.waitFor();
-  await action(invitation, "Set up manually").click();
+  await a.page.route(`${apiSite}/invitation/dismiss`, route => route.fulfill({
+    status: 503, json: { detail: "Dismissal temporarily unavailable" },
+  }), { times: 1 });
+  await manualSetup.click();
+  await invitation.getByRole("alert").filter({ hasText: "Dismissal temporarily unavailable" }).waitFor();
+  await manualSetup.focus();
+  await a.page.keyboard.press("Enter");
   await invitation.waitFor({ state: "detached" });
-  await a.page.reload();
+  await a.page.waitForFunction(() => document.activeElement?.textContent === "Guided setup");
+  const dismissed = await (await a.context.request.get(apiSite)).json();
+  assert.deepEqual(dismissed.invitation, { offered: false, dismissed: true });
+  assert.equal(dismissed.progress, null);
+  await a.context.clearCookies();
+  await login(a.page, primary);
   await link(a.page, "Guided setup").waitFor();
   assert.equal(await invitation.count(), 0);
 
@@ -140,6 +182,7 @@ try {
   assert.equal(await link(viewerInvitation, "Start guided setup").count(), 0);
   await action(viewerInvitation, "Dismiss invitation").click();
   await viewerInvitation.waitFor({ state: "detached" });
+  await c.page.waitForFunction(() => document.activeElement?.textContent === "Dashboard");
 
   await link(a.page, "Guided setup").click();
   await heading(a.page, "Environment").waitFor();
@@ -314,7 +357,8 @@ try {
     a, origin, api, action, heading,
   }) : null;
   assert.deepEqual(pageErrors, []);
-  await writeFile(`${output}/report.json`, JSON.stringify({ layouts, accents, capabilities, integrations, discoveryReview, linkServices, reviewReady, stageNavigation, showcase, showcaseCapabilityNavigation, pageErrors, liveAuthentication: true }, null, 2));
+  await writeFile(`${output}/report.json`, JSON.stringify({ welcomeLayouts, layouts, accents, capabilities, integrations, discoveryReview, linkServices, reviewReady, stageNavigation, showcase, showcaseCapabilityNavigation, pageErrors, liveAuthentication: true }, null, 2));
+  console.log(`PASS: first authenticated welcome, keyboard focus, dismissal retry and sign-in persistence, ${welcomeLayouts.length} responsive/theme layouts.`);
   console.log(`PASS: live Environment and Capabilities, shared drafts and conflicts, keyboard and permissions, atomic Apply and receipt replay, additional import, ${layouts.length + capabilities.layouts.length} responsive/theme layouts.`);
   if (integrations) console.log(`PASS: live Add Integrations, verified installation, probe, discovery and recovery, ${integrations.layouts.length} responsive/theme layouts.`);
   if (discoveryReview) console.log(`PASS: live Discovery Review, versioned acceptance and PostgreSQL verification, uncertain response recovery, Skip and Link Services, ${discoveryReview.layouts.length} responsive/theme layouts.`);

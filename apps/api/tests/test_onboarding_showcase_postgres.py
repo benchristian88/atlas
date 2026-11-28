@@ -292,7 +292,7 @@ def test_complete_serializes_audits_once_and_preserves_domain_state(case, discov
     assert ok(case.add(service, provider)) == {"outcome": "added"}
     assert read(actor, pair)["mappings"]["linked"] == 1
     assert ok(actor.client.get(pair.path))["progress"] == completed
-    monkeypatch.delenv("ATLAS_ONBOARDING_PREVIEW")
+    monkeypatch.setenv("ATLAS_ONBOARDING_PREVIEW", "false")
     assert actor.client.get(pair.path + "/showcase").status_code == 404
     assert finish(actor, pair, completed["version"]).status_code == 404
 
