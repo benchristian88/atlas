@@ -2,6 +2,11 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import sys
 from threading import Event
 from types import SimpleNamespace
 from uuid import UUID, uuid4
@@ -9,7 +14,7 @@ from uuid import UUID, uuid4
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
-from sqlalchemy import event, select, update
+from sqlalchemy import event, func, select, update
 
 from app.authorization import ActiveContext, get_principal
 from app.database import get_db
@@ -59,7 +64,8 @@ def policy_path(item):
 def case(migrated_history):
     migrated_history.migrate("upgrade", "head")
     principal = make_principal(
-        "assets.create", "assets.edit", "assets.view", "services.view", "services.edit",
+        "assets.create", "assets.edit", "assets.view", "assets.delete",
+        "services.create", "services.view", "services.edit", "services.archive",
         "knowledge_completeness.evaluate", "service_completeness.evaluate",
         "knowledge_requirements.manage", "knowledge_requirements.view", "knowledge_gaps.view",
         "knowledge_gaps.defer", "knowledge_gaps.assign", "knowledge_gaps.exception",
@@ -124,6 +130,156 @@ def stored_gaps(case, requirement_id):
         return list(db.scalars(select(KnowledgeGap).where(
             KnowledgeGap.requirement_definition_id == UUID(requirement_id),
         ).execution_options(include_unmatched_completeness=True)))
+
+
+def add_service(case, name, **fields):
+    with case.session() as db:
+        service_type_id = db.scalar(select(ServiceType.id).order_by(ServiceType.key).limit(1))
+        level_id = db.scalar(select(CriticalityLevel.id).where(CriticalityLevel.key == "medium"))
+    return UUID(checked(case.client.post("/services", json={
+        "name": name, "customer_id": str(case.site.customer_id), "site_id": str(case.site.id),
+        "service_type_id": str(service_type_id), "criticality_level_id": str(level_id), **fields,
+    }), 201)["id"])
+
+
+@pytest.mark.parametrize("ordering", ["delete_first", "policy_first", "legacy_tombstone"])
+@pytest.mark.parametrize("profile", ["global", "service_type"])
+def test_service_purpose_policy_and_deletion(case, profile, ordering):
+    client = case.client
+    deleted = add_service(case, "Mistaken Service")
+    missing = add_service(case, "Live Service missing Purpose")
+    satisfied = add_service(case, "Live Service with Purpose", purpose="Run the lab")
+    path = "/knowledge-requirements"
+    if profile == "service_type":
+        with case.session() as db:
+            service_type_id = db.get(Service, deleted).service_type_id
+        path = f"/service-types/{service_type_id}/knowledge-requirements"
+    item = requirement(client, "r10_service_purpose", "purpose", kind="service", path=path)
+    gap, = detail(case, missing, "service")["active_gaps"]
+    checked(client.post(f"/knowledge-gaps/{gap['id']}/defer", json={
+        "reason": "Awaiting operator review", "deferred_until": "2035-01-01T00:00:00Z",
+    }))
+    view = {"X-Atlas-Customer-ID": str(case.site.customer_id), "X-Atlas-Site-ID": str(case.site.id)}
+    assert checked(client.get("/dashboard/summary", headers=view))["open_knowledge_gap_count"] == 2
+
+    delete_path = entity_path(deleted, "service")
+    if ordering == "delete_first":
+        checked(client.delete(delete_path), 204)
+    elif ordering == "legacy_tombstone":
+        # Persist the pre-fix state without disabling any triggers.
+        with case.engine.begin() as db:
+            db.execute(update(Service).where(Service.id == deleted).values(deleted_at=func.now()))
+    assert checked(client.post(policy_path(item) + "/deactivate"))["active"] is False
+    if ordering == "policy_first":
+        checked(client.delete(delete_path), 204)
+    # The policy's supersession cannot erase the operator's use of a live gap.
+    checked(client.delete(entity_path(missing, "service")), 409)
+
+    def tombstone_history():
+        with case.engine.connect() as db:
+            return tuple(db.execute(select(table).where(column == deleted).order_by(table.c.id)).all()
+                         for table, column in (
+                             (Service.__table__, Service.__table__.c.id),
+                             (KnowledgeGap.__table__, KnowledgeGap.__table__.c.entity_id),
+                             (KnowledgeCompletenessSummary.__table__, KnowledgeCompletenessSummary.__table__.c.entity_id),
+                             (KnowledgeAssertion.__table__, KnowledgeAssertion.__table__.c.subject_id),
+                             (KnowledgeChange.__table__, KnowledgeChange.__table__.c.entity_id),
+                             (AuditEvent.__table__, AuditEvent.__table__.c.target_id),
+                         ))
+
+    for service_id in (missing, satisfied):
+        summary = detail(case, service_id, "service")["summary"]
+        assert (summary["required_total"], summary["required_satisfied"], summary["open_gap_count"]) == (0, 0, 0)
+    assert checked(client.get("/dashboard/summary", headers=view))["open_knowledge_gap_count"] == 0
+    assert checked(client.get("/knowledge-gaps", headers=view, params={"requirement_id": item["id"]})) == []
+    with case.session() as db:
+        assert required_gap_count(db, ActiveContext(case.site.customer_id, case.site.id), case.principal) == 0
+    deleted_gap = next(row for row in stored_gaps(case, item["id"]) if row.entity_id == deleted)
+    assert deleted_gap.status == ("open" if ordering == "legacy_tombstone" else "superseded")
+    history = tombstone_history()
+    assert history[3]
+    checked(client.patch(policy_path(item), json={"active": True}))
+    checked(client.patch(policy_path(item), json={"name": "Updated Purpose requirement"}))
+    assert checked(client.post(policy_path(item) + "/activate"))["active"] is True
+    assert tombstone_history() == history
+    live_gaps = {str(row.id): row for row in stored_gaps(case, item["id"]) if row.entity_id == missing}
+    old = live_gaps.pop(gap["id"])
+    assert (old.status, old.resolution_reason, old.deferred_by_user_id) == ("superseded", "Awaiting operator review", case.user)
+    replacement, = live_gaps.values()
+    assert replacement.status == "open" and replacement.deferred_until is None
+    assert detail(case, satisfied, "service")["summary"]["required_satisfied"] == 1
+    assert checked(client.get("/dashboard/summary", headers=view))["open_knowledge_gap_count"] == 1
+    assert [row["id"] for row in checked(client.get("/knowledge-gaps", headers=view, params={
+        "requirement_id": item["id"],
+    }))] == [str(replacement.id)]
+    with case.session() as db:
+        assert required_gap_count(db, ActiveContext(case.site.customer_id, case.site.id), case.principal) == 1
+
+
+@pytest.mark.parametrize("delete_first", [True, False])
+def test_service_deletion_serializes_with_policy_deactivation(case, delete_first):
+    item = requirement(case.client, "r10_contended_purpose", "purpose", kind="service")
+    service_id = add_service(case, "Concurrent mistaken Service")
+    locked, delete_attempted, release = Event(), Event(), Event()
+    leader_step = "delete" if delete_first else "policy"
+
+    def after_sql(conn, cursor, sql, parameters, context, executemany):
+        clause = "FOR UPDATE" if delete_first else "FOR NO KEY UPDATE NOWAIT"
+        if context.execution_options.get("step") == leader_step and "FROM services" in sql and clause in sql:
+            locked.set()
+            assert release.wait(10)
+
+    def before_sql(conn, cursor, sql, parameters, context, executemany):
+        if context.execution_options.get("step") == "delete" and "FROM services" in sql and "FOR UPDATE" in sql:
+            delete_attempted.set()
+
+    def delete_service():
+        return case.client.delete(entity_path(service_id, "service"), headers={"x-test-step": "delete"})
+
+    def deactivate():
+        return case.client.post(policy_path(item) + "/deactivate", headers={"x-test-step": "policy"})
+
+    event.listen(case.engine, "after_cursor_execute", after_sql)
+    event.listen(case.engine, "before_cursor_execute", before_sql)
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            leader = workers.submit(delete_service if delete_first else deactivate)
+            try:
+                assert locked.wait(10)
+                follower = workers.submit(deactivate if delete_first else delete_service)
+                if delete_first:
+                    checked(follower.result(timeout=5), 409)
+                    with case.session() as db:
+                        assert db.get(KnowledgeRequirementDefinition, UUID(item["id"])).active
+                else:
+                    assert delete_attempted.wait(5)
+                    assert not follower.done()
+            finally:
+                release.set()
+            checked(leader.result(timeout=10), 204 if delete_first else 200)
+            checked(deactivate() if delete_first else follower.result(timeout=10), 200 if delete_first else 204)
+    finally:
+        event.remove(case.engine, "after_cursor_execute", after_sql)
+        event.remove(case.engine, "before_cursor_execute", before_sql)
+    gap, = stored_gaps(case, item["id"])
+    expected = "Service was deleted" if delete_first else "Requirement was deactivated"
+    assert (gap.status, gap.resolution_reason) == ("superseded", expected)
+
+
+def test_asset_deletion_retains_history_across_global_and_type_policy_changes(case):
+    asset_id, = add_assets(case, case.site)
+    with case.session() as db:
+        asset_type = db.scalar(select(AssetType.id).where(AssetType.key == "virtual_machine"))
+    global_policy = requirement(case.client, "r10_asset_global")
+    typed_policy = requirement(case.client, "r10_asset_typed", "vendor",
+                               path=f"/asset-types/{asset_type}/knowledge-requirements")
+    checked(case.client.delete(entity_path(asset_id)), 204)
+    for item in (global_policy, typed_policy):
+        checked(case.client.post(policy_path(item) + "/deactivate"))
+        checked(case.client.post(policy_path(item) + "/activate"))
+        gap, = [gap for gap in stored_gaps(case, item["id"]) if gap.entity_id == asset_id]
+        assert (gap.status, gap.resolution_reason) == ("superseded", "Asset was deleted")
+    assert detail(case, case.asset)["summary"]["required_total"] == 2
 
 
 def test_global_policy_updates_all_assets_and_preserves_dispositions(case):
@@ -233,17 +389,24 @@ def test_type_specific_and_service_requirements_and_deletion(case):
     assert protected["can_delete"] is False
 
 
-def test_existing_inactive_and_retired_rows_repaired_once(case):
+def test_existing_inactive_and_retired_rows_repaired_once(case, tmp_path):
     client = case.client
     retired, satisfied = add_assets(case, case.site, 2)
     checked(client.patch(entity_path(satisfied), json={"hostname": "known"}))
     inactive = requirement(client, "legacy_inactive")
     active = requirement(client, "legacy_active", "vendor", level="recommended")
+    purpose = requirement(client, "legacy_purpose", "purpose", kind="service")
+    missing_service = add_service(case, "Live legacy Service")
+    deleted_service = add_service(case, "Deleted legacy Service")
     checked(client.patch(entity_path(retired), json={"description": "Retained accepted knowledge"}))
     inactive_id = UUID(inactive["id"])
     with case.session() as db:
         db.execute(update(KnowledgeRequirementDefinition).where(KnowledgeRequirementDefinition.id == inactive_id).values(active=False))
+        db.execute(update(KnowledgeRequirementDefinition).where(
+            KnowledgeRequirementDefinition.id == UUID(purpose["id"]),
+        ).values(active=False))
         db.execute(update(Asset).where(Asset.id == retired).values(status="retired"))
+        db.execute(update(Service).where(Service.id == deleted_service).values(deleted_at=func.now()))
         db.commit()
         for row in db.scalars(select(KnowledgeGap).where(
             KnowledgeGap.requirement_definition_id == inactive_id, KnowledgeGap.entity_id == case.asset,
@@ -264,9 +427,32 @@ def test_existing_inactive_and_retired_rows_repaired_once(case):
                 KnowledgeChange.__table__, KnowledgeAssertion.__table__, AuditEvent.__table__,
             ))
 
-    with case.session() as db:
-        repair_requirement_lifecycle(db)
-        db.commit()
+    gap_table = KnowledgeGap.__table__
+    retained_query = select(gap_table).where(gap_table.c.entity_id == deleted_service)
+    with case.engine.connect() as db:
+        retained = db.execute(retained_query).one()
+        assert retained.status == "open"
+        schema = db.scalar(select(func.current_schema()))
+    url = case.engine.url.update_query_dict({"options": f"-c search_path={schema}"})
+    # Execute the real startup sequence through migrations, system seeding and
+    # repair. Stop at the final handoff instead of serving HTTP in the test.
+    startup = subprocess.run([
+        sys.executable, "-c",
+        "from scripts import start; start.os.execvp = lambda *args: print('API handoff'); start.main()",
+    ], cwd=Path(__file__).resolve().parents[1], env={
+        **os.environ,
+        "DATABASE_URL": url.render_as_string(hide_password=False),
+        "ATLAS_STATE_DIR": str(tmp_path.resolve() / "runtime"),
+        "AUTH_SECRET_KEY": secrets.token_hex(48),
+        "PATH": os.pathsep.join((str(Path(sys.executable).parent), os.environ.get("PATH", ""))),
+    }, capture_output=True, text=True, timeout=30)
+    assert startup.returncode == 0, startup.stderr
+    assert "API handoff" in startup.stdout
+    with case.engine.connect() as db:
+        assert db.execute(retained_query).one() == retained
+    assert detail(case, missing_service, "service")["summary"]["required_total"] == 0
+    live_gap, = [gap for gap in stored_gaps(case, purpose["id"]) if gap.entity_id == missing_service]
+    assert live_gap.status == "superseded"
     assert detail(case, satisfied)["summary"]["required_total"] == 0
     assert detail(case, retired)["active_gaps"] == []
     assert {row["status"] for row in detail(case, retired)["resolved_gaps"]} == {"superseded"}

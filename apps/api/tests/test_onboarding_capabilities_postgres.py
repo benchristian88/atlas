@@ -20,6 +20,7 @@ from app.routes import service_reference_data as reference_routes
 from app.routes import services as service_routes
 from app.services import onboarding, onboarding_capabilities
 from app.services.homelab_catalogue import load_catalogue
+from tests.test_onboarding_integrations_postgres import decide, scope_headers
 from tests.test_onboarding_postgres import ENTRY, confirm, env, pytestmark
 
 
@@ -407,6 +408,16 @@ def test_creation_canonical_side_effects_and_replay(env, full, monkeypatch):
         else:
             assert actual == {"Uplink": ("My Service", "shared_service")}
             assert (functions[0].name, functions[0].description) == (custom_function_name, "My Function")
+        declared_purposes = dict(db.execute(select(KnowledgeAssertion.subject_id, KnowledgeAssertion.value_json).where(
+            KnowledgeAssertion.customer_id == customer, KnowledgeAssertion.subject_type == "service",
+            KnowledgeAssertion.predicate == "purpose", KnowledgeAssertion.truth_classification == "declared",
+            KnowledgeAssertion.is_accepted.is_(True),
+        )).all())
+        assert declared_purposes == {item.id: item.purpose for item in services}
+        assert all(item.purpose == item.description for item in services)
+        assert not db.scalar(select(KnowledgeGap.id).join(KnowledgeRequirementDefinition).where(
+            KnowledgeGap.customer_id == customer, KnowledgeRequirementDefinition.key == "service_purpose",
+        ).limit(1))
         expected_level = "medium" if full else "high"
         assert {db.get(CriticalityLevel, item.criticality_level_id).key for item in services} == {expected_level}
         assert all((item.source, item.operational_status, item.owner_name, item.rto_minutes, item.rpo_minutes)
@@ -446,6 +457,71 @@ def test_creation_canonical_side_effects_and_replay(env, full, monkeypatch):
     assert apply(client, path, 3, key).json() == result
 
 
+def test_cleared_descriptions_keep_purpose_gaps_consistent_through_review(env):
+    pair = env.pair()
+    actor = env.actor(ALL | {"knowledge_gaps.view", "services.edit"})
+    client = actor.client
+    path = open_capabilities(client, pair)
+    selection = subset(link=False)
+    definitions = [service for group in load_catalogue().functions for service in group.services]
+    cleared = dict(zip((item.name for item in definitions[1:4]), (None, "", " \t ")))
+    selection["services"].extend({"id": item.id, "description": cleared[item.name]} for item in definitions[1:4])
+    assert put(client, path, selection).status_code == 200
+    key = uuid4()
+    result = apply(client, path, 3, key)
+    assert result.status_code == 200, result.text
+
+    with env.sessions() as db:
+        services = db.execute(select(Service.name, Service.id, Service.description, Service.purpose).where(
+            Service.customer_id == pair.customer.id,
+        )).all()
+        assert {row.name: (row.description, row.purpose) for row in services if row.name in cleared} == {
+            name: (description, None) for name, description in cleared.items()
+        }
+        cleared_ids = {str(row.id) for row in services if row.name in cleared}
+        populated, = [row for row in services if row.name not in cleared]
+        assert populated.purpose == populated.description == definitions[0].description
+        purpose_id = db.scalar(select(KnowledgeRequirementDefinition.id).where(
+            KnowledgeRequirementDefinition.key == "service_purpose",
+        ))
+        assert list(db.scalars(select(KnowledgeAssertion.subject_id).where(
+            KnowledgeAssertion.customer_id == pair.customer.id, KnowledgeAssertion.subject_type == "service",
+            KnowledgeAssertion.predicate == "purpose", KnowledgeAssertion.is_accepted.is_(True),
+        ))) == [populated.id]
+    progress = decide(actor, pair, result.json()["version"], "skipped")
+    assert progress.status_code == 200, progress.text
+    for stage, decision in (("discovery-review", {"decision": "skipped"}), ("link-services", {"action": "skip"})):
+        progress = client.post(f"{pair.path}/{stage}/decision", json={"version": progress.json()["version"], **decision})
+        assert progress.status_code == 200, progress.text
+
+    def check_gap_projections(expected_ids):
+        options = {"headers": scope_headers(pair), "params": {"include_customer_wide": True}}
+        gaps = client.get("/api/knowledge-gaps", headers=options["headers"], params={
+            **options["params"], "requirement_level": "required_or_conditional", "status": "open_or_deferred",
+        })
+        summary = client.get("/api/knowledge-gaps/summary", **options)
+        dashboard = client.get("/api/dashboard/summary", **options)
+        review = client.get(pair.path + "/review-ready")
+        assert gaps.status_code == summary.status_code == dashboard.status_code == review.status_code == 200
+        open_gaps = gaps.json()
+        assert {row["entity_id"] for row in open_gaps if row["requirement_definition_id"] == str(purpose_id)} == expected_ids
+        assert summary.json()["open_knowledge_gap_count"] == dashboard.json()["open_knowledge_gap_count"] == len(open_gaps)
+        assert review.json()["required_gaps"] == len(open_gaps)
+
+    check_gap_projections(cleared_ids)
+    edited_id = min(cleared_ids)
+    completeness = f"/api/services/{edited_id}/completeness"
+    before = client.get(completeness).json()["summary"]
+    updated = client.patch(f"/api/services/{edited_id}", json={"purpose": "Operator-owned purpose"})
+    assert updated.status_code == 200, updated.text
+    assert apply(client, path, 3, key).json() == result.json()
+    assert client.get(f"/api/services/{edited_id}").json()["purpose"] == "Operator-owned purpose"
+    after = client.get(completeness).json()["summary"]
+    assert after["required_total"] == before["required_total"]
+    assert after["required_satisfied"] == before["required_satisfied"] + 1
+    check_gap_projections(cleared_ids - {edited_id})
+
+
 def test_warnings_match_customer_wide_constraints_without_reuse(env):
     pair = env.pair()
     other = env.pair()
@@ -457,7 +533,8 @@ def test_warnings_match_customer_wide_constraints_without_reuse(env):
         pair_type = db.scalar(select(ServiceType.id).where(ServiceType.key == "external_service"))
         level = db.scalar(select(CriticalityLevel.id).where(CriticalityLevel.key == "medium"))
         existing = Service(customer_id=pair.customer.id, name="INTERNET ACCESS", slug="internet-access",
-                           service_type_id=pair_type, criticality_level_id=level, description="Accepted")
+                           service_type_id=pair_type, criticality_level_id=level, description="Accepted",
+                           purpose="Manually entered Purpose")
         db.add_all([
             existing,
             BusinessFunction(customer_id=other.customer.id, name="Home Connectivity"),
@@ -478,7 +555,8 @@ def test_warnings_match_customer_wide_constraints_without_reuse(env):
     assert counts(env, pair) == before
     assert operator.get(path).json()["draft"] == selection
     with env.sessions() as db:
-        assert db.get(Service, existing.id).description == "Accepted"
+        retained = db.get(Service, existing.id)
+        assert (retained.description, retained.purpose) == ("Accepted", "Manually entered Purpose")
     # The generated canonical slug can still collide when display names differ.
     selection["services"][0]["name"] = "Internet / Access"
     assert put(operator, path, selection, version=3).status_code == 200
@@ -500,7 +578,8 @@ def test_warnings_match_customer_wide_constraints_without_reuse(env):
         "environment": "completed", "capabilities": "completed", "integrations": "completed",
     }
     with env.sessions() as db:
-        assert db.get(Service, existing.id).description == "Accepted"
+        retained = db.get(Service, existing.id)
+        assert (retained.description, retained.purpose) == ("Accepted", "Manually entered Purpose")
         assert db.scalar(select(func.count()).select_from(ServiceBusinessFunction).where(
             ServiceBusinessFunction.service_id == existing.id,
         )) == 0

@@ -408,12 +408,35 @@ def test_live_restore_repairs_legacy_completeness_atomically_and_once(installati
             "reason": reason, "deferred_until": (datetime.now(timezone.utc) + timedelta(days=2)).isoformat(),
         })
         with source.begin() as connection:
+            connection.execute(update(KnowledgeRequirementDefinition).where(
+                KnowledgeRequirementDefinition.entity_type == "service",
+            ).values(active=False))
+            type_id = connection.scalar(select(ServiceType.id).where(ServiceType.key == "shared_service"))
+            criticality_id = connection.scalar(select(CriticalityLevel.id).where(CriticalityLevel.key == "medium"))
+        purpose = uuid.UUID(call("POST", "/knowledge-requirements", 201, json={
+            "name": "Service Purpose", "key": "legacy_service_purpose", "entity_type": "service",
+            "rule_type": "service_field_present", "rule_config_json": {"field": "purpose"},
+            "requirement_level": "required", "severity": "high",
+        })["id"])
+        mistaken, live_service = [
+            uuid.UUID(call("POST", "/services", 201, json={
+                "name": name, "customer_id": customer, "site_id": site,
+                "service_type_id": str(type_id), "criticality_level_id": str(criticality_id),
+            })["id"])
+            for name in ("Legacy mistaken Service", "Live Service missing Purpose")
+        ]
+        gaps = KnowledgeGap.__table__
+        legacy_query = select(gaps).where(gaps.c.entity_id == mistaken)
+        with source.begin() as connection:
             # Recreate the persisted pre-B1 defect while keeping the fixture
             # independent of historical application code.
             connection.execute(update(KnowledgeRequirementDefinition).where(
-                KnowledgeRequirementDefinition.id == vendor,
+                KnowledgeRequirementDefinition.id.in_((vendor, purpose)),
             ).values(active=False))
             connection.execute(update(Asset).where(Asset.id == retired).values(status="retired"))
+            connection.execute(update(Service).where(Service.id == mistaken).values(deleted_at=func.now()))
+            retained_gap = connection.execute(legacy_query).one()
+            assert retained_gap.status == "open"
             assert connection.scalar(select(KnowledgeCompletenessSummary.required_total).where(
                 KnowledgeCompletenessSummary.entity_id == satisfied,
             )) == 1
@@ -457,6 +480,7 @@ def test_live_restore_repairs_legacy_completeness_atomically_and_once(installati
                 with target.connect() as connection:
                     assert connection.scalar(marker_query) is None
                     assert connection.scalar(select(KnowledgeGap.status).where(KnowledgeGap.id == gap_id)) == "deferred"
+                    assert connection.execute(legacy_query).one() == retained_gap
             finally:
                 release.set()
 
@@ -469,6 +493,7 @@ def test_live_restore_repairs_legacy_completeness_atomically_and_once(installati
         with target.connect() as connection:
             assert connection.scalar(marker_query) is None
             assert connection.scalar(completion_query) is None
+            assert connection.execute(legacy_query).first() is None
             assert connection.scalars(select(AuditEvent.id).where(AuditEvent.event_type == "restore.rollback_completed")).one()
 
         assert live_restore(archive)["state"] == "complete"
@@ -477,13 +502,19 @@ def test_live_restore_repairs_legacy_completeness_atomically_and_once(installati
         call("POST", "/auth/login", json=credentials)
         assert call("GET", "/dashboard/summary")["open_knowledge_gap_count"] == 0
         assert call("GET", "/knowledge-gaps", params={"requirement_id": str(vendor)}) == []
+        assert call("GET", "/knowledge-gaps", params={"requirement_id": str(purpose)}) == []
+        assert call("GET", f"/services/{live_service}/completeness")["summary"]["required_total"] == 0
+        call("GET", f"/services/{mistaken}", 404)
         retired_completeness = call("GET", f"/assets/{retired}/completeness")
         assert retired_completeness["active_gaps"] == []
         assert any(gap["id"] == retired_gap_id and gap["status"] == "superseded"
                    for gap in retired_completeness["resolved_gaps"])
         assert call("GET", f"/assets/{satisfied}/completeness")["summary"]["required_total"] == 0
-        gaps = KnowledgeGap.__table__
         with target.connect() as connection:
+            assert connection.execute(legacy_query).one() == retained_gap
+            assert connection.execute(select(gaps.c.status).where(
+                gaps.c.entity_id == live_service, gaps.c.requirement_definition_id == purpose,
+            )).scalar_one() == "superseded"
             assert connection.execute(select(gaps.c.status, gaps.c.resolution_reason).where(
                 gaps.c.id == gap_id,
             )).one() == ("superseded", reason)

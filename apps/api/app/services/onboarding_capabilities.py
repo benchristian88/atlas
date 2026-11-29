@@ -165,6 +165,9 @@ def selection_error(definition_id, message):
 def build_payload(schema, definition, item, **fields):
     overrides = item.model_dump(exclude_unset=True, exclude={"id", "service_type_key", "criticality_key"})
     payload = {"name": definition.name, "description": definition.description, **overrides, **fields}
+    if schema is ServiceCreate:
+        description = payload["description"]
+        payload["purpose"] = description if description and description.strip() else None
     try:
         return schema.model_validate(payload)
     except ValidationError as exc:
