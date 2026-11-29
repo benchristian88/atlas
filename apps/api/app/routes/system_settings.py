@@ -9,6 +9,7 @@ from app.authorization import Principal, require_global, require_permission
 from app.database import get_db
 from app.models import SystemSetting
 from app.schemas import SystemSettingResponse, SystemSettingUpdate
+from app.services.catalogue_provider import BACKOFF_KEY
 from app.services.system_settings import SESSION_LIFETIME_KEY, validate_session_minutes
 from app.release import build_metadata
 from app.services.updates import UpdateStatus, checker
@@ -65,7 +66,7 @@ def update_system_setting(
     db: Session = Depends(get_db),
 ):
     require_global(principal, "system_settings.manage")
-    if key in {"auth.restore_epoch", "connector_local_release_instance"} or key.startswith("connector_local_release_restoration:"):
+    if key in {"auth.restore_epoch", "connector_local_release_instance", BACKOFF_KEY} or key.startswith("connector_local_release_restoration:"):
         raise HTTPException(status_code=409, detail="This protected internal setting cannot be edited through the application")
     setting = db.scalar(select(SystemSetting).where(SystemSetting.key == key))
     if setting is None:

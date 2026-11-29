@@ -1,18 +1,19 @@
 # Integration discovery runs
 
-I3 provides generic orchestration and ingestion. Official Proxmox 0.1.0 supports
-Test Connection only; its detail page explains that inventory discovery is
-unavailable and exposes no Run Now or schedule control. No production discovery
-Connector is shipped. Deterministic executable fixtures are test infrastructure,
-excluded from the catalogue, bootstrap and release packages.
+Atlas ships the approved Proxmox 0.2.2 Connector for Test Connection and read-only
+inventory discovery. An installed historical 0.1.0 package remains available for
+Test Connection. Its detail page explains that inventory discovery is unavailable.
+[Offline package and activation](official-catalogue.md#offline-connector-baseline)
 
-For a future qualified discovery-capable package, configure its authorized
+For a discovery-capable package, configure its authorized
 Customer/Site, credentials and declared scopes. Global administrators resolve
 required taxonomy mappings first. A user needs scoped `integrations.run` to run
 discovery; configuring or managing the connection does not replace that grant.
 Enabled configured versions expose **Run Now**, current run, last run/success,
 next run, safe latest error and history. Successful authorized creation queues an
 initial run and chooses hourly scheduling only when the Manifest permits it.
+In Guided setup, **Save & discover** requests the initial manual run. Open
+**Discovery Review** to review and explicitly accept eligible proposals.
 
 ## Diagnostics and debug next run
 

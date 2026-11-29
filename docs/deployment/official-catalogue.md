@@ -127,12 +127,13 @@ available for explicitly unauthenticated storage unit fixtures, not API callers.
 | Sequence gap or incomplete/inconsistent retained history | Reject; reviewed recovery required |
 | Transient provider/verifier failure | Retain last-known-good without renewing currentness |
 
-Contiguous retained revisions and original-byte digests are checked during refresh,
-with a 1,000-revision/20-second processing bound. Identity history retains complete
-Manifest/tag/asset identity and sticky withdrawals even when later omitted. No
-version may silently change identity or reactivate after withdrawal. Recovery can
-reconstruct a missing/older checkpoint from consistent retained history and clears
-currentness. Missing retained history never authorizes rebootstrap.
+Refresh and final bundled and official activation replay contiguous retained
+revisions under the catalogue lock, with a 1,000-revision/20-second processing
+bound. The replay checks original-byte digests and reconstructs complete
+Manifest/tag/asset identity and sticky withdrawals even when later omitted. A
+checkpoint at the latest sequence must agree with that history. A missing or
+older checkpoint can be reconstructed from consistent retained history, which
+clears currentness. Missing retained history never authorizes rebootstrap.
 
 The existing shared `normal_operation` lock spans refresh and drains before
 restore. Restore finalization preserves accepted revisions/history but clears
@@ -187,9 +188,9 @@ The presentation reconciliation layer keeps each package identity intact:
   verification retains the installed identity with an explicit unavailable warning,
   rather than borrowing another version's metadata.
 - Otherwise, the newest active accepted official release supplies primary metadata,
-  ordered by semantic version precedence. An installed package can show a different
-  available official release separately. No bundled digest, verification state or
-  action eligibility is transferred to an official release.
+  ordered by semantic version precedence. When the verified bundle already contains
+  that exact version and digest, the card uses the local package. A different
+  independently available official release can appear alongside the bundled action.
 - Bundled packages and planned metadata-only Connectors provide the offline fallback.
   New official identities appear automatically. Withdrawn and other official releases,
   plus historical bundled packages, remain in expandable per-card release history.
@@ -230,15 +231,59 @@ package digest and release asset, then explicitly confirms. The unchanged instal
 API independently reselects and revalidates every field, live currentness, provenance,
 compatibility, mappings, dependent configuration and activation/audit. Installed
 packages do not show a redundant review action for the same version and digest.
-Resolve mappings uses the installed version when present. Withdrawn Proxmox 0.2.0
-is historical metadata only; the preserved bundled 0.1.0 package retains its offline
-contract. No version, sequence or Connector-specific eligibility is hardcoded in
-presentation reconciliation.
+In Integrations and Guided setup, **Resolve mappings** opens the editor for the
+package version shown. The card lists unresolved required classes and disables
+installation for that version. Existing mappings for the same version are reused.
+The editor retains explicit operator decisions for types that cannot be matched by
+the existing exact stable-key rule. Atlas serializes activation and mapping edits
+against changes to type activity, relationship direction and allowed endpoint
+types. Reassign required mappings before making a change that would invalidate an
+active package. Installation errors distinguish mapping
+prerequisites, source rate limits and outages, runtime readiness and compatibility,
+verification, stale selections and access. Use **Reload displayed catalogue** to
+reread local status after a change. Remote checks remain subject to the provider
+cooldown and require a separate action. The normal refresh cooldown does not
+block package retrieval. A provider rate limit or Retry-After deadline survives
+API restarts and applies to subsequent official requests. Eligible bundled actions
+remain available during that wait.
 
 This UI does not add cryptographic guarantees: verification and trust decisions
 remain backend responsibilities under ADR 0013 and ADR 0018. The future-publication
 and remote-installation approvals are recorded separately in the operator sequence;
 scheduling, native remote writing and community catalogues remain outside this scope.
+
+## Offline Connector baseline
+
+The Docker Compose and native/systemd distributions stage Proxmox VE **0.2.2**
+for connection tests and read-only discovery. Installation and activation require
+an explicit global administrator action. Published Catalogue **sequence 2** is
+included as original provenance evidence. Official Catalogue acceptance remains an
+independent, explicit refresh of the signed channel, with its own retained history
+and sequence checks. Retained withdrawals and release-identity conflicts also
+block bundled activation. The historical 0.1.0 probe continues to run where
+already installed. Ordinary installation rejects that version from either
+source. Restoring the bundled bytes requires the existing root-authorized
+recovery handoff. [Recovery workflow](local-release-acceptance.md)
+
+| Evidence | Identity and SHA-256 |
+| --- | --- |
+| Proxmox package | `proxmox-v0.2.2`, release `429608780`, asset `693849044`, source `e58788a667c0c0006477ac149e8ad28aedda0745`, digest `2d66fc69b9cf9c70d7df117fe41bff3e3e056299f1908cde965e9e3f75e59abf` |
+| Published manifest | Asset `693848071`, digest `dca85fd12d377f1fc8c20adda39334a628eacb427ab6ca84511e14c80f382109` |
+| Official Catalogue | `catalogue-000002`, release `435045367`, asset `712971861`, source `f79f5815501d203b13c9079b9b1e09585a8e87bc`, digest `1340146fa9ef10a630a6f6fea86c8f6374acec343ff2dec80f9b738f0f2c6c7c` |
+| Signed selection | Asset `712972020`, digest `669fc75defe008398ddf017fbb4009c10ae4d57bf686ced59cc74692dbcdb8ce` |
+| Proxmox signature bundle | Asset `693848554`, digest `126acccfe5b446162a64052f88a9b91e216f9d80fc3dfbb362f30f051b5ec50f` |
+| Catalogue signature bundle | Asset `712971949`, digest `e8f22153a59d8114e5febce57fee425d4b8c0601ecf01646db6e4062d5f2e20e` |
+| Selection signature bundle | Asset `712974119`, digest `367c33272301b1e3bf573145c55883f3d1bde0e0331a2af9c470bb9c4df3fb65` |
+| Atlas offline index | `integration_bootstrap/catalogue.json`, digest `0d7dbb180fb3c7cce5d41230d3632b3b84ea1f90e1e4d510f601b763100542f6` |
+
+The release assets were compared against GitHub's immutable asset digests. Atlas's
+pinned GitHub CLI 2.102.1 and Sigstore trust root authenticated the package, Catalogue,
+selection and original preflight evidence. Both installers use the release-pinned
+offline verification path. Proxmox 0.2.2 matches SDK 1.1.0, AIP 1.0 and the approved
+Ansible runtime baseline 1.2.0 with `community.proxmox` 2.0.0. Native/systemd
+deployment and live-source qualification are separate acceptance steps.
+[Published Connector](https://github.com/benchristian88/atlas-connectors/releases/tag/proxmox-v0.2.2)
+[Published Catalogue](https://github.com/benchristian88/atlas-connectors/releases/tag/catalogue-000002)
 
 ## Historical sequence-one live acceptance record
 

@@ -16,8 +16,7 @@ def main():
         raise SystemExit("Connector staging requires the installation authority")
     store = PackageStore(Path("/var/lib/atlas-connectors"))
     # No input paths, URLs or package selectors. Do not change DB activation.
-    _, packages = catalogue._load()
-    for package in packages:
+    for package in catalogue.current_packages():
         if package.package_available:
             store.install(package, catalogue.verifier())
     print("Approved bootstrap packages verified and staged; activation remains an administrator action.")

@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { apiRequest } from "../lib/api";
-import { initialConfig, configurationPayload } from "../lib/integration-configuration.mjs";
+import { initialConfig, configurationPayload, integrationCreationKey } from "../lib/integration-configuration.mjs";
 import { Button } from "./button";
 import { ConnectionFields, ConnectionResult } from "./integration-configuration";
 import { Section, Surface } from "./section";
@@ -24,6 +24,7 @@ export function IntegrationCreateForm({
   const [feedback, setFeedback] = useState(null);
   const [result, setResult] = useState(null);
   const [creationKey, setCreationKey] = useState("");
+  const creationKeyRef = useRef("");
   const active = useRef(false);
   const operation = useRef(false);
   const heading = useRef(null);
@@ -35,7 +36,8 @@ export function IntegrationCreateForm({
 
   useEffect(() => {
     active.current = true;
-    setCreationKey(crypto.randomUUID());
+    if (!creationKeyRef.current) creationKeyRef.current = integrationCreationKey();
+    setCreationKey(creationKeyRef.current);
     return () => { active.current = false; };
   }, []);
   useEffect(() => { if (guided) heading.current?.focus(); }, [guided, step]);

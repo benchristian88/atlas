@@ -456,13 +456,18 @@ def mapping_list(connector_id: str, version: str | None = None,
 def resolve_mapping(connector_id: str, payload: MappingInput, request: Request,
         principal: Principal = Depends(require_permission("integration_runtime.manage")), db: Session = Depends(get_db)):
     require_global(principal, "integration_runtime.manage")
-    from app.services.connector_catalogue import catalogue
     lifecycle.lock_connector(db, connector_id)
+    mappings.lock_taxonomy(db)
+    principal = refresh_mutation_principal(principal, db)
+    require_global(principal, "integration_runtime.manage")
     if lifecycle.active_connector_runs(db, connector_id):
         raise HTTPException(409, "Wait for active discovery runs to settle before changing mappings")
     try:
         from app.services.connector_catalogue import catalogue_manifest
         manifest = catalogue_manifest(db, connector_id, payload.version)
+        active = db.get(InstalledConnectorPackage, connector_id, populate_existing=True)
+        active_version = active is not None and active.status == "active" and active.version == manifest["version"]
+        before = mappings.unresolved_required_keys(mappings.mapping_state(db, manifest)) if active_version else set()
         declared = next((row for kind, row, _ in mappings.declarations(manifest) if kind == payload.kind and row["key"] == payload.source_key), None)
         if declared is None or payload.ignored and (declared["required"] or payload.target_key is not None):
             raise ValueError
@@ -479,6 +484,10 @@ def resolve_mapping(connector_id: str, payload: MappingInput, request: Request,
         row.relationship_type_key = payload.target_key if payload.kind == "relationship" else None
         db.flush()
         state = mappings.mapping_state(db, manifest)
+        if active_version and mappings.unresolved_required_keys(state) - before:
+            db.rollback()
+            raise HTTPException(409, {"code": "required_mappings_unresolved",
+                "message": "This change would invalidate a required mapping. Review the active Connector’s related mappings."})
         selected = next(item for item in state if item["kind"] == payload.kind and item["source_key"] == payload.source_key)
         if not selected["resolved"]:
             raise ValueError

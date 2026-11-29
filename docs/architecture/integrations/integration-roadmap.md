@@ -1,12 +1,18 @@
 # Integrations I0–I8 roadmap
 
-**Active target programme**, I3 implementation evidence updated 12 October 2026.
+**Active target programme.** The 12 October 2026 I3 evidence and historical
+Proxmox qualification work remain linked below.
+
+Atlas now includes the approved Proxmox 0.2.2 connection test and read-only
+discovery package. The signed official Catalogue publishes the same release
+independently, and both distribution methods stage the pinned offline package.
+Live source and native/systemd qualification in Atlas remain open.
+[Current package and provenance](../../deployment/official-catalogue.md#offline-connector-baseline)
 
 I4A dependency/runtime groundwork now pins reviewed community.proxmox 2.0.0,
 packages its HTTPS dependencies and supplies generic installed-collection health
 and catalogue compatibility. See the [dated baseline review](i4a-runtime-baseline.md).
-I4 remains incomplete: production Proxmox 0.1.0 is probe-only and Proxmox 9.2.11
-remains unqualified. No source discovery or fallback is introduced by I4A.
+I4A shipped the historical probe-only Proxmox 0.1.0 baseline.
 The separate [I4B candidate](i4b-completion-report.md) now implements secured
 discovery with deterministic collection/Ansible/AIP/I3 fixture acceptance. It
 remains unqualified, unpublished and rejected by normal production activation.
@@ -15,9 +21,7 @@ staging path in an isolated test store and a committed-source live runbook. It
 remains preparation evidence. The first operator-reported live 9.2.11 run was
 PARTIAL (140 observations; a legitimate VLAN `exists: null` rejected the network
 response). The [qualification fix record](i4c-live-qualification-fixes.md) tracks
-the new unqualified 0.2.0-i4b.2 candidate and reconciliation/UI fixes. Production
-activation is unchanged; I4C-B remains gated on complete reviewed live evidence
-and separate release approval.
+the unqualified 0.2.0-i4b.2 candidate and reconciliation/UI fixes from that work.
 The original alignment on 11 October 2026 used
 `90e04a76982c314fff2191e84ca6bd1a8cabcb07`.
 The [v1.3 design](Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
@@ -35,9 +39,9 @@ Manual knowledge and explicit manual-only deployment remain supported.
 | --- | --- | --- |
 | I0 | Repository audit, one v1.3 architecture, durable ADRs, staged AIP/Manifest/interface specs and sanitized examples/tests | Specification components implemented; runtime/vendor feature still partial foundations only. See completion/validation record. No production schema, API, permissions or UI changes. |
 | I1 | Runtime and catalogue shell | Implemented shell with documented follow-ups. Authenticated isolated local health/control, pinned baseline, protected verified-package store, global installed state/RBAC, offline metadata and real UI, both installer/package definitions. External SDK extraction uses the explicitly authorized isolated staging adapter fallback; remote provenance fails closed. I1 originally deferred live Docker/systemd acceptance; I2 now records operator-confirmed Docker acceptance, while native/systemd remains pending. See [completion/validation](i1-completion-report.md). No live discovery, source credentials or scheduling/AIP callbacks. |
-| I2 | Generic Integration, SecretProvider, mappings and bounded Test Connection | Implemented with documented external acceptance follow-ups. Canonical SDK 1.1.0, scoped config/DataSource, write-only encrypted credentials/portable rewrap, global versioned mappings/update gates, manifest forms and exact verified runtime probes. Live Docker image build/upgrade, offline bootstrap staging, UI configuration and fingerprint-pinned Proxmox 9.2.11 probes (including after runtime restart) are operator-confirmed. Proxmox 0.1.0 remains unqualified and Test Connection-only; native/systemd and remote provenance acceptance remain follow-ups. See [I2 evidence](i2-completion-report.md). |
-| I3 | Worker orchestration and AIP ingestion | Implemented generic execution path with documented deployment follow-ups. Durable PostgreSQL runs/receipts/provenance, existing worker/Redis, fixed schedules, immediate authorized onboarding/Run Now, database overlap protection, run-scoped tokens, verified async runtime start/status/cancel, bounded recovery and canonical adapters into existing evidence/reconciliation/lifecycle. Production UI capability-gates probe-only Proxmox. Deterministic test-only execution acceptance and actual Docker/LXC build/deployment, migration, retained I2 probes, signing-state restart preservation and isolation/hardening are confirmed; native Debian/systemd LIVE acceptance remains outstanding. No production discovery Connector or I4 qualification. See [implementation](i3-implementation.md) and [validation](i3-completion-report.md). |
-| I4 | Proxmox | Partially implemented: 0.2.0-i4b.1 candidate in atlas-connectors, secured collection reuse, bounded normalization/topology/facts, source-local identities, ACL/coverage proof and real runtime fixture acceptance. Production remains 0.1.0 probe-only. Exact live API/ACL/identity/transport qualification and native Debian/systemd live acceptance remain outstanding. |
+| I2 | Generic Integration, SecretProvider, mappings and bounded Test Connection | Implemented with documented external acceptance follow-ups. Canonical SDK 1.1.0, scoped config/DataSource, write-only encrypted credentials/portable rewrap, global versioned mappings/update gates, manifest forms and exact verified runtime probes. Live Docker image build/upgrade, offline bootstrap staging, UI configuration and fingerprint-pinned Proxmox 9.2.11 probes (including after runtime restart) are operator-confirmed for the historical release. See [I2 evidence](i2-completion-report.md). |
+| I3 | Worker orchestration and AIP ingestion | Implemented generic execution path with documented deployment follow-ups. Durable PostgreSQL runs/receipts/provenance, existing worker/Redis, fixed schedules, immediate authorized onboarding/Run Now, database overlap protection, run-scoped tokens, verified async runtime start/status/cancel, bounded recovery and canonical adapters into existing evidence/reconciliation/lifecycle. Deterministic test execution and Docker/LXC deployment are recorded in the [validation](i3-completion-report.md). Native Debian/systemd live acceptance remains open. |
+| I4 | Proxmox | Partially implemented. The signed approved 0.2.2 release supports read-only inventory, bounded topology/facts, source-local identities and ACL/coverage proof. It is the bundled baseline and is independently available through the official Catalogue. Live Atlas connectivity and discovery review qualification remain open. |
 | I5 | Docker/Compose | Planned but not implemented. SSH key only, documented Docker daemon/group root-equivalent access, stable Engine/project/service/ordinal workloads, container ID as observed provenance. Prove standalone rename/recreate/scale/one-off identity, Networks/Interfaces, host correlation and bounded source failures. |
 | I6 | UniFi Network | Planned but not implemented. Local controller/console infrastructure only; prove documented local API-key provisioning has no unwanted cloud dependency or qualify dedicated local least-privilege read-only fallback. Gateway/switch/AP, site context, canonical Networks/Interfaces, reliable source-backed uplinks; no clients. |
 | I7 | Onboarding and operations | Planned but not implemented. Resumable setup, grouped explicit Accept all new, duplicate/conflict review, manual-only path, fixed schedule UX, run health and source-permission documentation; preserve v1.2 page/mockup baseline and canonical UI primitives. |

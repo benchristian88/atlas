@@ -319,6 +319,12 @@ to the entire instance and require global `integration_runtime.manage`.
 Installed packages remain available to configure while eligible updates can
 be reviewed separately. Connector verification, runtime compatibility,
 mapping requirements and update preflight use the standard catalogue commands.
+When mandatory mappings are unresolved, the card identifies the source classes
+for the selected version and disables its install action. **Resolve mappings**
+opens the existing global mappings editor. **Return to Guided setup** reloads the
+Site's saved progress and the Connector prerequisites. The catalogue preview
+checks existing mappings and the exact stable-key recommendations the installer
+already supports. It makes no mapping writes.
 
 **Configure** opens the standard integration creation form with the Customer,
 Site and connector fixed. Fill the connector's connection fields and run
@@ -328,6 +334,9 @@ are transient masked inputs. Leaving an edited form discards its entries
 after confirmation. A saved integration uses Atlas's existing encrypted
 storage. The preview probe is audited. Saved-card test history comes from
 the integration's recorded test fields.
+The form generates one version 4 UUID per form session using browser
+`crypto.getRandomValues`. The same creation key is used for retries and is
+available on both LAN HTTP and HTTPS.
 
 For a discovery-capable connector, **Save & discover** creates the connection
 and explicitly requests one manual discovery run. For a probe-only connector,

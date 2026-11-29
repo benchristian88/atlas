@@ -19,6 +19,7 @@ from app.audit import add_audit_event
 from app.authorization import Principal, RequestContext, refresh_mutation_principal, require_global, require_permission, scope_condition
 from app.database import get_db
 from app.models import Customer, DiscoveryRun, InstalledConnectorPackage, Integration, Site
+from app.release import Version
 from app.services import connector_lifecycle as lifecycle
 from app.services.integration_runtime import runtime
 from app.services.integration_connections import UpdateRequiresConfiguration
@@ -135,21 +136,32 @@ async def runtime_health(principal: Principal = Depends(require_permission("inte
 
 
 def catalogue_entries(db, principal, health):
-    from app.services.connector_catalogue import catalogue
+    from app.services.connector_catalogue import catalogue, bundled_official_conflict, BUNDLED_CONFLICT_MESSAGES
     entries = catalogue.entries(runtime=health, installed=_installed(db))
     if principal.can("integration_runtime.manage"):
         from app.services.integration_connections import validate_dependents
-        from app.services.connector_mappings import require_resolved
+        from app.services.connector_mappings import unresolved_required_mappings
+        from app.services.trusted_catalogue import retained_identity_history
+        history = retained_identity_history(db)
         for entry in entries:
+            if not entry["package_available"]:
+                continue
+            package = catalogue.get(entry["connector_id"], entry["version"])
+            conflict = bundled_official_conflict(package, history)
+            if conflict and entry["state"] != "installed":
+                entry.update(state="withdrawn" if conflict == "bundled_package_withdrawn" else "unavailable",
+                    supported_actions=[], message=BUNDLED_CONFLICT_MESSAGES[conflict])
+                continue
+            manifest = package.manifest
+            required = unresolved_required_mappings(db, manifest)
+            entry["required_unresolved_mappings"] = required
             if entry["state"] != "update_available":
                 continue
-            manifest = catalogue.get(entry["connector_id"], entry["version"]).manifest
             try:
-                require_resolved(db, manifest)
                 validate_dependents(db, manifest, lock=False)
-            except ValueError:
+            except UpdateRequiresConfiguration:
                 entry.update(state="update_requires_configuration", supported_actions=[],
-                    message="Review dependent connection configuration and required global mappings before updating.")
+                    message="Review dependent connection configuration before updating.")
     return entries
 
 
@@ -173,7 +185,8 @@ def official_catalogue_status(principal: Principal = Depends(require_permission(
     from app.services.trusted_catalogue import status
     from app.services.connector_catalogue import accepted_official_metadata
     require_global(principal, "integration_runtime.view")
-    return {**status(db), "entries": accepted_official_metadata(db)}
+    return {**status(db), "entries": accepted_official_metadata(
+        db, include_mapping_requirements=principal.can("integration_runtime.manage"))}
 
 
 class CatalogueRefreshRequest(BaseModel):
@@ -224,15 +237,18 @@ def installed_detail(connector_id: str, principal: Principal = Depends(require_p
 
 
 async def _install(connector_id: str, payload: PackageSelection, request: Request, principal: Principal, db: Session):
-    from app.services.connector_catalogue import catalogue, compatibility
+    from app.services.connector_catalogue import catalogue, compatibility, BUNDLED_CONFLICT_MESSAGES
     from app.services.connector_verification import ConnectorPackageError
+    from app.services.connector_mappings import RequiredMappingsUnresolved, unresolved_required_mappings
+    from app.services.catalogue_provider import ProviderBackoff
     require_global(principal, "integration_runtime.manage")
     _id(connector_id)
     stack = AsyncExitStack()
     remote_selection = None
+    historical = False
     try:
         if payload.source == 'official':
-            from app.services.remote_connector_packages import select_remote, require_confirmation, downloaded_package
+            from app.services.remote_connector_packages import select_remote, require_confirmation
             remote_selection = select_remote(db, connector_id, payload.version)
             require_confirmation(remote_selection, payload)
             package = remote_selection.package
@@ -240,21 +256,32 @@ async def _install(connector_id: str, payload: PackageSelection, request: Reques
             if any(value is not None for value in (payload.catalogue_sequence, payload.catalogue_digest, payload.release_asset_id, payload.confirm)):
                 raise HTTPException(422, 'Remote confirmation requires an official package selection')
             package = catalogue.get(connector_id, payload.version)
+            historical = package.version != catalogue.get(connector_id).version
+            if historical:
+                current = db.get(InstalledConnectorPackage, connector_id, populate_existing=True)
+                if current is None or current.verification_evidence.get("method") != "operator-local-release":
+                    raise ConnectorPackageError("historical_bundle_requires_recovery")
         if not package.package_available or package.bundle_digest != "sha256:" + payload.digest:
-            raise HTTPException(409, "A verified release bundle is not available for this selection")
+            raise HTTPException(409, {"code": "package_selection_stale", "message": "A verified release bundle is not available for this selection"})
         health = await runtime.health()
+        if health["status"] == "incompatible":
+            raise HTTPException(409, {"code": "runtime_update_required", "message": "This Connector requires a compatible Atlas runtime"})
         if health["status"] != "healthy":
-            raise HTTPException(409, "The approved runtime must be healthy before package activation")
+            raise HTTPException(409, {"code": "runtime_unavailable", "message": "The approved runtime must be healthy before package activation"})
         result = compatibility(package.manifest, health)
         if result["state"] not in {"compatible", "installable"}:
-            raise HTTPException(409, "This Connector requires a compatible Atlas runtime")
+            raise HTTPException(409, {"code": result["state"], "message": "This Connector requires a compatible Atlas runtime"})
         verifier = catalogue.verifier() if remote_selection is None else None
         if remote_selection is not None:
             if health.get('packaging_mode') != 'docker_compose':
                 raise HTTPException(409, {'code': 'remote_install_requires_docker', 'message': 'Remote installation currently supports Docker Compose. Native installations require operator staging.'})
-            package, verifier = await stack.enter_async_context(downloaded_package(remote_selection))
+            if unresolved_required_mappings(db, package.manifest):
+                raise RequiredMappingsUnresolved()
+            from app.services.remote_connector_packages import download_for_install
+            package, verifier = await download_for_install(db, stack, remote_selection, payload)
         return await run_integration_write(
             _activate, db, connector_id, payload, request, principal, package, verifier, health,
+            historical=historical,
         )
     except UpdateRequiresConfiguration:
         await run_in_threadpool(db.rollback)
@@ -262,9 +289,18 @@ async def _install(connector_id: str, payload: PackageSelection, request: Reques
     except lifecycle.ConnectorInUse as exc:
         await run_in_threadpool(db.rollback)
         raise HTTPException(409, str(exc)) from None
+    except RequiredMappingsUnresolved as exc:
+        await run_in_threadpool(db.rollback)
+        raise HTTPException(409, {"code": exc.code, "message": str(exc)}) from None
+    except ProviderBackoff as exc:
+        await run_in_threadpool(db.rollback)
+        raise HTTPException(429 if exc.code == "source_rate_limited" else 503,
+            {"code": exc.code, "message": "The provider asked Atlas to wait before retrying. Use an eligible bundled package or retry after the indicated time.",
+             "retry_at": exc.retry_at.isoformat()}, headers={"Retry-After": str(exc.retry_after)}) from None
     except ConnectorPackageError as exc:
         await run_in_threadpool(db.rollback)
-        raise HTTPException(409, {"code": exc.code, "message": "Connector package verification or installation was unsuccessful"}) from None
+        raise HTTPException(409, {"code": exc.code, "message": BUNDLED_CONFLICT_MESSAGES.get(
+            exc.code, "Connector package verification or installation was unsuccessful")}) from None
     except (OSError, ValueError, SQLAlchemyError):
         await run_in_threadpool(db.rollback)
         raise HTTPException(409, "Connector package activation was unsuccessful") from None
@@ -275,23 +311,38 @@ async def _install(connector_id: str, payload: PackageSelection, request: Reques
         await stack.aclose()
 
 
-def _activate(db, connector_id, payload, request, principal, package, verifier, health):
+def _activate(db, connector_id, payload, request, principal, package, verifier, health, *, historical=False):
     try:
         lifecycle.lock_connector(db, connector_id)
         principal = refresh_mutation_principal(principal, db)
         require_global(principal, "integration_runtime.manage")
-        if payload.source == "official":
-            from app.services.remote_connector_packages import require_confirmation, select_remote
-            require_confirmation(select_remote(db, connector_id, payload.version, lock=True), payload)
+        current = db.get(InstalledConnectorPackage, connector_id, populate_existing=True)
+        operator_handoff = (current is not None and payload.source == "bootstrap"
+                            and current.verification_evidence.get("method") == "operator-local-release")
+        # The existing root-authorized local restoration is checked independently
+        # by lifecycle.activate, including the exact replacement tuple.
+        if current and not operator_handoff and Version(current.version) > Version(package.version):
+            raise HTTPException(409, {"code": "newer_package_installed", "message": "A newer Connector version is already installed"})
         # Activation validates all live generic owners against the new Manifest.
         # Legacy owners retain the conservative I1 update guard.
         if db.scalar(select(Integration.id).where(Integration.connector_id.is_(None), Integration.plugin_id == connector_id).limit(1)):
             raise lifecycle.ConnectorInUse("Legacy configured connections must be migrated before changing this Connector package")
-        stored = lifecycle.package_store().install(package, verifier)
+        store = lifecycle.package_store()
+        if historical:
+            # The signed recovery workflow stages the replacement in the
+            # reviewed ordinary store before API activation.
+            store.verify_connector(connector_id, package.version, package.bundle_digest)
+        stored = store.install(package, verifier)
         reference = {"connector_id": stored.connector_id, "version": stored.version, "digest": stored.bundle_digest.removeprefix("sha256:")}
         if from_thread.run(runtime.verify_connector, reference)["state"] != "verified":
-            raise HTTPException(409, "The runtime could not verify this installed package")
-        active = lifecycle.activate(db, stored, health)
+            raise HTTPException(409, {"code": "runtime_package_verification_failed", "message": "The runtime could not verify this installed package"})
+        if payload.source == "official":
+            from app.services.connector_mappings import lock_taxonomy
+            from app.services.remote_connector_packages import require_confirmation, select_remote
+
+            lock_taxonomy(db)
+            require_confirmation(select_remote(db, connector_id, payload.version, lock=True), payload)
+        active = lifecycle.activate(db, stored, health, historical_recovery=historical)
         principal = refresh_mutation_principal(principal, db)
         require_global(principal, "integration_runtime.manage")
         add_audit_event(db, action="connector.activated", target_type="connector_package", actor=principal.user,
@@ -312,7 +363,6 @@ async def install_connector(connector_id: str, payload: PackageSelection, reques
 @router.post("/integration-catalogue/{connector_id}/activate")
 async def activate_connector(connector_id: str, payload: PackageSelection, request: Request,
         principal: Principal = Depends(require_permission("integration_runtime.manage")), db: Session = Depends(get_db)):
-    # Update and rollback deliberately select the same verified immutable tuple.
     return await _install(connector_id, payload, request, principal, db)
 
 
@@ -322,6 +372,8 @@ def uninstall_connector(connector_id: str, request: Request,
     require_global(principal, "integration_runtime.manage")
     _id(connector_id)
     lifecycle.lock_connector(db, connector_id)
+    from app.services.connector_mappings import lock_taxonomy
+    lock_taxonomy(db)
     active = db.get(InstalledConnectorPackage, connector_id)
     if active is None:
         raise HTTPException(404, "Installed Connector not found")

@@ -85,6 +85,7 @@ export function officialConnectorMetadata(entry) {
     withdrawn: entry.status === "withdrawn",
     packageAvailable: entry.package_available === true,
     installSelection: remoteInstallSelection(entry),
+    required_unresolved_mappings: entry.required_unresolved_mappings,
     source_versions: manifest.source_versions,
   };
 }
@@ -126,20 +127,27 @@ export function reconcileConnectorCatalogue(localEntries = [], status = null, in
   return [...groups.values()].map(({ local, installed, official }) => {
     const releases = [...official].sort((a, b) => compareConnectorVersions(b.version, a.version) || String(a.digest).localeCompare(String(b.digest)));
     const available = releases.find(entry => !entry.withdrawn);
-    const primary = installed || available || local || releases[0];
+    const sameBundle = local?.package_available && local.verification_status === "verified"
+      && !["withdrawn", "unavailable"].includes(local.state)
+      && local.version === available?.version && local.digest === available?.digest;
+    const primary = installed || (sameBundle ? local : available) || local || releases[0];
     // An older API may report only an installed version. Keep that fact distinct
     // from the displayed release rather than pretending its Manifest is installed.
     const installedVersion = installed?.version || local?.installed_version || null;
-    const alreadyInstalled = available && installedVersion === available.version
-      && installed?.digest === available.installSelection?.digest;
-    const installEntry = available?.installSelection && !alreadyInstalled ? available : null;
+    const newerThanInstalled = !installedVersion || compareConnectorVersions(available?.version, installedVersion) > 0;
+    const installEntry = available?.installSelection && !sameBundle && newerThanInstalled ? available : null;
     const history = releases.filter(entry => entry !== primary);
     if (local && local !== primary && local.version) history.push(local);
+    const localActionEntry = primary === local || primary === installed ? primary : null;
+    const showBundledAction = local && local !== localActionEntry
+      && (!installedVersion || compareConnectorVersions(local.version, installedVersion) > 0)
+      && (local.supported_actions?.some(action => ["install", "update"].includes(action))
+        || local.state === "update_requires_configuration");
     return { ...primary, installed_version: installedVersion, installed,
-      availableRelease: available && available !== primary ? available : null,
+      availableRelease: available && available !== primary && !sameBundle ? available : null,
       installEntry, history,
-      // Keep local action authority attached to its exact original identity.
-      localActionEntry: primary === local || primary === installed ? primary : null,
+      localActionEntry,
+      bundledActionEntry: showBundledAction ? local : null,
       state: installed ? "installed" : primary.state,
       verification_status: primary.verification_status,
     };
@@ -188,6 +196,9 @@ export function officialCatalogueSummary(status) {
 export function officialCatalogueDiagnostic(status) {
   if (status?.source_conflict) return "The official source conflicts with retained catalogue history. An administrator should investigate; previously accepted metadata is retained.";
   if (status?.last_error_code === "source_rate_limited") return "The catalogue provider has temporarily limited requests. Wait until the next permitted check.";
+  if (["source_unavailable", "source_timeout", "source_tls_failed"].includes(status?.last_error_code)) {
+    return "Atlas could not reach the official catalogue. The bundled catalogue remains available. Try again after the next permitted check.";
+  }
   if (["catalogue_state_unavailable", "catalogue_persistence_failed"].includes(status?.last_error_code)) return "Atlas could not update official catalogue status. Reload status before trying again.";
   return status?.trusted_remote_available
     ? "The official catalogue could not be verified. Previously accepted metadata is retained; its last confirmation has not been renewed."
@@ -198,6 +209,64 @@ export function officialCatalogueRequestError(error) {
   if (error?.status === 401) return "Your session has expired. Sign in again to view official catalogue status.";
   if (error?.status === 403) return "You do not have permission to access official catalogue status or checks.";
   return "Atlas could not complete the official catalogue request. This does not establish a verification failure. Reload official status before checking again. The local catalogue remains available.";
+}
+
+export function connectorInstallError(error) {
+  if (error?.status === 401) return "Your session has expired. Sign in again to install a Connector.";
+  if (error?.status === 403) return "You do not have permission to install Connectors.";
+  const detail = error?.details?.detail;
+  if (detail === "Legacy configured connections must be migrated before changing this Connector package") {
+    return "Migrate legacy connections before changing this Connector package.";
+  }
+  if (detail === "Wait for active discovery runs to settle before changing this Connector package") {
+    return "Wait for active discovery runs to finish before changing this Connector package.";
+  }
+  const code = detail?.code;
+  const retryAt = timestamp(detail?.retry_at);
+  if (retryAt && ["source_rate_limited", "source_unavailable"].includes(code)) {
+    return `The catalogue provider asked Atlas to wait until ${new Date(retryAt).toLocaleString()}. Use an eligible bundled package or retry after that time.`;
+  }
+  if (error?.status === 429 || code === "source_rate_limited") {
+    return "The catalogue provider has temporarily limited requests. Wait before retrying or use an available bundled package.";
+  }
+  if (["remote_catalogue_confirmation_required", "remote_install_confirmation_mismatch", "remote_package_not_eligible",
+    "remote_release_changed", "channel_changed", "package_selection_stale", "connector_not_in_catalogue", "source_not_found"].includes(code)) {
+    return "The catalogue or selected package changed. Reload the catalogue and review the current package.";
+  }
+  if (["incompatible", "runtime_update_required"].includes(code)) {
+    return "This package requires a compatible Atlas runtime. Check the runtime baseline and install an approved runtime update if required.";
+  }
+  if (["source_unavailable", "source_timeout", "source_forbidden", "source_tls_failed",
+    "truncated_source_response"].includes(code)) {
+    return "Atlas could not retrieve the official package. Check provider availability or use an available bundled package.";
+  }
+  const messages = {
+    required_mappings_unresolved: "Resolve the required mappings for this Connector version before installing.",
+    runtime_unavailable: "The local runtime is unavailable. Restore runtime health before installing.",
+    remote_install_requires_docker: "Remote installation requires Docker Compose. Use the bundled package or operator staging on native installations.",
+    update_requires_configuration: "Review the dependent connections in Integrations before updating the Connector.",
+    newer_package_installed: "A newer Connector version is already installed. Reload the catalogue to see the installed version.",
+    bundled_package_withdrawn: "The official catalogue withdrew this package. Choose an eligible Connector release.",
+    bundled_package_identity_conflict: "This package conflicts with retained official release identity. Choose a verified eligible release.",
+    historical_bundle_requires_recovery: "This historical package requires an authorized recovery handoff.",
+    package_operation_in_progress: "A Connector package operation is already in progress. Wait for it to finish and reload the catalogue.",
+  };
+  if (Object.hasOwn(messages, code)) return messages[code];
+  if (typeof code === "string") {
+    return "Atlas could not verify or stage the package. Reload the catalogue and use a verified package.";
+  }
+  return "Atlas could not install the Connector. Reload the catalogue and check runtime health before trying again.";
+}
+
+export function guidedSetupReturnPath(value) {
+  const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+  return typeof value === "string" && new RegExp(`^/onboarding/${id}/${id}$`, "i").test(value) ? value : null;
+}
+
+export function connectorMappingsHref(entry, returnTo) {
+  const query = new URLSearchParams({ version: entry.version });
+  if (returnTo) query.set("returnTo", returnTo);
+  return `/integrations/mappings/${encodeURIComponent(entry.connector_id)}?${query}`;
 }
 
 // The backend revalidates every field against retained current signed metadata.

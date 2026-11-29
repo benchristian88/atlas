@@ -268,6 +268,7 @@ def _plan(db, root, identity, health, *, choices=None, scopes=None, isolation=No
     stored = stored_package(root, identity)
     require(compatibility(stored.manifest, health)["state"] == "compatible", "local_release_runtime_incompatible")
     lifecycle.lock_connector(db, identity.connector_id)
+    mappings.lock_taxonomy(db)
     # Re-read after obtaining the connector lock, including on the second pass
     # after runtime I/O; a Session identity-map value is not current-state proof.
     db.expire_all()
@@ -321,6 +322,7 @@ def runtime_identity(health):
 def lock_review_state(db, connector_id):
     """Acquire outside preview savepoints: PostgreSQL releases rolled-back row locks."""
     lifecycle.lock_connector(db, connector_id)
+    mappings.lock_taxonomy(db)
     rows = list(db.scalars(select(Integration).where(Integration.retired_at.is_(None),
         (Integration.connector_id == connector_id) | (Integration.plugin_id == connector_id)).with_for_update()))
     list(db.scalars(select(IntegrationSecret).where(IntegrationSecret.integration_id.in_([row.id for row in rows])).with_for_update()))

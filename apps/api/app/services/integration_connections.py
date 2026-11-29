@@ -12,9 +12,9 @@ from app.services.connector_mappings import require_resolved
 from app.services.integration_secrets import AtlasEncryptedSecretProvider
 
 
-def installed_manifest(db, connector_id, *, for_execution=True):
+def installed_manifest(db, connector_id, *, for_execution=True, check_mappings=True):
     """Integrity and scoped DB binding always apply; only execution needs a lease."""
-    record = db.get(InstalledConnectorPackage, connector_id)
+    record = db.get(InstalledConnectorPackage, connector_id, populate_existing=True)
     if record is None or record.status != "active" or record.verification_status != "verified":
         raise ValueError("A verified active Connector is required")
     store = lifecycle.package_store()
@@ -33,7 +33,8 @@ def installed_manifest(db, connector_id, *, for_execution=True):
             raise ValueError("local_release_active_authorization_mismatch")
         if for_execution:
             execution(store.root, manifest, evidence, record.verification_evidence.get("local_activation"))
-    require_resolved(db, manifest)
+    if for_execution or check_mappings:
+        require_resolved(db, manifest)
     return record, manifest
 
 

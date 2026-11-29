@@ -65,7 +65,7 @@ try {
         const { entries, ...checkpoint } = statusOverride;
         body = { result: refreshResult, status: checkpoint };
       } else if (path.endsWith("/install")) {
-        if (mode === "failure") { status = 409; body = { detail: { code: "remote_install_confirmation_mismatch" } }; }
+        if (mode === "failure") { status = 409; body = { detail: { code: "remote_install_confirmation_mismatch", message: "Private provider diagnostic must not be displayed" } }; }
         else { active = true; body = { connector_id: manifest.id, version: manifest.version, status: "active" }; }
       } else if (path === `/connector-mappings/${manifest.id}`) {
         if (request.method() === "PUT") { mappingResolved = true; assert.equal(request.postDataJSON().version, manifest.version); }
@@ -140,7 +140,12 @@ try {
         assert.equal(posts().length, beforePosts);
         await dialog.getByRole("checkbox").check();
         await dialog.getByRole("button", { name: "Verify and install" }).click();
-        if (mode === "failure") { await dialog.getByRole("alert").waitFor(); await dialog.getByRole("button", { name: "Cancel" }).click(); }
+        if (mode === "failure") {
+          assert.match(await dialog.getByRole("alert").innerText(), /catalogue or selected package changed/);
+          assert.doesNotMatch(await dialog.innerText(), /Private provider diagnostic/);
+          await dialog.getByRole("button", { name: "Cancel" }).click();
+          assert.ok(await card.getByRole("button", { name: "Install bundled 0.1.0" }).isEnabled());
+        }
         else { await dialog.waitFor({ state: "hidden" }); await card.getByText(/Installed package verified locally/).waitFor(); }
         const sent = posts().at(-1);
         assert.deepEqual(sent.body, { source: "official", version: manifest.version, digest, catalogue_sequence: 2, catalogue_digest: catalogueDigest, release_asset_id: 693849044, confirm: "install" });

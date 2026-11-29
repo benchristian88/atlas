@@ -54,7 +54,7 @@ def try_transaction_lock(db, key: str) -> bool:
     return db.scalar(text("SELECT pg_try_advisory_xact_lock(hashtext(:key))"), {"key": key})
 
 
-def require_local_revoked(record, *, db=None, replacement=None):
+def require_local_revoked(record, *, db=None, replacement=None, require_handoff=False):
     """Non-operator transitions must first remove all offline runtime authority."""
     if record is not None and record.verification_evidence.get("method") == "operator-local-release":
         from app.services.local_release_authority import DIRECTORY, binding, protected, authenticated, digest, require
@@ -69,14 +69,19 @@ def require_local_revoked(record, *, db=None, replacement=None):
             from app.services.local_release_restoration import consume
             consume(db, record, replacement)
             return
+        require(not require_handoff, "historical_bundle_requires_recovery")
         bound = binding(root)
         identifier = record.verification_evidence["authorization_id"]
         value = authenticated(protected(root / DIRECTORY / (identifier + ".revoked.json")), bound)
         require(value.get("artifact_id") == identifier and value.get("binding_digest") == digest(bound),
                 "local_release_operator_revocation_required")
+    elif require_handoff:
+        from app.services.connector_catalogue import CatalogueUnavailable
+        raise CatalogueUnavailable("historical_bundle_requires_recovery")
 
 
-def activate(db, stored, health: dict, *, operator_qualification=False, local_release_acceptance=False):
+def activate(db, stored, health: dict, *, operator_qualification=False, local_release_acceptance=False,
+             historical_recovery=False):
     from app.services.connector_contracts import validate_manifest
     if local_release_acceptance:
         from app.services.local_release_authority import authorize, check_database, operator
@@ -100,11 +105,16 @@ def activate(db, stored, health: dict, *, operator_qualification=False, local_re
             or health.get("status") != "healthy"):
         raise ValueError("Only verified packages can become active")
     lock_connector(db, stored.connector_id)
+    from app.services.connector_mappings import lock_taxonomy, require_resolved
+    lock_taxonomy(db)
+    if stored.verification.get("method") == "atlas-release-bootstrap":
+        from app.services.connector_catalogue import require_bundled_eligible
+        require_bundled_eligible(db, stored)
     if not local_release_acceptance:
-        require_local_revoked(db.get(InstalledConnectorPackage, stored.connector_id), db=db, replacement=stored)
+        require_local_revoked(db.get(InstalledConnectorPackage, stored.connector_id, populate_existing=True),
+                              db=db, replacement=stored, require_handoff=historical_recovery)
     if active_connector_runs(db, stored.connector_id):
         raise ConnectorInUse("Wait for active discovery runs to settle before changing this Connector package")
-    from app.services.connector_mappings import require_resolved
     from app.services.integration_connections import validate_dependents
     require_resolved(db, stored.manifest, auto_map=True)
     dependents = validate_dependents(db, stored.manifest)

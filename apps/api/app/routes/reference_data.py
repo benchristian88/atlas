@@ -11,6 +11,7 @@ from app.audit import add_audit_event
 from app.authorization import (
     ActiveContext,
     Principal,
+    refresh_mutation_principal,
     require_global,
     require_permission,
     scope_condition,
@@ -30,6 +31,7 @@ from app.models import (
     ServiceDependency,
 )
 from app.services.service_relationship_scope import current_relationship
+from app.services import connector_mappings as mappings
 from app.schemas import (
     AssetTypeCreate,
     AssetTypeResponse,
@@ -66,6 +68,28 @@ def _validated_asset_type_keys(db: Session, keys: list[str]) -> list[str]:
             detail="Unknown allowed asset types: " + ", ".join(missing),
         )
     return normalized
+
+
+def _change_type(db, item, changes, *, mapping_kind=None):
+    try:
+        checks = mappings.affected_active_mappings(db, mapping_kind, item.key) if mapping_kind else []
+        for key, value in changes.items():
+            setattr(item, key, value)
+        if checks:
+            db.flush()
+        for manifest, before in checks:
+            if mappings.unresolved_required_keys(mappings.mapping_state(db, manifest)) - before:
+                raise mappings.RequiredMappingsUnresolved()
+    except mappings.RequiredMappingsUnresolved:
+        db.rollback()
+        raise HTTPException(409, {"code": "connector_mapping_target_in_use",
+            "message": "Reassign the required mappings for the active Connector before changing this type."}) from None
+    except (OSError, ValueError):
+        db.rollback()
+        raise HTTPException(409, "Verify the active Connector package before changing this mapped type.") from None
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "The reference type could not be updated.") from None
 
 
 def _asset_type_response(
@@ -247,17 +271,21 @@ def update_asset_type(
     db: Session = Depends(get_db),
 ):
     require_global(principal, "asset_types.manage")
-    item = db.get(AssetType, type_id)
+    changes = payload.model_dump(exclude_unset=True)
+    affects_mappings = "active" in changes
+    if affects_mappings:
+        mappings.lock_taxonomy(db, reference_edit=True)
+        principal = refresh_mutation_principal(principal, db)
+        require_global(principal, "asset_types.manage")
+    item = db.get(AssetType, type_id, populate_existing=affects_mappings)
     if item is None:
         raise HTTPException(status_code=404, detail="Asset type not found")
-    changes = payload.model_dump(exclude_unset=True)
     if "category_id" in changes:
         _validate_category(db, changes["category_id"], current_id=item.category_id)
     if "topology_position_id" in changes:
         _validate_position(db, changes["topology_position_id"], current_id=item.topology_position_id)
     referenced_requirements = requirements_referencing(db, item.id) if changes.get("active") is False else []
-    for key, value in changes.items():
-        setattr(item, key, value)
+    _change_type(db, item, changes, mapping_kind="asset" if affects_mappings else None)
     if changes.get("active") is False:
         invalidate_referencing_requirements(db, item.id, "Asset Type")
         from app.services.knowledge_completeness import evaluate_assets_for_asset_type
@@ -295,6 +323,12 @@ def delete_asset_type(
         raise HTTPException(status_code=404, detail="Asset type not found")
     if item.system_defined:
         raise HTTPException(status_code=409, detail="System asset types cannot be deleted")
+    mappings.lock_taxonomy(db, reference_edit=True)
+    principal = refresh_mutation_principal(principal, db)
+    require_global(principal, "asset_types.manage")
+    item = db.get(AssetType, type_id, populate_existing=True)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Asset type not found")
     from app.models import ConnectorMapping
     if db.scalar(select(ConnectorMapping.id).where(ConnectorMapping.kind == "asset", ConnectorMapping.target_key == item.key).limit(1)):
         raise HTTPException(409, "Asset type is in use by Connector mappings; deactivate it or change the mappings first")
@@ -443,10 +477,17 @@ def update_relationship_type(
     db: Session = Depends(get_db),
 ):
     require_global(principal, "relationship_types.manage")
-    item = db.get(RelationshipType, type_id)
+    changes = payload.model_dump(exclude_unset=True)
+    affects_mappings = bool(changes.keys() & {
+        "active", "directional", "allowed_source_asset_type_keys", "allowed_target_asset_type_keys",
+    })
+    if affects_mappings:
+        mappings.lock_taxonomy(db, reference_edit=True)
+        principal = refresh_mutation_principal(principal, db)
+        require_global(principal, "relationship_types.manage")
+    item = db.get(RelationshipType, type_id, populate_existing=affects_mappings)
     if item is None:
         raise HTTPException(status_code=404, detail="Relationship type not found")
-    changes = payload.model_dump(exclude_unset=True)
     applicability = changes.pop("applicability", None)
     referenced_requirements = requirements_referencing(db, item.id) if changes.get("active") is False else []
     if "allowed_source_asset_type_keys" in changes:
@@ -457,8 +498,7 @@ def update_relationship_type(
         changes["allowed_target_asset_type_keys"] = _validated_asset_type_keys(
             db, changes["allowed_target_asset_type_keys"]
         )
-    for key, value in changes.items():
-        setattr(item, key, value)
+    _change_type(db, item, changes, mapping_kind="relationship" if affects_mappings else None)
     if applicability is not None:
         existing = {
             (row.source_entity_type, row.target_entity_type): row
@@ -517,6 +557,12 @@ def delete_relationship_type(
         raise HTTPException(status_code=404, detail="Relationship type not found")
     if item.system_defined:
         raise HTTPException(status_code=409, detail="System relationship types cannot be deleted")
+    mappings.lock_taxonomy(db, reference_edit=True)
+    principal = refresh_mutation_principal(principal, db)
+    require_global(principal, "relationship_types.manage")
+    item = db.get(RelationshipType, type_id, populate_existing=True)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Relationship type not found")
     from app.models import ConnectorMapping
     if db.scalar(select(ConnectorMapping.id).where(ConnectorMapping.kind == "relationship", ConnectorMapping.target_key == item.key).limit(1)):
         raise HTTPException(409, "Relationship type is in use by Connector mappings; deactivate it or change the mappings first")

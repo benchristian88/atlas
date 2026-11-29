@@ -70,7 +70,10 @@ def harness(db, tmp_path, monkeypatch):
         "inert-api-lifecycle-test"))
 
     class TrustedTestCatalogue:
-        def get(self, connector_id, version):
+        current_version = "1.0.0"
+
+        def get(self, connector_id, version=None):
+            version = version or self.current_version
             if connector_id != "proxmox" or version not in packages:
                 raise CatalogueUnavailable("connector_not_in_catalogue")
             return packages[version]
@@ -93,7 +96,8 @@ def harness(db, tmp_path, monkeypatch):
             return {**reference, "state": "unavailable"}
         return independent.verify_connector(reference)
 
-    monkeypatch.setattr(connector_catalogue, "catalogue", TrustedTestCatalogue())
+    state.catalogue = TrustedTestCatalogue()
+    monkeypatch.setattr(connector_catalogue, "catalogue", state.catalogue)
     monkeypatch.setattr(lifecycle, "package_store", lambda: store)
     monkeypatch.setattr(routes.runtime, "health", report_health)
     monkeypatch.setattr(routes.runtime, "verify_connector", verify_reference)
@@ -101,6 +105,8 @@ def harness(db, tmp_path, monkeypatch):
 
 
 def install(db, harness, version="1.0.0", *, digest=None):
+    if version == "1.1.0":
+        harness.catalogue.current_version = version
     selection = routes.PackageSelection(version=version,
         digest=digest or harness.packages[version].bundle_digest.removeprefix("sha256:"))
     return asyncio.run(routes._install("proxmox", selection, request(), harness.principal, db))
@@ -193,7 +199,7 @@ def assert_history_preserved(db, snapshots):
         assert {column.key: getattr(record, column.key) for column in record.__table__.columns} == values
 
 
-def test_install_update_rollback_uninstall_preserves_exact_audit_and_knowledge_history(db, harness):
+def test_install_update_uninstall_preserves_exact_audit_and_knowledge_history(db, harness):
     history = retained_history(db)
     first = install(db, harness)
     assert first["version"] == "1.0.0"
@@ -201,21 +207,22 @@ def test_install_update_rollback_uninstall_preserves_exact_audit_and_knowledge_h
     second = install(db, harness, "1.1.0")
     assert second["version"] == "1.1.0"
     assert db.scalar(select(func.count()).select_from(InstalledConnectorPackage)) == 1
-    rollback = install(db, harness, "1.0.0")
-    assert rollback["digest"] == first["digest"]
-    assert active_identity(db) == ("1.0.0", first["digest"])
+    with pytest.raises(HTTPException) as rejected:
+        install(db, harness, "1.0.0")
+    assert rejected.value.detail["code"] == "historical_bundle_requires_recovery"
+    assert active_identity(db) == ("1.1.0", second["digest"])
     removed = uninstall(db, harness)
     assert removed == {"status": "removed", "cleanup_pending": False, "connector_id": "proxmox",
-                       "version": "1.0.0", "digest": first["digest"]}
+                       "version": "1.1.0", "digest": second["digest"]}
     assert active_identity(db) is None
     assert not path_for(harness.store, harness.packages["1.0.0"]).exists()
     assert not path_for(harness.store, harness.packages["1.1.0"]).exists()
     assert not (harness.store.root / "proxmox").exists()
     events = audits(db, harness)
     assert Counter((event.event_type, event.metadata_["version"], event.metadata_["digest"]) for event in events) == Counter({
-        ("connector.activated", "1.0.0", first["digest"]): 2,
+        ("connector.activated", "1.0.0", first["digest"]): 1,
         ("connector.activated", "1.1.0", second["digest"]): 1,
-        ("connector.uninstalled", "1.0.0", first["digest"]): 1})
+        ("connector.uninstalled", "1.1.0", second["digest"]): 1})
     assert all(event.metadata_["connector_id"] == "proxmox" and event.success for event in events)
     assert all(set(event.metadata_) == {"connector_id", "version", "digest"} for event in events)
     assert_history_preserved(db, history)
@@ -275,9 +282,8 @@ def test_database_activation_failure_rolls_back_identity_and_audit_together(db, 
 
 
 def test_database_uninstall_failure_restores_quarantined_package_and_authority(db, harness, monkeypatch):
-    original = install(db, harness)
-    install(db, harness, "1.1.0")
-    install(db, harness, "1.0.0")
+    install(db, harness)
+    original = install(db, harness, "1.1.0")
 
     def fail_commit():
         db.flush()
@@ -288,7 +294,7 @@ def test_database_uninstall_failure_restores_quarantined_package_and_authority(d
         uninstall(db, harness)
     assert rejected.value.status_code == 409
     assert active_identity(db) == (original["version"], original["digest"])
-    assert len(audits(db, harness)) == 3
+    assert len(audits(db, harness)) == 2
     assert harness.store.verify_connector("proxmox", "1.0.0", harness.packages["1.0.0"].bundle_digest)["state"] == "verified"
     assert harness.store.verify_connector("proxmox", "1.1.0", harness.packages["1.1.0"].bundle_digest)["state"] == "verified"
     assert not list(harness.store.root.glob(".removed-*"))

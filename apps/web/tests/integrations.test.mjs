@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { connectorActions, connectorState, filterConnectors, integrationTab, formatIntegrationTime, runtimeErrorMessage, runtimeOperations, readOfficialCatalogueStatus, officialConnectorMetadata, formatOfficialCatalogueTime, officialCatalogueBlocked, officialCatalogueSummary, officialCatalogueDiagnostic, officialCatalogueRequestError, orderConnectorCards, reconcileConnectorCatalogue } from "../lib/integrations.mjs";
+import { connectorActions, connectorInstallError, connectorMappingsHref, connectorState, filterConnectors, guidedSetupReturnPath, integrationTab, formatIntegrationTime, runtimeErrorMessage, runtimeOperations, readOfficialCatalogueStatus, officialConnectorMetadata, formatOfficialCatalogueTime, officialCatalogueBlocked, officialCatalogueSummary, officialCatalogueDiagnostic, officialCatalogueRequestError, orderConnectorCards, reconcileConnectorCatalogue } from "../lib/integrations.mjs";
 import { resolveStatus } from "../lib/status.mjs";
+import { integrationCreationKey } from "../lib/integration-configuration.mjs";
 import { loadComponent } from "./helpers/components.mjs";
 const components = loadComponent(new URL("../components/integration-panels.js", import.meta.url));
 const { userHasGlobalPermission } = loadComponent(new URL("../components/auth-context.js", import.meta.url));
@@ -199,7 +200,10 @@ test("official package identity and action eligibility never inherit bundled aut
     assert.equal(card.localActionEntry, null);
     assert.equal(card.installEntry, null);
     assert.deepEqual(connectorActions(card, true), []);
-    assert.doesNotMatch(render("ConnectorCard", { entry: card, canManage: true }), /Install Connector|Review installation|Resolve mappings/);
+    const html = render("ConnectorCard", { entry: card, canManage: true });
+    assert.doesNotMatch(html, /Install Connector|Review installation/);
+    assert.match(html, /Install bundled 0\.1\.0/);
+    assert.match(html, /mappings\/proxmox\?version=0\.1\.0/);
   }
   const status = official({ sequence: 4, entries: [officialRelease("0.10.0"), officialRelease("0.9.9"), officialRelease("0.10.0-rc.2"), officialRelease("0.10.0-rc.10")] });
   const card = reconcileConnectorCatalogue([bundled], status, [installedRelease])[0];
@@ -212,6 +216,94 @@ test("official package identity and action eligibility never inherit bundled aut
   assert.match(manager, /Review package change/);
   assert.match(manager, /mappings\/proxmox\?version=0\.2\.2/);
   assert.doesNotMatch(render("ConnectorCard", { entry: card, canManage: false }), /Review package change|Resolve mappings|Remove package/);
+});
+
+test("both catalogue entry points gate the exact official and bundled packages on their own mappings", () => {
+  const local = { ...bundled, required_unresolved_mappings: ["Local Cluster"] };
+  const remote = officialRelease("0.2.2", { required_unresolved_mappings: ["Node", "Runs On"] });
+  const card = reconcileConnectorCatalogue([local], official({ entries: [remote] }))[0];
+  const returnTo = "/onboarding/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000002";
+  for (const configuration of [undefined, { returnTo }]) {
+    const html = render("ConnectorCard", { entry: card, configuration, canManage: true });
+    assert.match(html, /<button[^>]*disabled=""[^>]*>Review (installation|&amp; install)<\/button>/);
+    assert.match(html, /<button[^>]*disabled=""[^>]*>Install bundled 0\.1\.0<\/button>/);
+    assert.match(html, /Required mappings for 0\.2\.2 must be resolved before installation\. Node, Runs On\./);
+    assert.match(html, /mappings\/proxmox\?version=0\.2\.2/);
+    assert.match(html, /mappings\/proxmox\?version=0\.1\.0/);
+    if (configuration) assert.match(html, /returnTo=%2Fonboarding%2F/);
+  }
+  assert.equal(guidedSetupReturnPath(returnTo), returnTo);
+  for (const invalid of ["//example.test", "/onboarding/../../settings", returnTo + "?a=b"]) {
+    assert.equal(guidedSetupReturnPath(invalid), null);
+  }
+  assert.equal(new URL(connectorMappingsHref(card.installEntry, returnTo), "http://localhost").searchParams.get("version"), "0.2.2");
+});
+
+test("the same verified bundle stays available offline and remote offers never downgrade installed versions", () => {
+  const remote = officialRelease("0.2.2");
+  const local = { ...bundled, version: "0.2.2", digest: remote.digest };
+  const accepted = official({ entries: [remote] });
+  const [matching] = reconcileConnectorCatalogue([local], accepted);
+  assert.equal(matching.source, "bootstrap");
+  assert.equal(matching.installEntry, null);
+  assert.equal(connectorActions(matching.localActionEntry, true)[0].body.digest, remote.digest);
+  const [newer] = reconcileConnectorCatalogue([local], accepted, [{ ...installedRelease, version: "0.3.0" }]);
+  assert.equal(newer.installEntry, null);
+  assert.equal(newer.bundledActionEntry, null);
+});
+
+test("retained withdrawal disables bundled actions and a previous probe remains recovery-only", () => {
+  const current = { ...bundled, version: "0.2.2" };
+  const [fresh] = reconcileConnectorCatalogue([current], null);
+  assert.deepEqual(connectorActions(fresh.localActionEntry, true).map(action => action.body.version), ["0.2.2"]);
+  const [blocked] = reconcileConnectorCatalogue([{ ...current, state: "withdrawn", supported_actions: [] }], null);
+  assert.doesNotMatch(render("ConnectorCard", { entry: blocked, canManage: true }), /Install Connector|Review installation/);
+  const historical = { ...bundled, source: "bootstrap", package_available: true };
+  const html = render("ConnectorCard", { entry: { ...blocked, history: [historical] }, canManage: true });
+  assert.match(html, /0\.1\.0/);
+  assert.doesNotMatch(html, /Install Connector|Review installation|Roll back package/);
+});
+
+test("official provider retry diagnostics present only a valid deadline and leave bundled actions available", () => {
+  const deadline = "2099-01-01T12:00:00Z";
+  for (const code of ["source_rate_limited", "source_unavailable"]) {
+    const error = { status: code === "source_rate_limited" ? 429 : 503,
+      details: { detail: { code, retry_at: deadline, message: "private-signed-url" } } };
+    assert.match(connectorInstallError(error), /asked Atlas to wait until/);
+    assert.match(connectorInstallError(error), /eligible bundled package/);
+    assert.doesNotMatch(connectorInstallError(error), /private-signed-url/);
+    error.details.detail.retry_at = "private-signed-url";
+    assert.doesNotMatch(connectorInstallError(error), /private-signed-url|Invalid Date/);
+  }
+  const [card] = reconcileConnectorCatalogue([{ ...bundled, version: "0.2.2" }], null);
+  assert.equal(connectorActions(card.localActionEntry, true)[0].action, "install");
+});
+
+test("installation errors select fixed actionable messages and suppress provider details", () => {
+  for (const [status, code, expected] of [
+    [409, "required_mappings_unresolved", /Resolve the required mappings/],
+    [409, "source_rate_limited", /temporarily limited/],
+    [409, "runtime_unavailable", /Restore runtime health/],
+    [409, "runtime_update_required", /compatible Atlas runtime/],
+    [409, "bundle_digest_mismatch", /verify or stage the package/],
+    [409, "remote_install_confirmation_mismatch", /selected package changed/],
+    [409, "source_unavailable", /could not retrieve/],
+    [403, "anything", /do not have permission/],
+    [409, "__proto__", /verify or stage the package/],
+  ]) {
+    const message = connectorInstallError({ status, details: { detail: { code, message: "private-signed-url" } } });
+    assert.match(message, expected);
+    assert.doesNotMatch(message, /private-signed-url/);
+  }
+});
+
+test("creation keys use secure bytes and set RFC 4122 version and variant without randomUUID", () => {
+  const key = integrationCreationKey({ getRandomValues(bytes) {
+    assert.ok(bytes instanceof Uint8Array);
+    return bytes.fill(255);
+  } });
+  assert.equal(key, "ffffffff-ffff-4fff-bfff-ffffffffffff");
+  assert.match(integrationCreationKey(), /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/);
 });
 
 test("new connector identities appear automatically and unaccepted metadata is ignored", () => {
