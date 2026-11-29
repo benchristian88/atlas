@@ -34,6 +34,12 @@ Deactivation supersedes open, deferred and excepted gaps. The original rows,
 assignments, deferral and exception dispositions, and audit remain available.
 Reactivation checks current knowledge and opens a fresh gap where an applicable
 requirement still fails. The earlier gap keeps its history and disposition.
+The policy pass transitions gaps only for entities it has locked for evaluation.
+Deleting an eligible mistaken Service supersedes its outstanding gaps in the
+deletion transaction before the Service is tombstoned. Deletion preserves the
+gap records, initial declarations, and audit history. A mistaken Service remains
+eligible for deletion after automatic supersession on requirement deactivation,
+subject to the usual history checks.
 
 PostgreSQL evaluations hold a shared transaction advisory lock for their
 entity kind. Policy writers try an exclusive lock before selecting entities
@@ -47,9 +53,11 @@ including entities beyond the limit used by the explicit batch endpoint.
 On startup and during encrypted backup restore finalization, Atlas checks the
 database for the repair's system audit marker. When it is absent, Atlas
 rebuilds affected live profiles with inactive requirements and supersedes active
-gaps left on retired Assets. It includes summaries that counted a previously
-satisfied inactive requirement. The repair and marker commit together before
-normal access resumes. During restore they share the finalization transaction
+gaps left on retired Assets. Legacy gaps retained on tombstoned Services keep
+their stored status and history through policy changes and repair. The repair
+includes summaries that counted a previously satisfied inactive requirement.
+The repair and marker commit together before normal access resumes.
+During restore they share the finalization transaction
 with the restore completion audit. A repair failure follows the existing
 [restore rollback and recovery path](encrypted-backup-restore.md#quiescence-failure-and-key-portability).
 The marker travels with an encrypted backup and prevents replay on restore.

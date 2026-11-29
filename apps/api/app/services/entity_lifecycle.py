@@ -16,6 +16,9 @@ from app.models import (
 )
 from app.routes.crud_helpers import commit, not_found
 from app.services.knowledge_changes import record_change
+from app.services.knowledge_completeness import (
+    ACTIVE_GAP_STATUSES, REQUIREMENT_DEACTIVATED_REASON, supersede_gap,
+)
 from app.services.manual_knowledge import MANUAL_SERVICE_KNOWLEDGE_FIELDS
 from app.utils.json_values import to_json_value
 
@@ -41,10 +44,23 @@ def deletion_eligible(db, item) -> bool:
     audits = _rows(db, AuditEvent, (AuditEvent.target_type == kind) & (AuditEvent.target_id == item.id))
     if any(row.event_type != f"{kind}.created" for row in audits):
         return False
+    gaps = _rows(db, KnowledgeGap, (KnowledgeGap.entity_type == kind) & (KnowledgeGap.entity_id == item.id))
+    # Policy-only supersession can follow creation without operational use.
+    policy_gap_ids = {
+        str(gap.id) for gap in gaps if kind == "service" and gap.status == "superseded"
+        and gap.resolution_reason == REQUIREMENT_DEACTIVATED_REASON
+    }
     changes = _rows(db, KnowledgeChange, (KnowledgeChange.entity_type == kind) & (KnowledgeChange.entity_id == item.id))
     automatic_changes = {f"{kind}_created", "service_completeness_changed", "knowledge_gap_opened", "knowledge_gap_resolved", "knowledge_requirement_changed"}
-    if any(row.change_type not in automatic_changes or row.discovery_run_id is not None or row.reconciliation_item_id is not None or row.assertion_id is not None for row in changes):
-        return False
+    for row in changes:
+        policy_supersession = (
+            row.change_type == "knowledge_gap_superseded"
+            and str((row.metadata_json or {}).get("knowledge_gap_id")) in policy_gap_ids
+        )
+        if not (row.change_type in automatic_changes or policy_supersession) or any(
+            value is not None for value in (row.discovery_run_id, row.reconciliation_item_id, row.assertion_id)
+        ):
+            return False
     for model in (ReconciliationItem, RunObservedEntity):
         if _rows(db, model, (model.entity_type == kind) & (model.entity_id == item.id)):
             return False
@@ -78,15 +94,16 @@ def deletion_eligible(db, item) -> bool:
         ):
             return False
         seen.add(row.predicate)
-    gaps = _rows(db, KnowledgeGap, (KnowledgeGap.entity_type == kind) & (KnowledgeGap.entity_id == item.id))
     gap_ids = [gap.id for gap in gaps]
     if gap_ids and _rows(db, AuditEvent, (AuditEvent.target_type == "knowledge_gap") & AuditEvent.target_id.in_(gap_ids)):
         return False
     if any(any(getattr(gap, field) is not None for field in (
-        "resolved_by_user_id", "resolution_reason", "exception_reason",
+        "resolved_by_user_id", "exception_reason",
         "exception_created_at", "exception_created_by_user_id", "deferred_until",
         "deferred_by_user_id", "assigned_to_user_id",
     )) for gap in gaps):
+        return False
+    if any(gap.resolution_reason is not None and str(gap.id) not in policy_gap_ids for gap in gaps):
         return False
     return True
 
@@ -100,7 +117,17 @@ def delete_mistake(db, item, principal, request):
     if not deletion_eligible(db, locked):
         raise HTTPException(status_code=409, detail=MESSAGE.format(label="Service" if isinstance(item, Service) else "Business Function"))
     kind = "service" if isinstance(item, Service) else "business_function"
-    locked.deleted_at = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
+    if kind == "service":
+        gaps = _rows(db, KnowledgeGap, (
+            (KnowledgeGap.entity_type == kind) & (KnowledgeGap.entity_id == locked.id)
+            & KnowledgeGap.status.in_(ACTIVE_GAP_STATUSES)
+        ))
+        for gap in gaps:
+            supersede_gap(db, gap, "Service was deleted", now, principal.user.id)
+        # The reference guard permits these writes only while the Service is live.
+        db.flush()
+    locked.deleted_at = now
     record_change(db, customer_id=item.customer_id, site_id=item.site_id,
                   change_type=f"{kind}_deleted", entity_type=kind, entity_id=item.id,
                   entity_name=item.name, summary=f"Deleted mistaken {'Service' if kind == 'service' else 'Business Function'} {item.name}",

@@ -39,6 +39,7 @@ from app.services.knowledge_requirement_references import validate_rule_config
 from app.utils.json_values import to_json_value
 
 ACTIVE_GAP_STATUSES = {"open", "deferred", "exception"}
+REQUIREMENT_DEACTIVATED_REASON = "Requirement was deactivated"
 OPEN_GAP_STATUSES = {"open", "deferred"}
 REQUIRED_GAP_LEVELS = {"required", "conditional"}
 logger = logging.getLogger(__name__)

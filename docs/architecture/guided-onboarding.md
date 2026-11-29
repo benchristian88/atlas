@@ -228,8 +228,12 @@ slugs. A conflict returns 409 and the selection remains available for edits.
   the old draft. Apply rejects stale drafts. Skip can discard one.
 - Apply creates ordinary Customer-wide records. Selected links connect only
   Functions and Services created in the same transaction and use Atlas's
-  standard Supports association. The ordinary create and association
-  operations write audit, declared knowledge, Changes and completeness state.
+  standard Supports association. A new Service uses its reviewed description,
+  including any operator override, as both Description and initial Purpose.
+  A cleared description leaves Purpose unset. Apply sets Purpose before
+  recording declarations and evaluating completeness. The ordinary create and
+  association operations write audit, declared knowledge, Changes and
+  completeness state.
   Apply, ordinary Customer-wide Service creates, and Service edits ending at
   Customer scope use the same transaction lock before claiming unique names or
   slugs. This also serializes imports from different Sites within the Customer.
