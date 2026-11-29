@@ -18,7 +18,7 @@ const provider = { ...edge("provider", dns, adguard, "service_asset"), dependenc
 const edges = [provider, edge("host", adguard, pve, "asset_relationship"), edge("cluster", pve, cluster, "asset_relationship")];
 const graph = depth => ({ nodes: [dns, adguard, pve, cluster].slice(0, depth + 1), edges: edges.slice(0, depth), truncated: false, warnings: [] });
 const proxy = node(14, "service", "Reverse Proxy");
-const retired = { ...node(15, "asset", "Retired fixture"), status: "retired" };
+const retired = { ...node(15, "asset", "Retired fixture"), lifecycle_state: "retired" };
 const depends = edge("proxy-dns", proxy, dns, "service_service");
 const analysis = { focus_key: dns.key, focus: dns, results: [{ service: proxy, state: "unavailable", classification: "direct", distance: 1, paths: [{ nodes: [proxy, dns], edges: [depends] }], reasons: [] }], assumption: "Hypothetical unavailable scenario.", truncated: false, warnings: [] };
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSawAAAAASUVORK5CYII=", "base64");
@@ -158,7 +158,7 @@ try {
     await expand.click();
     await page.getByRole("button", { name: "Depth 3", exact: true }).click();
     await graphNode(cluster).waitFor();
-    await page.locator(".graph-toolbar").getByRole("button", { name: "Preview unavailable", exact: true }).click();
+    await page.locator(".graph-toolbar").getByRole("button", { name: `Preview unavailable for Service ${dns.name}`, exact: true }).click();
     await page.getByText(analysis.assumption, { exact: true }).waitFor();
     await graphNode(proxy).click();
     await page.locator(".graph-inspector").getByText("Explanation paths", { exact: true }).waitFor();
@@ -193,7 +193,9 @@ try {
     assert.equal(await retiredControl.evaluate(el => el === document.activeElement), true);
     await close.click();
     await Promise.all([waitForProjection("/api/operational-graph/landscape", true), page.getByRole("button", { name: "Overview", exact: true }).click()]);
-    await graphNode(retired).waitFor();
+    await graphNode(retired).click();
+    await page.locator(".graph-inspector").getByRole("heading", { name: retired.name, exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: /^Preview unavailable/ }).count(), 0);
     const find = page.getByLabel("Find in graph", { exact: true });
     await Promise.all([waitForProjection("/api/assets", true, retired.name), find.fill(retired.name)]);
     const searchResults = page.locator("#graph-search-results");

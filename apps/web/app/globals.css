@@ -1109,6 +1109,8 @@ tbody tr:hover { background: var(--surface-muted); }
 .ops-guided p { color: var(--muted); }
 .graph-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--ops-radius); padding: 10px 12px; margin-bottom: 14px; position: relative; z-index: 4; }
 .graph-toolbar .button { font-size: var(--type-label); padding: 8px 12px; }
+.graph-toolbar .graph-preview-button { max-inline-size: min(100%, 22rem); overflow-wrap: anywhere; text-align: start; }
+.graph-preview-button > span { min-inline-size: 0; }
 .graph-find { min-width: 170px; flex: 1; position: relative; }
 .graph-find input { width: 100%; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-muted); color: var(--text); padding: 9px 12px; font: inherit; }
 .graph-search-results { position: absolute; top: 100%; left: 0; width: max(100%, 260px); background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 25px #0002; padding: 10px; border-radius: var(--radius-control); max-height: 340px; overflow: auto; }

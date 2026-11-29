@@ -30,9 +30,12 @@ function KnowledgeGraph() {
   const expansionScroll = useRef({ left: 0, top: 0 });
   const urlState = useMemo(() => parseGraphState(params), [params]);
   const state = useMemo(() => ({ ...urlState, depth: expanded ? urlState.depth : Math.min(2, urlState.depth) }), [urlState, expanded]);
+  const graphContext = `${workspace.reloadKey}/${state.focus}`;
   const graphCache = useRef(new Map());
-  const [graph, setGraph] = useState(null);
-  const [analysis, setAnalysis] = useState(null);
+  const [graphResponse, setGraphResponse] = useState(null);
+  const [analysisResponse, setAnalysisResponse] = useState(null);
+  const graph = graphResponse?.context === graphContext ? graphResponse.value : null;
+  const analysis = state.analysis && analysisResponse?.context === graphContext ? analysisResponse.value : null;
   const [selected, setSelected] = useState(state.focus);
   const [group, setGroup] = useState(null);
   const [error, setError] = useState("");
@@ -70,23 +73,23 @@ function KnowledgeGraph() {
   useEffect(() => {
     if (!canView || !workspace.customerId || !workspace.siteId) return;
     let active = true;
-    setGraph(null); setError("");
+    setGraphResponse(null); setError("");
     const [type, id] = state.focus.split(":");
     const basePath = state.focus ? `/operational-graph?focus_type=${type}&focus_id=${id}&max_depth=${state.depth}&site_viewpoint=true` : "/operational-graph/landscape";
     const path = `${basePath}${basePath.includes("?") ? "&" : "?"}include_retired=${includeRetired}`;
     const cached = graphCache.current.get(path);
-    if (cached) { setGraph(cached); return () => { active = false; }; }
-    apiRequest(path).then((value) => { if (active) { graphCache.current.set(path, value); setGraph(value); } }).catch((e) => { if (active) setError(e.message || "Atlas could not load the graph."); });
+    if (cached) { setGraphResponse({ context: graphContext, value: cached }); return () => { active = false; }; }
+    apiRequest(path).then((value) => { if (active) { graphCache.current.set(path, value); setGraphResponse({ context: graphContext, value }); } }).catch((e) => { if (active) setError(e.message || "Atlas could not load the graph."); });
     return () => { active = false; };
-  }, [canView, state.focus, state.depth, workspace.customerId, workspace.siteId, retry, includeRetired]);
+  }, [canView, graphContext, state.focus, state.depth, workspace.customerId, workspace.siteId, retry, includeRetired]);
   useEffect(() => {
     let active = true;
-    setAnalysis(null); setAnalysisError("");
+    setAnalysisResponse(null); setAnalysisError("");
     if (!state.analysis || !state.focus || !canView || !workspace.customerId || !workspace.siteId) return () => { active = false; };
     const [focus_type, focus_id] = state.focus.split(":");
-    apiRequest("/dependency-analysis?site_viewpoint=true", { method: "POST", body: JSON.stringify({ focus_type, focus_id, state: "unavailable" }) }).then((value) => { if (active) setAnalysis(value); }).catch((e) => { if (active) setAnalysisError(e.message || "Atlas could not preview this scenario."); });
+    apiRequest("/dependency-analysis?site_viewpoint=true", { method: "POST", body: JSON.stringify({ focus_type, focus_id, state: "unavailable" }) }).then((value) => { if (active) setAnalysisResponse({ context: graphContext, value }); }).catch((e) => { if (active) setAnalysisError(e.message || "Atlas could not preview this scenario."); });
     return () => { active = false; };
-  }, [state.analysis, state.focus, canView, workspace.customerId, workspace.siteId, retry]);
+  }, [state.analysis, state.focus, canView, graphContext, workspace.customerId, workspace.siteId, retry]);
   useEffect(() => {
     let active = true;
     setResults([]); setSearchError(""); setSearching(false);
@@ -109,6 +112,13 @@ function KnowledgeGraph() {
   const visibleGraph = useMemo(() => projectVisibleGraph(displayed, { types: state.types, families: state.families, focus: state.focus, analysis: Boolean(analysis) }), [displayed, state.types, state.families, state.focus, analysis]);
   const localMatches = useMemo(() => search.trim() ? visibleGraph.nodes.filter(node => node.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) : [], [visibleGraph, search]);
   const { node: selectedNode, group: visibleGroup } = visibleGraphSelection(visibleGraph, selected, state.focus, group);
+  const previewTarget = graph && !state.analysis && !group && (
+    selectedNode?.entity_type === "service" ||
+    (selectedNode?.entity_type === "asset" && selectedNode.lifecycle_state !== "retired")
+  ) ? selectedNode : null;
+  function startPreview() {
+    if (previewTarget) update({ focus: previewTarget.key, analysis: true });
+  }
   useEffect(() => {
     if (!graph) return;
     if (selected !== (selectedNode?.key || "")) setSelected(selectedNode?.key || "");
@@ -123,7 +133,7 @@ function KnowledgeGraph() {
         <div className="ops-segments" aria-label="Graph mode"><button type="button" aria-pressed={!state.focus} onClick={() => update({ focus: "", analysis: false })}>Overview</button><button type="button" aria-pressed={Boolean(state.focus)} disabled={!selectedNode} onClick={() => focusNode(selectedNode)}>Focus</button></div>
         <div className="graph-find"><label className="sr-only" htmlFor="graph-find">Find in graph</label><input id="graph-find" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find in graph…" type="search" aria-controls="graph-search-results" />{search.trim() && <div id="graph-search-results" className="graph-search-results"><ul aria-label="Matches in visible graph">{localMatches.map(node => <li key={node.key}><button type="button" onClick={() => { selectNode(node); setLocateRequest({ key: node.key }); setSearch(""); }}>{node.name}<small>Locate in current graph</small></button></li>)}</ul><p className="ops-meta">Focus another entity: authorized matches in this Customer; up to 8 of each type. Refine your search for more.</p>{searching && <p role="status">Searching…</p>}{searchError && <p role="alert">{searchError}</p>}{!searching && !searchError && !results.length && !localMatches.length && <p role="status">No matches.</p>}<ul>{results.map((node) => <li key={node.key}><button type="button" onClick={() => focusNode(node)}>{node.name}<small>{node.entity_type.replaceAll("_", " ")}</small></button></li>)}</ul></div>}</div>
         {state.focus && <div className="ops-segments" aria-label="Focus depth">{(expanded ? [1, 2, 3] : [1, 2]).map((depth) => <button type="button" key={depth} aria-label={`Depth ${depth}`} aria-pressed={state.depth === depth} onClick={() => update({ depth })}>{depth}</button>)}</div>}
-        {state.focus && !state.focus.startsWith("business_function:") && !state.analysis && <Button variant="secondary" type="button" onClick={() => update({ analysis: true })}>Preview unavailable</Button>}
+        {previewTarget && <Button className="graph-preview-button" onClick={startPreview}><span>Preview unavailable for {previewTarget.entity_type === "asset" ? "Asset" : "Service"} {previewTarget.name}</span></Button>}
         <Button variant="secondary" type="button" onClick={() => setFitKey((n) => n + 1)}>Fit</Button>
         <DetailsPanelToggle hidden={detailsHidden} onToggle={() => setDetailsHidden(value => !value)} />
         <button ref={expandButton} hidden={expanded} className="button button-secondary graph-icon-button" type="button" aria-label="Expand Knowledge Graph" title="Expand Knowledge Graph" onClick={() => { expansionScroll.current = { left: window.scrollX, top: window.scrollY }; setExpanded(true); }}><NavigationIcon name="expand" /></button>
@@ -131,7 +141,7 @@ function KnowledgeGraph() {
       </div>
       {showFilters && <section className="ops-card graph-filters" id={filtersId} aria-label="Graph filters" onKeyDown={dismissFilters}>
         <fieldset><legend>Asset visibility</legend>
-          <label><input ref={retiredCheckbox} type="checkbox" checked={includeRetired} onChange={event => { setIncludeRetired(event.target.checked); setGraph(null); setAnalysis(null); update({ analysis: false }); }} />Include retired</label>
+          <label><input ref={retiredCheckbox} type="checkbox" checked={includeRetired} onChange={event => { setIncludeRetired(event.target.checked); setGraphResponse(null); setAnalysisResponse(null); update({ analysis: false }); }} />Include retired</label>
         </fieldset>
         <fieldset><legend>Node types</legend>{LANES.map((lane) => <label key={lane.type}><input type="checkbox" checked={state.types.includes(lane.type)} onChange={() => toggle("types", lane.type)} />{lane.label}</label>)}</fieldset>
         <fieldset><legend>Relationships</legend>{Object.entries(RELATIONSHIPS).map(([key, label]) => <label key={key}><input type="checkbox" checked={state.families.includes(key)} onChange={() => toggle("families", key)} />{label}</label>)}</fieldset>
@@ -142,7 +152,7 @@ function KnowledgeGraph() {
       {(graph?.truncated || analysis?.truncated) && <div className="warning-banner" role="status">{[...(graph?.warnings || []), ...(analysis?.warnings || [])].join(" ")}</div>}
       {!graph && !error && <div className="ops-card" role="status">Loading Knowledge Graph…</div>}
       {graph && <div className={`graph-workspace${detailsHidden ? " topology-details-hidden" : ""}`}><section className="ops-card graph-surface" aria-label="Graph workspace">{!graph.nodes.length ? <div className="ops-guided"><h2>Build your service landscape</h2><p>Record Services and their relationships to Assets and Business Functions.</p>{hasPermission("services.create") && <Link className="button button-primary" href="/services/new">Add a Service</Link>}{hasPermission("knowledge_gaps.view") && <Link className="text-button" href="/knowledge-gaps">Open Knowledge Gaps</Link>}</div> : <ServiceLandscape expandedView={expanded} detailsHidden={detailsHidden} graph={displayed} selected={selectedNode?.key || ""} selectedGroup={visibleGroup?.dependency_group_id || ""} centerKey={state.focus} types={state.types} families={state.families} siteId={workspace.siteId} fitKey={fitKey} locateRequest={locateRequest} analysis={analysis} onSelect={selectNode} onFocus={focusNode} onGroup={setGroup} />}</section>
-        {!detailsHidden && <GraphInspector key={selectedNode?.key || "empty"} selected={selectedNode} group={visibleGroup} graph={displayed} analysis={analysis} analysisActive={state.analysis} siteId={workspace.siteId} onFocus={focusNode} onSelect={selectNode} onPreview={(node) => { setSelected(node.key); update({ focus: node.key, analysis: true }); }} />}
+        {!detailsHidden && <GraphInspector key={selectedNode?.key || "empty"} selected={selectedNode} group={visibleGroup} graph={displayed} analysis={analysis} analysisActive={state.analysis} siteId={workspace.siteId} onFocus={focusNode} onSelect={selectNode} onPreview={previewTarget ? startPreview : undefined} />}
       </div>}
       {state.analysis && analysis && !analysis.results.length && <p className="ops-card" role="status">No Service consequences were found in the authorized knowledge for this scenario.</p>}
     </ExpandedGraphSurface>}

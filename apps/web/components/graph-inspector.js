@@ -41,7 +41,7 @@ export function GraphInspector({ selected, group, graph, analysis, analysisActiv
         {detail?.truncated && <p role="status">This neighbourhood is bounded. Focus another entity to explore further.</p>}
         {!relationships.length ? <p className="ops-meta">No visible relationships recorded in this neighbourhood.</p> : <ul className="inspector-relationships">{relationships.map((edge) => <li key={edge.key}><button type="button" className="text-button" onClick={() => onSelect(edge.source)}>{edge.source.name}</button><small>{edge.label} →</small><button type="button" className="text-button" onClick={() => onSelect(edge.target)}>{edge.target.name}</button>{edge.failure_effect && <small>{dependencyDetail(edge)}</small>}</li>)}</ul>}
       </>}
-      <footer className="inspector-actions"><Button type="button" variant="secondary" onClick={() => onFocus(node)}>Focus in graph</Button><Link className="button button-secondary" href={node.href}>Open {node.entity_type.replaceAll("_", " ")}</Link>{node.entity_type !== "business_function" && !analysisActive && <Button type="button" variant="primary" onClick={() => onPreview(node)}>Preview unavailable</Button>}</footer>
+      <footer className="inspector-actions"><Button type="button" variant="secondary" onClick={() => onFocus(node)}>Focus in graph</Button><Link className="button button-secondary" href={node.href}>Open {node.entity_type.replaceAll("_", " ")}</Link>{onPreview && <Button type="button" variant="primary" onClick={onPreview}>Preview unavailable</Button>}</footer>
     </>}
   </aside>;
 }
