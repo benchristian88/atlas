@@ -1,0 +1,109 @@
+name: Atlas backend shard
+
+on:
+  workflow_call:
+    inputs:
+      shard:
+        required: true
+        type: string
+    outputs:
+      inventory:
+        description: SHA-256 of the full ordinary pytest inventory
+        value: ${{ jobs.regression.outputs.inventory }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  regression:
+    name: Regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      inventory: ${{ steps.regression.outputs.inventory }}
+    env:
+      ATLAS_CI_SHARD: ${{ inputs.shard }}
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONPATH: ${{ github.workspace }}/plugins/sdk:${{ github.workspace }}/plugins/proxmox
+      ATLAS_TEST_H3_REDIS_URL: redis://127.0.0.1:6379/0
+      ATLAS_TEST_CP2_REDIS_URL: redis://127.0.0.1:6379/1
+    services:
+      redis:
+        image: redis:7.4.6-alpine
+        ports: ['127.0.0.1:6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            apps/api/requirements*.txt
+            plugins/*/pyproject.toml
+      - name: Install regression dependencies
+        run: |
+          python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
+          python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
+          PYTHONPATH=apps/api python -m scripts.prepare_attestation_verifier
+      - name: Install PostgreSQL 17 clients and test nginx
+        run: bash infra/ci/install-linux-dependencies.sh
+      - name: Install isolated pinned Ansible runtime for discovery acceptance
+        # -I excludes the backend job's legacy plugin PYTHONPATH/egg-info and
+        # user site packages; --clear prevents reuse of an old runtime environment.
+        run: |
+          python -I -m venv --clear "$RUNNER_TEMP/atlas-ci-runtime"
+          "$RUNNER_TEMP/atlas-ci-runtime/bin/python" -I -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
+          "$RUNNER_TEMP/atlas-ci-runtime/bin/python" -I -m pip install --no-deps -r apps/runtime/ansible/requirements.lock
+          "$RUNNER_TEMP/atlas-ci-runtime/bin/python" -I -m pip check
+          echo "ATLAS_TEST_RUNTIME_PYTHON=$RUNNER_TEMP/atlas-ci-runtime/bin/python" >> "$GITHUB_ENV"
+          echo "REDIS_URL=redis://127.0.0.1:6379/0" >> "$GITHUB_ENV"
+      - name: Start isolated PostgreSQL with generated credentials and prepare all test databases
+        # Starting after configuration generation avoids static service passwords
+        # or trust authentication. Redis uses the standard Actions service above.
+        env:
+          ATLAS_BIND_ADDRESS: 127.0.0.1
+        run: |
+          python infra/install/configuration.py --method docker_compose --output "$RUNNER_TEMP/atlas-ci-postgres.env"
+          docker run --detach --name atlas-ci-postgres \
+            --env-file "$RUNNER_TEMP/atlas-ci-postgres.env" \
+            --env POSTGRES_USER=atlas_ci_bootstrap --env POSTGRES_DB=postgres \
+            --publish 127.0.0.1:5432:5432 \
+            --health-cmd 'pg_isready -U atlas_ci_bootstrap -d postgres' \
+            --health-interval 5s --health-timeout 5s --health-retries 12 \
+            postgres:17-alpine
+          python infra/ci/prepare-postgres.py --config "$RUNNER_TEMP/atlas-ci-postgres.env" --github-env "$GITHUB_ENV"
+          python -c 'import os; from redis import Redis; assert Redis.from_url(os.environ["ATLAS_TEST_H3_REDIS_URL"]).ping()'
+      - name: Require exactly one Alembic head
+        working-directory: apps/api
+        run: |
+          python -m alembic heads
+          python - <<'PY'
+          from alembic.config import Config
+          from alembic.script import ScriptDirectory
+          heads = ScriptDirectory.from_config(Config('alembic.ini')).get_heads()
+          assert len(heads) == 1, f'Expected one Alembic head, found {heads}'
+          PY
+      - name: Ordinary-user regression and exact result verification
+        id: regression
+        working-directory: apps/api
+        run: python ../../infra/ci/run-backend-shard.py "$ATLAS_CI_SHARD" --junitxml "$RUNNER_TEMP/atlas-ci-backend.xml"
+      - name: I0 AIP and Manifest contract regression
+        if: inputs.shard == 'identity'
+        # Run separately: legacy SDK tests also use the test_contracts basename.
+        run: python -m pytest docs/architecture/integrations/contracts/tests -q --tb=short
+      - name: Compile Python source, migrations, tests and tooling
+        run: python -m compileall -q apps/api/app apps/api/scripts apps/api/migrations apps/api/tests apps/worker/worker apps/runtime infra/install infra/release infra/ci plugins
+      - name: Remove disposable PostgreSQL and protected configuration
+        if: always()
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/atlas-ci-postgres.env"' EXIT
+          if docker container inspect atlas-ci-postgres > /dev/null 2>&1; then
+            docker rm --force --volumes atlas-ci-postgres
+          fi

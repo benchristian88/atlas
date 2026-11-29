@@ -60,8 +60,11 @@ def main():
     except (KeyError, psycopg.Error, subprocess.CalledProcessError):
         raise SystemExit("Disposable local-release database preparation failed; credentials are not displayed.") from None
     report = Path("/tmp/atlas-ci-local-release.xml")
-    subprocess.run([sys.executable, "-m", "pytest", *(f"tests/{module}.py" for module in TEST_MODULES),
-                    "-q", "-rs", "--tb=short", f"--junitxml={report}"], check=True)
+    plugin_dir = str(Path(__file__).resolve().parent)
+    environment = {**os.environ, "PYTHONPATH": os.pathsep.join((plugin_dir, os.environ["PYTHONPATH"]))}
+    subprocess.run([sys.executable, "-m", "pytest", "-p", "ci_test_timing",
+                    *(f"tests/{module}.py" for module in TEST_MODULES),
+                    "-q", "-rs", "--tb=short", f"--junitxml={report}"], check=True, env=environment)
     verify_report(report)
 
 
