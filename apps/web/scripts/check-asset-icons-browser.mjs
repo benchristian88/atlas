@@ -51,7 +51,8 @@ try {
         return route.fulfill({ contentType: "image/png", body: png });
       }
       let body = [];
-      if (path === "/api/auth/me") body = { id: id(99), display_name: "Icon tester", email: "fixture@example.test", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
+      if (path === "/api/setup/status") body = { state: "INITIALISED", authorized: false };
+      else if (path === "/api/auth/me") body = { id: id(99), display_name: "Icon tester", email: "fixture@example.test", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
       else if (path === "/api/context") body = { customers: [customer], sites: [site], global_access: true, selected_customer_id: customer.id, selected_site_id: site.id };
       else if (path === "/api/assets") body = assets();
       else if (path === "/api/asset-types") body = [{ id: id(50), key: "server", name: "Server", default_icon_url: mode === "generic" ? null : typeUrl }];

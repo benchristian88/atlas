@@ -69,6 +69,8 @@
     "apps/api/app/release.json",
     "apps/api/app/main.py",
     "apps/api/app/onboarding_data/homelab-v1.json",
+    "apps/api/app/icon_data/selfhst.json",
+    "apps/api/app/icon_data/LICENSE.selfhst",
     "apps/api/scripts/start.py",
     "apps/api/scripts/seed_system.py",
     "apps/api/scripts/backup.py",

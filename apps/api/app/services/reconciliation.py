@@ -255,7 +255,7 @@ def _attach_external_identity(
     item.entity_id = asset.id
 
 
-def construct_discovered_asset(db, customer, site, external_id, value):
+def construct_discovered_asset(db, customer, site, external_id, value, *, icon_url=None):
     """Construct an Asset without resolving aliases or applying optional associations."""
     _active_asset_type(db, value["asset_type"])
     facts = value.get("facts") or {}
@@ -267,6 +267,7 @@ def construct_discovered_asset(db, customer, site, external_id, value):
         external_id=external_id,
         name=value["name"],
         asset_type=value["asset_type"],
+        icon_url=icon_url,
         hostname=facts.get("hostname"),
         status=facts.get("status") or "active",
         vendor=facts.get("vendor"),
@@ -303,15 +304,17 @@ def resolve_asset_proposal(db, item, assertion, *, persist_link=False, inventory
     )
 
 
-def _accept_new_asset(db: Session, item: ReconciliationItem) -> Asset:
+def _accept_new_asset(db: Session, item: ReconciliationItem, *, icon_url: str | None = None) -> Asset:
     value = dict(item.observed_value_json or {})
     site = db.get(Site, item.site_id) if item.site_id else None
     customer = db.get(Customer, item.customer_id)
     if customer is None or site is None or site.customer_id != customer.id:
         raise HTTPException(status_code=409, detail="A valid customer and site are required")
     assertion = _assertion_for_item(db, item)
-    resolution = resolve_asset_proposal(db, item, assertion, persist_link=True)
+    resolution = resolve_asset_proposal(db, item, assertion, persist_link=icon_url is None)
     if resolution.asset is not None:
+        if icon_url is not None:
+            raise HTTPException(409, "This proposal now matches an existing Asset; review it again")
         _attach_external_identity(
             db, item=item, assertion=assertion, asset=resolution.asset
         )
@@ -321,7 +324,7 @@ def _accept_new_asset(db: Session, item: ReconciliationItem) -> Asset:
             status_code=409,
             detail="Multiple existing assets match; link the intended asset explicitly",
         )
-    asset = construct_discovered_asset(db, customer, site, item.candidate_external_id, value)
+    asset = construct_discovered_asset(db, customer, site, item.candidate_external_id, value, icon_url=icon_url)
     _create_interfaces(db, asset, value.get("interfaces") or [])
     _attach_external_identity(db, item=item, assertion=assertion, asset=asset)
     bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
@@ -700,6 +703,7 @@ def accept_item(
     disposition: str | None = None,
     reason: str | None = None,
     exception_review_at: datetime | None = None,
+    new_asset_icon_url: str | None = None,
 ) -> object:
     if item.status not in {"open", "deferred"}:
         raise HTTPException(status_code=409, detail="This item has already been decided")
@@ -713,7 +717,7 @@ def accept_item(
     if item.entity_type in {"network", "asset_interface"}:
         result, previous_value = _accept_technical(db, item, assertion)
     elif item.entity_type == "asset" and item.category in {"newly_discovered", "possible_duplicate"}:
-        result = _accept_new_asset(db, item)
+        result = _accept_new_asset(db, item, icon_url=new_asset_icon_url)
     elif item.entity_type == "asset" and item.category in {"changed", "contradiction"}:
         result, previous_value = _accept_changed_fact(db, item)
     elif item.entity_type == "asset_relationship":

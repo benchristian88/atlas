@@ -82,11 +82,19 @@ function ReviewActions({ item, decide, busy, parent = false }) {
     <Button variant="secondary" disabled={busy} onClick={() => decide(item, "reject")}>Reject</Button>
     {item.can_defer && <Button variant="quiet" disabled={busy} onClick={() => decide(item, "defer")}>Defer</Button>}
   </div>;
-  return <div className="form-actions">
-    <Button variant="primary" type="button" disabled={busy || !item.can_accept} title={item.blocked_reason || undefined} onClick={() => decide(item, "accept")}>{parent && item.entity_type === "asset" ? "Accept asset" : item.entity_type === "asset_interface" && item.category === "changed" && item.assertion_predicate === "configuration" ? "Accept interface changes" : "Accept"}</Button>
-    <Button variant="secondary" type="button" disabled={busy || !item.can_reject} onClick={() => decide(item, "reject")}>Reject</Button>
-    <Button variant="quiet" type="button" disabled={busy || !item.can_defer} onClick={() => decide(item, "defer")}>Defer</Button>
-  </div>;
+  return <>
+    {item.can_accept && item.icon_suggestion && <div className="review-icon-suggestion">
+      <p className="secondary-text">Suggested icon · <strong>{item.icon_suggestion.name}</strong> by selfh.st</p>
+      <Button variant="secondary" disabled={busy} onClick={() => decide(item, "accept", null, item.icon_suggestion.id)}>
+        Accept asset with suggested icon
+      </Button>
+    </div>}
+    <div className="form-actions">
+      <Button variant="primary" type="button" disabled={busy || !item.can_accept} title={item.blocked_reason || undefined} onClick={() => decide(item, "accept")}>{parent && item.entity_type === "asset" ? "Accept asset" : item.entity_type === "asset_interface" && item.category === "changed" && item.assertion_predicate === "configuration" ? "Accept interface changes" : "Accept"}</Button>
+      <Button variant="secondary" type="button" disabled={busy || !item.can_reject} onClick={() => decide(item, "reject")}>Reject</Button>
+      <Button variant="quiet" type="button" disabled={busy || !item.can_defer} onClick={() => decide(item, "defer")}>Defer</Button>
+    </div>
+  </>;
 }
 
 function ProposedValue({ item }) {

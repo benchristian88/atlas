@@ -173,3 +173,44 @@ def test_no_source_and_delete_cleanup(env):
     assert env.client.delete(f"/api/assets/{asset.id}").status_code == 204
     assert env.client.get(asset.icon).status_code == 404
     with env.db() as db: assert db.get(AssetIconCache, asset.id) is None
+
+
+def test_provider_search_and_preview_authentication_allowlist_and_offline(env, monkeypatch):
+    from app.services import icon_previews, icon_provider
+
+    monkeypatch.setattr(icon_previews, "cache", icon_previews.PreviewCache())
+    search = "/api/assets/icon-provider/search"
+    preview = "/api/assets/icon-provider/preview/"
+    results = env.client.get(search, params={"q": "homeassistant"})
+    assert results.status_code == 200 and results.headers["cache-control"] == "no-store"
+    assert results.json()[0]["id"] == "home-assistant"
+    selected = results.json()[0]["source_url"]
+    assert selected == icon_provider.index().source(icon_provider.index().icons["home-assistant"])
+    env.fetch.assert_not_called()
+
+    for identifier in ("unknown", "HOME-ASSISTANT", "https%3A%2F%2Fexample.com", "x" * 65):
+        assert env.client.get(preview + identifier).status_code == 404
+    env.fetch.assert_not_called()
+
+    env.current[0] = principal("assets.view")
+    assert env.client.get(search).status_code == 403
+    assert env.client.get(preview + "home-assistant").status_code == 403
+    env.fetch.assert_not_called()
+    env.current[0] = env.actor
+    assert env.client.get(preview + "home-assistant?url=https://other.example/").headers["content-type"] == "image/png"
+    assert env.client.get(preview + "home-assistant").status_code == 200
+    env.fetch.assert_awaited_once_with(selected.replace("/webp/", "/sizes/webp-160/"), max_redirects=0)
+
+    env.fetch.side_effect = TimeoutError
+    assert env.client.get(preview + "immich").status_code == 503
+    assert env.client.get(preview + "immich").status_code == 503
+    assert env.fetch.await_count == 2
+    assert env.client.get(search, params={"q": "immich"}).json()[0]["id"] == "immich"
+    monkeypatch.setattr(icon_provider, "index", lambda: None)
+    assert env.client.get(search).status_code == 503
+    assert env.client.get(preview + "immich").status_code == 503
+    # A provider-index failure leaves manually entered and cached Asset icons available.
+    env.fetch.side_effect = None
+    manual = env.create()
+    assert env.client.get(manual.icon).status_code == 204
+    assert env.client.get(manual.icon).status_code == 200

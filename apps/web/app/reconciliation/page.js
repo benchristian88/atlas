@@ -109,13 +109,13 @@ export default function ReconciliationPage() {
 
   if (!canViewReconciliation) return <AccessDenied />;
 
-  async function decide(item, action, disposition = null) {
+  async function decide(item, action, disposition = null, approvedIconId) {
     const actionKey = loadKey;
     setDeciding(item.id);
     setError("");
     setOutcome(null);
     try {
-      await apiRequest(...decisionRequest(item, action, { disposition }));
+      await apiRequest(...decisionRequest(item, action, { disposition, approvedIconId }));
       if (activeLoadKey.current !== actionKey) return;
       await load();
     } catch (requestError) { if (activeLoadKey.current === actionKey) setError(requestError.message || `Atlas could not ${action} this item.`); }

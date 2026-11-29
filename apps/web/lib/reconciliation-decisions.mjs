@@ -1,4 +1,4 @@
-export function decisionRequest(item, action, { disposition, outcome, reason = null, target } = {}) {
+export function decisionRequest(item, action, { disposition, outcome, reason = null, target, approvedIconId } = {}) {
   let body = { reason, expected_version: item.version };
   if (action === "identity-decision") {
     const review = item.identity_review;
@@ -7,6 +7,7 @@ export function decisionRequest(item, action, { disposition, outcome, reason = n
   } else if (action === "link-asset") body.asset_id = target;
   else if (action === "link-technical") body.entity_id = target;
   else body.disposition = disposition ?? null;
+  if (action === "accept" && approvedIconId) body.approved_icon_id = approvedIconId;
   return [`/reconciliation-items/${item.id}/${action}`, { method: "POST", body: JSON.stringify(body) }];
 }
 

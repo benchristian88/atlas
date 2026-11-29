@@ -464,6 +464,19 @@ a separate decision and advances directly. Outstanding proposals remain
 available in Reconciliation. Revisiting Step 4 after advancement preserves
 the saved cursor and stage decisions.
 
+### Suggested Asset icons
+
+New Asset proposals can carry a selfh.st icon suggestion based on the proposed
+name, a reviewed alias or one separated numeric instance suffix. Atlas
+suppresses ambiguous matches and suggestions for existing Assets. The shared
+Reconciliation action **Accept asset with suggested icon** sends the reviewed
+proposal version and approved provider ID. The server refreshes the scoped
+Reconciliation and Asset grants, recomputes the match, and checks the canonical
+identity outcome under the Site inventory lock. A changed proposal or a new
+association requires fresh review. Atlas records approval in the decision
+audit and stores the URL as Asset presentation. Ordinary individual and batch
+acceptance make no icon choice.
+
 ### API contracts
 
 - `GET /api/reconciliation-entities/discovery-review` uses the Guided setup availability check and is a
