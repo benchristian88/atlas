@@ -267,13 +267,15 @@ try {
     assert.equal(await page.getByRole("checkbox", { name: "Networks", exact: true }).count(), 0);
     const geometry = await scene.evaluate(el => [...el.querySelectorAll("[data-showcase-item]")].map(n => [n.getAttribute("data-showcase-item"), n.getAttribute("transform")]));
     const countBefore = requests.length;
-    await page.setViewportSize({ width: 1000, height: 900 });
-    assert.deepEqual(await scene.evaluate(el => [...el.querySelectorAll("[data-showcase-item]")].map(n => [n.getAttribute("data-showcase-item"), n.getAttribute("transform")])), geometry);
-    assert.equal(requests.length, countBefore);
-    for (const element of [scene, page.locator(".showcase-frame")]) {
-      const box = await element.boundingBox();
-      assert.ok(box.x >= 0 && box.x + box.width <= 1000, "Full preview stays within the narrow page");
-      assert.ok(await element.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "No internal horizontal scrollbar");
+    for (const width of [1000, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.deepEqual(await scene.evaluate(el => [...el.querySelectorAll("[data-showcase-item]")].map(n => [n.getAttribute("data-showcase-item"), n.getAttribute("transform")])), geometry);
+      assert.equal(requests.length, countBefore);
+      for (const element of [scene, page.locator(".showcase-frame"), button]) {
+        const box = await element.boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, "Preview and export control stay within the narrow page");
+        assert.ok(await element.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "No internal horizontal scrollbar");
+      }
     }
     await page.setViewportSize({ width: 1800, height: 1200 });
     await page.screenshot({ path: `${output}/${size}-${theme}.png`, fullPage: true });
@@ -301,11 +303,43 @@ try {
     });
     const beforeExport = networkRequests.length;
     await context.setOffline(true);
-    const downloadPromise = page.waitForEvent("download"); await button.click(); const download = await downloadPromise;
+    await button.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    assert.ok(await button.evaluate(el => el === document.activeElement && el.matches(":focus-visible") &&
+      getComputedStyle(el).outlineStyle === "solid"));
+    const [download] = await Promise.all([page.waitForEvent("download"), page.keyboard.press("Enter")]);
     assert.equal(download.suggestedFilename(), showcaseFilename(site.name));
     const path = `${output}/${size}-${theme}-export.png`; await download.saveAs(path);
     const png = await readFile(path);
     assert.equal(png.subarray(1, 4).toString(), "PNG"); assert.equal(png.readUInt32BE(16), exportWidth); assert.equal(png.readUInt32BE(20), exportHeight);
+    const brand = scene.getByText("www.ourplace.team", { exact: true });
+    const brandBounds = await brand.evaluate(label => {
+      const bounds = label.getBBox(), title = label.previousElementSibling.getBBox();
+      return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height,
+        titleRight: title.x + title.width, fill: getComputedStyle(label).fill };
+    });
+    assert.ok(brandBounds.x - brandBounds.titleRight >= 16);
+    assert.ok(brandBounds.x + brandBounds.width <= layout.sceneWidth - 31);
+    assert.ok(brandBounds.y + brandBounds.height < SHOWCASE_CONTENT_TOP);
+    assert.equal(brandBounds.fill, "rgb(82, 100, 119)");
+    const brandPixels = await page.evaluate(async ({ png, bounds }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const region = document.createElement("canvas");
+      region.width = Math.ceil(bounds.width * 2);
+      region.height = Math.ceil(bounds.height * 2);
+      const ctx = region.getContext("2d");
+      ctx.drawImage(image, -Math.floor(bounds.x * 2), -Math.floor(bounds.y * 2));
+      const pixels = ctx.getImageData(0, 0, region.width, region.height).data;
+      let matches = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === 82 && pixels[i + 1] === 100 && pixels[i + 2] === 119) matches++;
+      }
+      return matches;
+    }, { png: png.toString("base64"), bounds: brandBounds });
+    assert.ok(brandPixels > 100, "Branding is rasterized in the downloaded PNG");
     assert.equal(networkRequests.length, beforeExport, "Export makes no network requests and works offline");
     await context.setOffline(false);
     const serializedExport = await page.evaluate(async () => {

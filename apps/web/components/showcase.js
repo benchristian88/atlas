@@ -61,14 +61,18 @@ function Tile({ node, resources, x = 0, y = 0, compact = false, width = 184, hei
 
 function Scene({ layout, site, resources, svgRef }) {
   assertShowcaseRouteEndpoints(layout);
+  const headerRight = layout.sceneWidth - 32;
+  const titleX = 248;
+  const brandingSpace = 192;
   return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${layout.sceneWidth} ${layout.sceneHeight}`} width={layout.sceneWidth} height={layout.sceneHeight} role="img" aria-label={`${site.name} — Atlas Showcase`} className="showcase-scene" style={{ display: "block", width: "100%", height: "auto", colorScheme: "light", background: "#ffffff", fontFamily: SHOWCASE_FONT_FAMILY, textRendering: SHOWCASE_TEXT_RENDERING, color: "#17283e", fill: "#17283e" }} data-stage={layout.stage}>
     <title>{site.name} — Atlas Showcase</title>
     <desc>Whole-site infrastructure. Asset relationships determine branches. Category groups stay with their hosts. Logical Networks and interface memberships are excluded.</desc>
     <rect width={layout.sceneWidth} height={layout.sceneHeight} fill="#ffffff" />
     {resources?.logo ? <image href={resources.logo} x="26" y="10" width="164" height="62" /> : <text x="32" y="52" fontSize="26" fontWeight="700">Atlas Impact</text>}
     <path d="M222 23V63" stroke="#cbd5e1" strokeWidth="1.5" />
-    <text x="248" y="55" fontSize={SHOWCASE_TITLE_FONT_SIZE} fontWeight={SHOWCASE_FONT_WEIGHT}><title>{site.name}</title>{fitted(site.name, layout.sceneWidth - 288, SHOWCASE_TITLE_FONT_SIZE, SHOWCASE_FONT_WEIGHT)}</text>
-    <path d={`M32 84H${layout.sceneWidth - 32}`} stroke="#e4eaf0" />
+    <text x={titleX} y="55" fontSize={SHOWCASE_TITLE_FONT_SIZE} fontWeight={SHOWCASE_FONT_WEIGHT}><title>{site.name}</title>{fitted(site.name, headerRight - brandingSpace - titleX, SHOWCASE_TITLE_FONT_SIZE, SHOWCASE_FONT_WEIGHT)}</text>
+    <text x={headerRight} y="55" textAnchor="end" fontSize="18" fill="#526477">www.ourplace.team</text>
+    <path d={`M32 84H${headerRight}`} stroke="#e4eaf0" />
     <g transform={`translate(${layout.x} ${layout.y}) scale(${layout.scale})`}>
       {layout.footer && <g><rect {...layout.footer} rx="10" fill="#fafbfc" stroke="#e1e7ee" strokeDasharray="4 4" /><text x={layout.footer.x + 12} y={layout.footer.y + 20} fontSize="14" fontWeight="600">Unconnected / Other</text></g>}
       <g fill="none" stroke="#64788f" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
