@@ -190,7 +190,7 @@ def authorization_case(env, tmp_path, monkeypatch, request):
         return {**reference, "state": "verified"}
 
     monkeypatch.setattr(connector_catalogue, "catalogue", SimpleNamespace(
-        get=lambda connector_id, version: package, verifier=lambda: verifier))
+        get=lambda connector_id, version=None: package, verifier=lambda: verifier))
     monkeypatch.setattr(connector_lifecycle, "package_store", lambda: store)
     monkeypatch.setattr(runtime, "health", report_health)
     monkeypatch.setattr(runtime, "verify_connector", verify_reference)
