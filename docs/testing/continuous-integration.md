@@ -4,25 +4,71 @@
 pushes to either branch, and manual `workflow_dispatch`. Superseded runs for
 the same PR/branch are cancelled. Every job runs on `ubuntu-24.04`.
 
-The workflow starts three ordinary regression shards, root security, Frontend
-and Release & Deployment Integrity independently. Each ordinary shard calls
-[the shared backend workflow](../../.github/workflows/backend-shard.yml).
+CI change policy classifies the change before starting three ordinary regression
+shards, root security, Frontend and Release & Deployment Integrity in parallel.
+Each ordinary shard calls [the shared backend workflow](../../.github/workflows/backend-shard.yml).
+The checked-in workflow uses **shadow mode**, so it runs every validation job
+for every classification.
 
 | Check | Required validation |
 | --- | --- |
+| **CI change policy** | Verify the PR comparison and record the candidate and effective policy. |
 | **Backend shard / Proxmox identity** | Proxmox identity decision module and the separate I0 AIP and Manifest contract invocation. |
 | **Backend shard / Database lifecycle** | Guest identity, migration and backup modules, plus setup, authentication and MFA. |
 | **Backend shard / General regression** | Remaining API, domain, tenancy, onboarding, reconciliation, runtime and ingress modules, plus all legacy SDK and Proxmox plugin tests. |
 | **Backend / Root security** | Root-only local-release security suites in their private test-only Compose cluster. |
-| **Backend / PostgreSQL** | Compatibility check requiring success from all four backend jobs and matching inventory digests from all three ordinary shards. |
+| **Backend / PostgreSQL** | Always verify the exact four backend job results against the policy. Full validation requires four successes and an identical inventory digest from each ordinary shard. |
 | **Frontend** | Node 22, `npm ci`, `npm test`, `npm run build`, with Next telemetry disabled. |
 | **Release & Deployment Integrity** | Canonical metadata, shared release-critical regression, actionlint 1.7.7, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
-| **Atlas CI Required** | Stable aggregate check requiring success from Backend / PostgreSQL, Frontend and Release & Deployment Integrity. |
+| **Atlas CI Required** | Always require a successful selection job and Backend / PostgreSQL, enforce the exact Frontend and Release & Deployment Integrity results, and run documentation regression when the general shard is unselected. |
 
 Both aggregate jobs use `always()` to evaluate their dependencies after a
-failure, skip or cancellation. Every dependency must report `success`. The
-ordinary and root suites run concurrently, and the two aggregate jobs do
-only result verification. A superseded workflow run can still be cancelled.
+failure, skip or cancellation. They require each named result, with `success`
+for every selected job and `skipped` only for explicitly unselected jobs. A
+missing result, failure, cancellation, unexpected skip, or invalid policy
+blocks the gate. A missing, malformed or differing ordinary inventory digest
+also blocks a full run. If the selection job itself fails, available validation
+jobs still run in full and the aggregate gates fail. A superseded workflow run
+can still be cancelled.
+
+## Change classification and shadow mode
+
+[The policy](../../infra/ci/change-policy.py) uses exact paths and ordinary
+non-executable Git file modes. The initial documentation allowlist consists of
+`docs/history/README.md`, `docs/product/feature-ledger.md` and
+`docs/product/status.md`. These are prose reference files outside the release
+package manifest. Markdown in other locations, including packaged guides and
+contract documentation, requires full validation. Examples, schemas, generated
+fixtures and inputs to application or deployment tooling stay outside the
+allowlist. The presentation allowlist consists of
+`apps/web/components/onboarding-showcase.module.css`, the CSS module for the
+onboarding summary screen. It retains Frontend and Release & Deployment
+Integrity because it changes shipped web assets. Shared styles, scripts,
+authentication, routing, API clients and configuration require full validation.
+New paths require an explicit reviewed allowlist change.
+
+On PRs, CI checks out the exact tested merge SHA with complete history, verifies
+both merge parents against the event, and requires a unique merge base. It
+checks the union of the merge-base-to-PR-head diff and the base-to-tested-merge
+diff. Git represents renames as deletions and additions so both paths count.
+Name records are NUL-delimited. Empty or unverifiable comparisons, unknown
+paths, unrecognized file modes and classifier exceptions select full CI. A
+mixture of reviewed prose and the scoped stylesheet selects presentation
+validation. Any full-CI path makes the entire change full. Pushes to `dev` or
+`main`, manual validation and any future release qualification invocation
+use full CI regardless of file changes.
+
+| Candidate | Validation if selective mode is enabled | Effective validation in shadow mode |
+| --- | --- | --- |
+| Documentation only | Documentation regression in Atlas CI Required, plus both aggregate checks | Full |
+| Frontend presentation only, including mixed allowlisted prose | Frontend, Release & Deployment Integrity, documentation regression and both aggregate checks | Full |
+| Full CI required | All ordinary shards, root security, Frontend, Release & Deployment Integrity and both aggregate checks | Full |
+
+The selection job runs in every case. Shadow mode logs the candidate and emits
+`full` as the effective policy. CI contract tests exercise the same selection
+and gate commands with an explicit local selective mode. The workflow exposes
+no dispatch input or repository variable that enables selective execution.
+Workflow triggers have no path filters.
 
 Each ordinary shard runs the [ordinary selector](../../infra/ci/run-backend-shard.py)
 from `apps/api`. It collects the original API, SDK and Proxmox test roots, with
@@ -108,35 +154,64 @@ configuration are never cached or uploaded. Temporary protected configuration
 and the PostgreSQL container/volume are removed by `always()` cleanup steps;
 GitHub discards the runner and Redis service after the job.
 
-`release.yml` remains the separate tag/manual release workflow and owns tag
-validation, distribution artifacts and controlled publication. Both workflows
-call `infra/ci/release-critical.sh` from `apps/api` with source SDK/Proxmox
-`PYTHONPATH`, including native helper and runtime/package security regressions. I0 contract tests
-run separately to avoid the existing legacy SDK pytest module-name collision.
-Routine CI never requires a tag.
+`release.yml` owns tag validation, distribution artifacts and controlled
+publication. Both workflows call `infra/ci/release-critical.sh` from `apps/api`
+with source SDK/Proxmox `PYTHONPATH`, including native helper and runtime/package
+security regressions. I0 contract tests run separately to avoid the existing
+legacy SDK pytest module-name collision. Routine CI never requires a tag.
 
-## Hosted pilot and required check rollout
+## Release qualification and selective activation
+
+The current release build checks metadata and tag ancestry on tag pushes,
+runs the shared release-critical and I0 suites and the frontend tests and build,
+then verifies committed packages, checksums and packaged Compose image builds.
+It uploads release assets after those checks. The publication job depends only
+on that build, downloads the assets from the same run and reverifies them
+against the tag and checked-out commit. Tag pushes do not trigger routine CI.
+Tag ancestry proves reachability from `dev`. A successful PR check or earlier
+push can refer to a different commit and cannot establish full qualification
+for the release SHA. The current release run has no dependency on all three
+ordinary PostgreSQL shards, their matching inventory, root security, or the
+full routine Release & Deployment Integrity job.
+
+Before selective activation, CI3 must wire an unconditional full CI
+qualification into the tag/manual release run for exactly `github.sha`. Reuse
+the routine jobs and both gates so coverage includes all three ordinary shards
+and their matching inventory, root security, Frontend and Release & Deployment
+Integrity. Require that qualification before release asset upload and before
+the write-capable publish job, in addition to the release build. Keep the
+same-run artifact handoff and re-verification, tag validation, ancestry and
+repository checks, read-only validation and existing publication permissions.
+Prove that failure, cancellation, missing evidence or a skipped dependency
+prevents publication and that manual releases remain dry runs.
 
 Keep the existing required contexts on `dev` and `main` during the pilot.
-After local acceptance, the operator pushes the CI1 branch and opens a pull
-request against `dev`. Confirm the run shows all four backend jobs, Frontend
-and Release & Deployment Integrity, followed by both aggregate checks. Verify
-the exact check names on the PR, the pytest counts and matching inventories,
-and the conclusions on the actual PR commit. After rollout to each base branch,
-confirm full push validation as well.
-
-The existing `Backend / PostgreSQL`, `Frontend` and
-`Release & Deployment Integrity` names are preserved. To require
-`Atlas CI Required`, a repository administrator first checks classic branch
-protection and every applicable ruleset for each target branch. Once the new
-check has succeeded on the repository within the past seven days, add it from
-the GitHub Actions app to each applicable rule alongside the existing contexts.
-Confirm a fresh PR run satisfies the new rule on each covered branch. If the
-administrator wants to consolidate, remove the three redundant contexts only
-after that verification. If reverting the workflow, reinstate the original
-contexts while they are still available and remove the aggregate requirement
-before reverting its definition.
+For CI3, verify classic branch protection and every applicable ruleset for both
+branches, including bypass rules and any merge queue. Make `Atlas CI Required`
+from the GitHub Actions app mandatory on both branches and confirm it applies
+to the current test merge commit. GitHub can count a skipped individual job as
+a successful required check, so the aggregate must govern any selective run.
+Pin enforcement to a trusted workflow and policy revision that the PR under
+test cannot alter or bypass. If a merge queue is in use, require full
+validation on `merge_group` before activation. Exercise failing and cancelled
+dependencies and verify merging is blocked on both branches. Keep shadow mode
+until required-check enforcement, release qualification and the hosted pilot
+have been accepted.
 [GitHub required check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+## Hosted pilot acceptance
+
+After local acceptance, run separate hosted shadow PRs for documentation,
+presentation, mixed and full changes. Verify candidate/effective logs, nine
+job conclusions, the four stable check names and SHA association on the PR,
+both aggregate conclusions, zero skipped backend tests and matching shard
+inventories. Confirm full validation on `dev` and `main` pushes and a manual
+run. Exercise the selective matrix in an isolated pilot with no production
+merge or publication authority. Establish the selective workflow on the pilot
+base before testing each policy with a PR. Verify that only expected jobs are
+skipped, documentation checks run when the general shard is unselected, and
+injected job and inventory failures block the aggregate. Use complete
+attempts to compare elapsed time, queue delays, cache state and runner-minutes.
 
 Each ordinary shard writes bounded pytest collection, execution and timing
 summaries to its job log and summary. Root security prints the same timing
@@ -146,12 +221,12 @@ and captured test output. The job timestamps measure full runner occupancy,
 including environment preparation, and the Actions step timestamps show
 dependency, PostgreSQL and image preparation individually.
 
-For a completed pilot attempt, use authenticated `gh` and `jq` from the
+For a completed shadow pilot attempt, use authenticated `gh` and `jq` from the
 repository to print each job's duration, end-to-end elapsed time from the first
 job start to the aggregate check's completion, and estimated runner-minutes
 (sum of job durations before billing adjustments). Set `RUN_ID` and
-`RUN_ATTEMPT` to the selected run and attempt. The eight-job count guard
-avoids comparing a partial retry with a complete attempt.
+`RUN_ATTEMPT` to the selected run and attempt. The nine-job count guard
+excludes partial retries and older eight-job attempts.
 
 ```bash
 set -o pipefail
@@ -160,8 +235,8 @@ gh api "repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per
     [.jobs[] | select(.started_at and .completed_at) |
       {name, start: (.started_at | fromdateiso8601), end: (.completed_at | fromdateiso8601)} |
       . + {seconds: (.end - .start)}] |
-    if length != 8 or ([.[] | select(.name == "Atlas CI Required")] | length) != 1
-    then error("Select a complete CI1 attempt")
+    if length != 9 or ([.[] | select(.name == "Atlas CI Required")] | length) != 1
+    then error("Select a complete shadow-mode attempt")
     else {jobs: map({name, seconds}),
           elapsed_seconds: ((map(select(.name == "Atlas CI Required") | .end) | first) -
                             (map(.start) | min)),
@@ -169,14 +244,12 @@ gh api "repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per
     end'
 ```
 
-Compare several comparable successful PR/push runs with the historical median
-of 35m 29s for backend, including 28m 34s for ordinary pytest and 5m 33s for
-root security. Capture queue delays and cache state when comparing runs.
-CI1 can use six concurrent runners (previously three), with two short result
-checks after their dependencies. Runner use grows with the two extra copies
-of ordinary setup and collection, independent job startup and the result
-checks. Use the pilot to measure actual elapsed time, runner use and shard
-balance. [GitHub Actions job timing API](https://docs.github.com/en/rest/actions/workflow-jobs)
+Compare successful PR/push runs with the accepted parallel pilot's 14m 48s
+critical path and the pre-parallel historical backend median of 35m 29s.
+Shadow mode adds one short policy job before the same six parallel validation
+jobs and two aggregate checks. Use the hosted pilot to measure that overhead,
+selective elapsed time and shard balance.
+[GitHub Actions job timing API](https://docs.github.com/en/rest/actions/workflow-jobs)
 
 
 ## Equivalent local checks
@@ -312,7 +385,7 @@ All three ordinary shards and root security require **zero skips**. From
 python -m compileall -q apps/api/app apps/api/scripts apps/api/migrations \
   apps/api/tests apps/worker/worker apps/runtime infra/install infra/release infra/ci plugins
 go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 \
-  .github/workflows/ci.yml .github/workflows/release.yml
+  .github/workflows/ci.yml .github/workflows/backend-shard.yml .github/workflows/release.yml
 python infra/release/release.py metadata
 python infra/release/release.py build --dry-run --output dist/release
 python infra/release/release.py verify --require-committed --output dist/release
@@ -328,6 +401,10 @@ Those artifacts cannot be published. In the artifact directory, run
 The [workflow](../../.github/workflows/ci.yml) contains the exact extraction,
 help/configuration and Compose build commands. Always use `config --quiet`
 with protected configuration so rendered credentials do not enter logs.
+
+From `apps/api`, use `python -m pytest tests/test_ci_workflow.py -q` for the
+workflow contracts. The policy-to-aggregate cases build disposable Git histories
+and execute the workflow's selection and gate commands in both modes.
 
 After backend checks, remove only the disposable containers and their temporary
 files, and close the shell containing the test environment:

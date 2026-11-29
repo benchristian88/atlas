@@ -48,7 +48,7 @@ recorded separately.
 | Packaged release distribution | Implemented | `infra/release/`, version/channel policy, package manifest, hashes and isolated publication workflow. Publication is deliberate; no registry or signing/attestation claim. |
 | Configuration-preserving upgrades | Implemented | `infra/install/upgrade.py` for both package methods, backup confirmation and health checks. Real native upgrade is operator-confirmed; an existing Docker deployment was successfully upgraded during live I2 acceptance, including real image builds and migration to `20261012_0028`. No automatic rollback or self-update. |
 | Informational update checks | Implemented | `services/updates.py`, global System Settings APIs and Updates card. Fixed public GitHub source, bounded cache/network reads and offline failure handling. |
-| Development CI | Implemented | `.github/workflows/ci.yml`: Backend / PostgreSQL, Frontend, Release & Deployment Integrity. Release publication stays separate. |
+| Development CI | Implemented | Backend / PostgreSQL, Frontend, Release & Deployment Integrity and Atlas CI Required. Change classification runs in shadow mode with full validation. Release publication stays separate. [CI architecture](../testing/continuous-integration.md). |
 | Public documentation and licence | Implemented | Root policies, operator guides, About project links and AGPL-3.0-only package metadata. |
 
 ## Partial foundations and upcoming product work
