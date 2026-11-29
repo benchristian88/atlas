@@ -33,10 +33,14 @@ plus authorized Customer matches that can become a new Focus. Use **Fit** to
 reframe the canvas, and scroll, pan or zoom to explore. Dense lanes retain their
 existing “more” controls. A warning indicates when the server truncated a graph.
 
-**Preview unavailable** remains a hypothetical scenario with explanations in the
-inspector. Expand and Close preserve the scenario; **Exit analysis** returns to
-recorded knowledge. Analysis may show explanation context beyond the structural
-Focus depth and retains that context when relationship lines are filtered.
+**Preview unavailable** in the toolbar and inspector previews the selected
+Service or non-retired Asset. The toolbar names that entity, even when the
+graph is focused elsewhere. Choosing a dependency group or Business Function
+hides both controls. Starting a preview focuses the scenario entity and shows
+hypothetical consequences in the inspector. Expand and Close preserve the
+scenario. **Exit analysis** returns to recorded knowledge with the scenario
+entity as graph focus. Analysis may show explanation context beyond the
+structural Focus depth and retains that context when relationship lines are filtered.
 Neither depth nor expansion changes recorded dependencies or predicts live
 availability. Asset artwork uses the same cached icon and fallback rules as the
 normal graph.
