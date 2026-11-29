@@ -9,7 +9,7 @@ import styles from "./asset-icon-picker.module.css";
 const providerPath = "/assets/icon-provider";
 const apiBase = normalizeApiBase(process.env.NEXT_PUBLIC_API_URL);
 
-function IconPreview({ icon }) {
+export function IconPreview({ icon }) {
   const [status, setStatus] = useState(icon.preview ? "loading" : "unavailable");
   return <div className={styles.preview}>
     <div className={styles.previewImage} aria-busy={status === "loading"}>

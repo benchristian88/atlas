@@ -35,6 +35,7 @@ def test_pinned_index_search_is_offline_and_ranked(catalog, monkeypatch):
 @pytest.mark.parametrize(("name", "expected"), [
     ("adguard-home-02", "adguard-home"), ("homeassistant", "home-assistant"),
     ("immich", "immich"), ("uptime-kuma", "uptime-kuma"), ("HassIO", "home-assistant"),
+    ("NetBox-101", "netbox"),
     ("server-01", None), ("immich kiosk", None), ("old immich", None), ("immich-02-03", None),
     ("immich-test", None), ("immich.example.com", None), ("", None), (None, None),
 ])

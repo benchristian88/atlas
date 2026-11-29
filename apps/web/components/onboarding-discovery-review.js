@@ -5,12 +5,13 @@ import { apiRequest } from "../lib/api";
 import { mutationOutcomeUnknown } from "../lib/onboarding-integrations.mjs";
 import {
   DISCOVERY_REVIEW, REVIEW_PAGE_SIZE, discoveryReviewPath, emptyReviewFilters, readUncertainReview,
-  requiresReviewAcknowledgement, reviewedBatch, sameReviewedProposal,
+  requiresReviewAcknowledgement, inventorySelection, sameReviewedProposal,
 } from "../lib/onboarding-discovery-review.mjs";
 import { decisionRequest, technicalCandidatesPath } from "../lib/reconciliation-decisions.mjs";
 import { useAuth } from "./auth-context";
 import { Button } from "./button";
 import { SearchFilterBar, useCatalogueSearch } from "./catalogue-filters";
+import { InventoryConfirmation, InventoryGroups } from "./onboarding-inventory";
 import { ReconciliationPagination, ReconciliationProposalDetails } from "./reconciliation-cards";
 import { Section } from "./section";
 import { StatusIndicator } from "./status-indicator";
@@ -20,21 +21,16 @@ import styles from "./onboarding.module.css";
 const categoryLabel = value => value.replaceAll("_", " ");
 const closedStates = new Set(["accepted", "rejected", "exception"]);
 
-function BatchResult({ result }) {
+function InventoryResult({ result }) {
   const groups = [
-    ["accepted", "Accepted"], ["already_resolved", "Already resolved"], ["blocked", "Waiting or needs review"], ["failed", "Failed or changed"],
+    ["accepted", "Accepted"], ["already_resolved", "Already resolved"], ["blocked", "Blocked by prerequisites"], ["failed", "Failed or changed"],
   ];
   return <>
-    <p>{groups.map(([key, label]) => `${result[key].length} ${label.toLowerCase()}`).join(" · ")}</p>
+    <p>{result.accepted.length} accepted · {result.already_resolved.length + result.blocked.length} skipped · {result.failed.length} failed · {result.icons_applied} icons applied</p>
     {groups.slice(1).map(([key, label]) => result[key].length > 0 && <details key={key}>
       <summary>{label}</summary>
       <ul>{result[key].map(item => <li key={item.id}>{item.label} · {item.reason}</li>)}</ul>
     </details>)}
-    {result.newly_eligible_total > 0 && <>
-      <p><strong>{result.newly_eligible_total} newly eligible</strong> · Review these proposals and confirm a separate acceptance.</p>
-      <ul>{result.newly_eligible.map(item => <li key={item.id}>{item.reason} · {item.label}</li>)}</ul>
-      {result.newly_eligible_total > result.newly_eligible.length && <p>Showing the first {result.newly_eligible.length} newly eligible proposals.</p>}
-    </>}
   </>;
 }
 
@@ -46,6 +42,7 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
   const canViewIntegrations = hasPermissionForObject("integrations.view", customer.id, site.id);
   const canLinkAssets = ["assets.view", "assets.edit"].every(permission => hasPermissionForObject(permission, customer.id, site.id));
   const storageKey = `atlas-discovery-review:${user.id}:${customer.id}:${site.id}`;
+  const planKey = `${storageKey}:inventory`;
   const [filters, setFilters] = useState(emptyReviewFilters);
   const [loaded, setLoaded] = useState(null);
   const [integrations, setIntegrations] = useState(null);
@@ -56,6 +53,13 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
   const [selected, setSelected] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [uncertain, setUncertain] = useState({});
+  const [pendingPlan, setPendingPlan] = useState(null);
+  const [retryRefused, setRetryRefused] = useState(false);
+  const [processing, setProcessing] = useState(0);
+  const [excludedGroups, setExcludedGroups] = useState(() => new Set());
+  const [includeIcons, setIncludeIcons] = useState(false);
+  const [excludedIcons, setExcludedIcons] = useState(() => new Set());
+  const [inventoryFocus, setInventoryFocus] = useState(null);
   const [assets, setAssets] = useState(null);
   const [linkSelections, setLinkSelections] = useState({});
   const [technicalChoices, setTechnicalChoices] = useState({});
@@ -85,7 +89,7 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     if (signal.aborted || !active.current) return;
     const [review, integrations] = results;
     if (review.status === "fulfilled") {
-      if (next.offset && next.offset >= review.value.eligible + review.value.needs_review) {
+      if (next.offset && next.offset >= review.value.needs_review) {
         setFilters(current => current === next ? { ...current, offset: 0 } : current);
       }
       setLoaded({ filters: next, page: review.value });
@@ -105,6 +109,9 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     active.current = true;
     uncertainRef.current = readUncertainReview(storageKey);
     setUncertain(uncertainRef.current);
+    const savedPlan = readUncertainReview(planKey);
+    setPendingPlan(savedPlan.items?.length ? savedPlan : null);
+    setRetryRefused(false);
     const inflightCandidates = candidates.current;
     return () => {
       active.current = false;
@@ -112,7 +119,7 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
       for (const request of inflightCandidates.values()) request.abort();
       inflightCandidates.clear();
     };
-  }, [storageKey]);
+  }, [storageKey, planKey]);
 
   useEffect(() => { load(filters, { recover: true }); }, [filters, load]);
   useEffect(() => {
@@ -147,8 +154,8 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     setNotice(value);
   }
 
-  async function mutate(ids, path, options, describe, { batch = false } = {}) {
-    if (blocked || pending.current || ids.some(id => uncertainRef.current[id])) return false;
+  async function mutate(ids, path, options, describe) {
+    if (blocked || pending.current || ids.some(id => uncertainRef.current[id] || pendingPlan?.items.some(item => item.id === id))) return false;
     pending.current = true;
     setBusy(true);
     onBusy(true);
@@ -170,9 +177,8 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
       else updateUncertain(ids, false);
       if (!active.current) return true;
       await load(filtersRef.current, { recover: true });
-      const unavailableBatch = batch && [403, 404].includes(failure.status);
       showNotice(unknown ? { warning: "The decision response was lost or incomplete. Check current proposal status below. Atlas cannot confirm which request caused any recorded decision." }
-        : { error: unavailableBatch ? "Atlas could not authorize or verify the reviewed batch. Check your access and refresh Discovery Review." : failure.message });
+        : { error: failure.message });
       return unknown || failure.status === 409;
     } finally {
       pending.current = false;
@@ -203,10 +209,91 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     dialog.current.showModal();
   }
 
-  async function acceptBatch(batch) {
-    await mutate(batch.items.map(item => item.id), `${DISCOVERY_REVIEW}/accept`, {
-      method: "POST", body: JSON.stringify({ items: batch.items }),
-    }, result => ({ result }), { batch: true });
+  async function prepareInventory() {
+    if (unavailable || pending.current || pendingPlan) return;
+    const selection = inventorySelection(page, selectedGroups, includeIcons, excludedIcons);
+    const groups = page.groups.filter(group => selectedGroups.has(group.id));
+    pending.current = true;
+    setBusy(true);
+    onBusy(true);
+    try {
+      const plan = await scoped(`${DISCOVERY_REVIEW}/plan`, { method: "POST", body: JSON.stringify(selection),
+        signal: AbortSignal.timeout(30000) });
+      if (!active.current) return;
+      const approved = new Set(plan.items.map(item => item.id));
+      setConfirmation({
+        plan, groups: groups.filter(group => group.items.some(item => approved.has(item.id))),
+        omitted: groups.reduce((total, group) => total + group.items.length, 0) - approved.size,
+      });
+      dialog.current.showModal();
+    } catch (failure) {
+      showNotice({ error: failure.message });
+      if (failure.status === 409) await load(filtersRef.current, { recover: true });
+    } finally {
+      pending.current = false;
+      if (active.current) {
+        setBusy(false);
+        onBusy(false);
+      }
+    }
+  }
+
+  function rememberPlan(plan) {
+    try {
+      if (plan) sessionStorage.setItem(planKey, JSON.stringify(plan));
+      else sessionStorage.removeItem(planKey);
+    } catch {}
+    if (active.current) {
+      setPendingPlan(plan);
+      setRetryRefused(false);
+    }
+  }
+
+  async function resolveInventory(plan, { receiptOnly = false } = {}) {
+    if (unavailable || pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    onBusy(true);
+    if (!receiptOnly) {
+      rememberPlan(plan);
+      setProcessing(plan.items.length);
+    }
+    setNotice(null);
+    try {
+      const result = receiptOnly
+        ? await scoped(`${DISCOVERY_REVIEW}/receipts/${encodeURIComponent(plan.id)}`, {
+            cache: "no-store", signal: AbortSignal.timeout(30000),
+          })
+        : await scoped(`${DISCOVERY_REVIEW}/execute`, {
+            method: "POST", body: JSON.stringify(plan), signal: AbortSignal.timeout(120000),
+          });
+      if (!result) throw Object.assign(new Error("The approval response is unavailable."), { kind: "response" });
+      rememberPlan(null);
+      if (!active.current) return;
+      setSelected(null);
+      setExcludedGroups(new Set());
+      setExcludedIcons(new Set());
+      setIncludeIcons(false);
+      showNotice({ result });
+      await load(filtersRef.current, { recover: true });
+    } catch (failure) {
+      const unknown = mutationOutcomeUnknown(failure);
+      if (active.current && !receiptOnly && [409, 410, 422].includes(failure.status)) setRetryRefused(true);
+      if (receiptOnly && failure.status === 404) {
+        showNotice({ warning: "Atlas found no committed receipt for this approval. The request may still be in progress." });
+      } else {
+        showNotice(unknown ? { warning: "Atlas could not confirm the inventory result. Check for a committed receipt." }
+          : { error: failure.message });
+      }
+      await load(filtersRef.current, { recover: true });
+    } finally {
+      pending.current = false;
+      if (active.current) {
+        setProcessing(0);
+        setBusy(false);
+        onBusy(false);
+      }
+    }
   }
 
   async function decideStage(decision, version) {
@@ -220,9 +307,13 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
   async function submitConfirmation(event) {
     event.preventDefault();
     if (busy || blocked || pending.current || !confirmation) return;
-    const { batch, retirement, summary } = confirmation;
+    const { plan, retirement, summary, discard } = confirmation;
     dialog.current.close();
-    if (batch) await acceptBatch(batch);
+    if (plan) await resolveInventory(plan);
+    else if (discard) {
+      rememberPlan(null);
+      await load(filtersRef.current, { recover: true });
+    }
     else if (retirement) await individual(retirement, "accept", { disposition: "retire" });
     else await decideStage("attention", summary.version);
   }
@@ -259,10 +350,10 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
   const summary = page?.summary;
   const hasReviewAccess = summary?.eligible != null;
   const visibleIntegrations = integrations?.filter(integration => !integration.retired_at);
-  const ready = page?.items.filter(item => item.batch_version) || [];
-  const exceptions = page?.items.filter(item => !item.batch_version) || [];
+  const exceptions = page?.items || [];
   const unavailable = blocked || busy;
-  const batch = page && reviewedBatch(page, filters, site.name, uncertain);
+  const selectedGroups = new Set(page?.groups.filter(group => !excludedGroups.has(group.id)
+    && group.items.every(item => !uncertain[item.id])).map(group => group.id));
   const latest = selected && page?.items.find(item => item.id === selected.id);
   const stale = selected && (!latest || !sameReviewedProposal(selected, latest));
   const recoveryIds = Object.keys(uncertain);
@@ -275,7 +366,11 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     if (target) select(target);
     else {
       select(null);
-      setFilters({ ...emptyReviewFilters, search: blocker.name.slice(0, 255) });
+      const group = page?.groups.find(group => group.items.some(item => item.id === blocker.item_id));
+      if (group) {
+        setInventoryFocus({ id: group.id });
+        document.getElementById("guided-inventory")?.scrollIntoView();
+      } else setFilters({ ...emptyReviewFilters, search: blocker.name.slice(0, 255) });
     }
   }
 
@@ -296,7 +391,8 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
       {hasReviewAccess && selected?.id === item.id && <div className={styles.proposalDetails}>
         <h4 ref={selectedHeading} tabIndex={-1}>Proposal details</h4>
         {stale ? <p role="status">This proposal or its eligibility changed. <Button disabled={unavailable} onClick={() => select(latest)}>Load updated proposal</Button></p>
-          : <ReconciliationProposalDetails item={selected} busy={unavailable || Boolean(uncertain[item.id])}
+          : <ReconciliationProposalDetails item={selected} busy={unavailable || Boolean(uncertain[item.id])
+              || pendingPlan?.items.some(entry => entry.id === item.id)}
               canLinkAsset={canLinkAssets && item.can_reject && item.entity_type === "asset" && ["newly_discovered", "possible_duplicate"].includes(item.category)}
               assets={assets || []} loadAssets={loadAssets} onReview={reviewPrerequisite}
               decide={(record, action, disposition, approvedIconId) => disposition === "retire"
@@ -332,9 +428,17 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     {error && <p role="alert" className="error-banner">{error}</p>}
     {notice && <div ref={feedback} tabIndex={-1} role={notice.error ? "alert" : "status"}
       className={notice.error ? "error-banner" : notice.warning ? "warning-banner" : "status-banner"}>
-      {notice.result ? <><strong>Batch result</strong><BatchResult result={notice.result} /></> : notice.message || notice.error || notice.warning}
+      {notice.result ? <><strong>Inventory acceptance result</strong><InventoryResult result={notice.result} /></> : notice.message || notice.error || notice.warning}
     </div>}
-    {busy && <p role="status">Recording reconciliation decisions…</p>}
+    {busy && <p role="status">{processing ? `Processing ${processing} approved inventory proposals…` : "Checking reconciliation proposals…"}</p>}
+    {!busy && pendingPlan && <div className="warning-banner" role="status">
+      <p>An approval for {pendingPlan.items.length} inventory proposals is awaiting a confirmed result.</p>
+      <div className={styles.actions}>
+        <Button disabled={unavailable} onClick={() => resolveInventory(pendingPlan, { receiptOnly: true })}>Check inventory result</Button>
+        <Button disabled={unavailable || retryRefused} onClick={() => resolveInventory(pendingPlan)}>Retry approved inventory</Button>
+        <Button disabled={unavailable} onClick={() => confirm({ discard: true })}>Discard retry</Button>
+      </div>
+    </div>}
     {!busy && recoveryIds.length > 0 && <div className="warning-banner" role="status">
       <p>{recoveryIds.length} {recoveryIds.length === 1 ? "proposal has" : "proposals have"} an unconfirmed request. Another decision on an affected proposal is paused in this browser session.</p>
       {resolvedIds.length > 0 && <p>Current Atlas records show {resolvedIds.length} resolved. The original request outcome is still unknown.</p>}
@@ -349,8 +453,17 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     {!page && !error && <p role="status">Loading proposals…</p>}
     {page && !hasReviewAccess && <p>Reconciliation proposals are unavailable with your current permissions.</p>}
     {hasReviewAccess && <>
-      <p role="status">{outstanding} outstanding across this Site · {summary.eligible} eligible · {summary.needs_review} requiring review · {summary.accepted} proposals already accepted</p>
-      {outstanding > 0 && <SearchFilterBar label="Search entities" search={search}
+      <InventoryGroups page={page} selected={selectedGroups} excludeGroups={setExcludedGroups}
+        includeIcons={includeIcons} setIncludeIcons={setIncludeIcons} excludedIcons={excludedIcons}
+        toggleIcon={id => setExcludedIcons(previous => {
+          const next = new Set(previous);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        })} unavailable={unavailable || Boolean(pendingPlan)}
+        prepare={prepareInventory} focus={inventoryFocus} />
+      <Section title="Needs review" heading="h3">
+      {page.exception_total > 0 && <SearchFilterBar label="Search exceptions" search={search}
         activeCount={Number(Boolean(filters.source)) + Number(Boolean(filters.category))}
         onClear={() => { search.reset(); setFilters(emptyReviewFilters); }}>
         <label className="field">Integration or source<select value={filters.source} onChange={event => setFilters(old => ({ ...old, source: event.target.value, offset: 0 }))}>
@@ -363,20 +476,13 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
           {[...new Set([filters.category, ...page.categories].filter(Boolean))].map(category => <option key={category} value={category}>{categoryLabel(category)}</option>)}
         </select></label>
       </SearchFilterBar>}
-      {outstanding > 0 && <p>Showing {page.items.length} of {page.eligible + page.needs_review} matching proposals.</p>}
-      <Section title="Eligible proposals" heading="h3" actions={ready.length > 0 &&
-        <Button variant="primary" disabled={unavailable || !batch.items.length} onClick={() => confirm({ batch })}>Accept all eligible on this page</Button>}>
-        <p>{ready.length} shown · {page.eligible} matching</p>
-        {ready.length ? list(ready) : <p>No eligible proposals on this page.</p>}
-      </Section>
-      <Section title="Needs review" heading="h3">
-        <p>{exceptions.length} shown · {page.needs_review} matching</p>
-        {exceptions.length ? list(exceptions) : <p>No exceptional or blocked proposals on this page.</p>}
-      </Section>
-      <ReconciliationPagination pageIndex={filters.offset / REVIEW_PAGE_SIZE}
-        hasMore={filters.offset + page.items.length < page.eligible + page.needs_review} busy={unavailable}
+        {page.exception_total > 0 && <p>{exceptions.length} shown · {page.needs_review} matching. These proposals require individual review.</p>}
+        {exceptions.length ? list(exceptions) : <p>No exceptions match this review.</p>}
+      <ReconciliationPagination label="Exception pages" pageIndex={filters.offset / REVIEW_PAGE_SIZE}
+        hasMore={filters.offset + page.items.length < page.needs_review} busy={unavailable}
         onPrevious={() => setFilters(old => ({ ...old, offset: old.offset - REVIEW_PAGE_SIZE }))}
         onNext={() => setFilters(old => ({ ...old, offset: old.offset + REVIEW_PAGE_SIZE }))} />
+      </Section>
     </>}
     {canManage && canAdvance && <div className={styles.actions}>
       <Button disabled={unavailable} onClick={() => decideStage("skipped")}>Skip Discovery Review</Button>
@@ -387,21 +493,11 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
     </div>}
     <dialog className="dialog-card" ref={dialog} aria-labelledby="discovery-review-confirm-title" onClose={() => setConfirmation(null)}>
       {confirmation && <form onSubmit={submitConfirmation}>
-        <h3 id="discovery-review-confirm-title">{confirmation.batch ? "Confirm eligible proposals"
-          : confirmation.retirement ? "Confirm asset retirement" : "Continue with outstanding work"}</h3>
-        {confirmation.batch && <>
-          <p>Accept {confirmation.batch.items.length} reviewed proposals on page {confirmation.batch.page} for {confirmation.batch.siteName}.</p>
-          <p>{confirmation.batch.source || "Selected source"}
-            {confirmation.batch.category && <> · {categoryLabel(confirmation.batch.category)}</>}
-            {confirmation.batch.search && <> · Search “{confirmation.batch.search}”</>}</p>
-          <ul>{Object.entries(confirmation.batch.categories).map(([kind, count]) => <li key={kind}>{count} {categoryLabel(kind)}</li>)}</ul>
-          {confirmation.batch.associations.length > 0 && <>
-            <p>These proposals will associate with existing assets.</p>
-            <ul>{confirmation.batch.associations.map(item => <li key={item.id}>{item.proposal} → {item.target}</li>)}</ul>
-          </>}
-          <p>{confirmation.batch.excluded} matching proposals need individual review. {confirmation.batch.outside} other matching eligible proposals are outside this batch or have an unconfirmed request.</p>
-          <p>Atlas rechecks each selected proposal. Proposals that arrive or become eligible later need separate approval.</p>
-        </>}
+        <h3 id="discovery-review-confirm-title">{confirmation.plan ? "Confirm selected inventory"
+          : confirmation.discard ? "Discard inventory retry"
+            : confirmation.retirement ? "Confirm asset retirement" : "Continue with outstanding work"}</h3>
+        {confirmation.plan && <InventoryConfirmation {...confirmation} siteName={site.name} />}
+        {confirmation.discard && <p>Atlas will refresh current inventory. Any decisions already recorded will remain in effect.</p>}
         {confirmation.retirement && <p>Retire {confirmation.retirement.entity_name} in Atlas? This changes the asset’s recorded lifecycle.</p>}
         {confirmation.summary && <>
           {confirmation.summary.eligible === null ? <p>Outstanding proposal counts are unavailable.</p>
@@ -413,7 +509,8 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
         <div className="form-actions">
           <Button autoFocus onClick={() => dialog.current.close()}>Cancel</Button>
           <Button variant={confirmation.retirement ? "destructive" : "primary"} type="submit" disabled={unavailable}>
-            {confirmation.batch ? "Confirm batch acceptance" : confirmation.retirement ? "Confirm retirement" : "Acknowledge and continue"}
+            {confirmation.plan ? "Confirm inventory acceptance" : confirmation.discard ? "Discard retry"
+              : confirmation.retirement ? "Confirm retirement" : "Acknowledge and continue"}
           </Button>
         </div>
       </form>}

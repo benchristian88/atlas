@@ -11,12 +11,18 @@ Asset as usual. You can select an icon even if its preview is unavailable.
 Search works when Atlas cannot reach the provider. Search terms and inventory
 details stay inside Atlas.
 
-For a newly discovered Asset, Reconciliation and Guided setup Discovery Review
-can offer a suggested icon. **Accept asset with suggested icon** approves the
-Asset and its presentation choice in one decision. Ordinary acceptance and
-bulk acceptance leave the icon unset on newly created Assets. Atlas asks
-you to review again if the proposal has become an association with an existing
-Asset while the review was open.
+Guided setup shows matched suggestions on new Asset groups in **Discovery
+Review**. Enable **Apply matched icon suggestions to new Assets** and clear
+**Apply this icon** on any group you want to exclude. The inventory
+confirmation lists the Asset names, provider icon IDs and total to apply.
+Unmatched Assets use their Asset Type icon. Existing Asset icons are preserved.
+Only the selected public icon identifier is used for preview and retrieval.
+Your Asset names, inventory and workspace details stay inside Atlas.
+
+In standard Reconciliation, **Accept asset with suggested icon** approves one
+Asset and its presentation choice. Atlas asks for another review if a
+new-Asset proposal now resolves to an existing Asset. The Asset Type icon
+remains available when a preview or retrieval fails.
 
 Atlas securely retrieves the image once and keeps a local copy. Normal use of
 the Asset list, detail page, Knowledge Graph and dashboard then loads that copy

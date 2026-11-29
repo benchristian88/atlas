@@ -32,13 +32,13 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
       ["-m", "tests.seed_onboarding_integration_browser", "review-snapshot", ...href.split("/").slice(-2)], { cwd: apiDirectory });
     return JSON.parse(stdout);
   };
-  const list = () => json(context, "GET", reviewPath + "?limit=100", 200);
+  const list = () => json(context, "GET", reviewPath + "/inventory?limit=100", 200);
   const progress = href => json(context, "GET", href, 200);
   const observe = (observations, { complete = false, customer = customerId, site = siteId, source } = {}) =>
     json(b.context, "POST", "/discovery/simulate", 200, { customer_id: customer, site_id: site,
       is_complete_snapshot: complete, observations, data_source_id: source }, { "X-Atlas-Customer-ID": customer, "X-Atlas-Site-ID": site });
   const refresh = async () => {
-    const response = page.waitForResponse(item => item.url().includes(reviewPath + "?") && item.ok());
+    const response = page.waitForResponse(item => item.url().includes(reviewPath + "/inventory?") && item.ok());
     await action(page, "Refresh Discovery Review").click();
     await response;
   };
@@ -66,7 +66,7 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
 
   await page.goto(origin + workshopHref);
   await heading(page, "Discovery review").waitFor();
-  await heading(page, "Eligible proposals").waitFor();
+  await heading(page, "Review discovered inventory").waitFor();
   const running = page.getByRole("listitem").filter({ hasText: "Discovery in progress" });
   await running.getByText(/Queued|Running/).waitFor();
   await page.getByText("Completed", { exact: true }).first().waitFor();
@@ -78,113 +78,72 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
       display_name: "Onboarding Administrator", theme_mode: theme, accent_colour: accent,
     } })).status(), 200);
     await page.reload();
-    await heading(page, "Eligible proposals").waitFor();
+    await heading(page, "Review discovered inventory").waitFor();
     await page.waitForFunction(expected => document.documentElement.dataset.theme === expected, theme);
     assert.equal(await page.locator(".app-shell").evaluate(el => el.style.getPropertyValue("--accent")), accent);
     for (const width of [1600, 1280, 900, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 980 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      if (width === 390) await heading(page, "Eligible proposals").evaluate(element => element.scrollIntoView({ block: "center" }));
+      if (width === 390) await heading(page, "Review discovered inventory").evaluate(element => element.scrollIntoView({ block: "center" }));
       await shot(`review-${theme}-${width}`, { fullPage: width !== 390 });
       layouts.push({ theme, accent, width });
     }
   }
   await page.setViewportSize({ width: 1280, height: 980 });
   const initial = await list();
-  const blocked = initial.items.find(row => row.entity_type === "asset_relationship" && row.entity_name === "Review guest");
-  assert.ok(blocked && !blocked.batch_version);
-  const eligible = heading(page, "Eligible proposals").locator("xpath=ancestor::section[1]");
+  const guest = initial.groups.find(group => group.name === "Review guest");
+  const relationship = guest.items.find(row => row.action === "add_relationship");
+  assert.equal(relationship.references.filter(row => row.prerequisite_id).length, 2);
+  const eligible = page.locator("#guided-inventory");
   const needsReview = heading(page, "Needs review").locator("xpath=ancestor::section[1]");
-  await eligible.screenshot({ path: `${output}/e1e-eligible.png` });
+  await eligible.screenshot({ path: `${output}/e1e-inventory.png` });
   await needsReview.screenshot({ path: `${output}/e1e-needs-review.png` });
 
   const calls = [];
   page.on("request", request => {
     if (request.method() === "POST" && /\/reconciliation-(items|entities)\//.test(request.url())) calls.push(request);
   });
-  await proposalButton("Fixture node").focus();
-  await page.keyboard.press("Enter");
-  await heading(page, "Proposal details").waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent === "Proposal details");
-  await shot("individual-details");
+  await page.locator('summary[aria-label="Review details for Review guest"]').press("Enter");
+  await eligible.getByText(/Requires Review guest/).waitFor();
   assert.equal(calls.length, 0);
-  await action(page, "Accept").click();
-  await page.getByText(/Decision recorded for Fixture node/).waitFor();
-  const individualId = calls[0].url().split("/").at(-2);
-  const afterIndividual = await snapshot();
-  assert.deepEqual(afterIndividual.assets.map(row => row.name), ["Fixture node"]);
-  assert.equal(afterIndividual.proposals[individualId].actor, author);
-  assert.equal(afterIndividual.proposals[individualId].assertion_actor, author);
-  assert.equal(afterIndividual.audits[individualId], author);
-  await needsReview.getByText(/An existing asset match requires an individual identity decision/).waitFor();
-
-  await action(page, "Accept all eligible on this page").click();
-  const dialog = page.getByRole("dialog", { name: "Confirm eligible proposals" });
+  await action(page, "Review and accept selected inventory").click();
+  const dialog = page.getByRole("dialog", { name: "Confirm selected inventory" });
   await dialog.waitFor();
-  const reviewed = new Set((await list()).items.filter(row => row.batch_version).map(row => row.id));
-  await dialog.screenshot({ path: `${output}/e1e-bulk-confirmation.png` });
+  await dialog.screenshot({ path: `${output}/e1e-inventory-confirmation.png` });
   const arrival = await observe([asset("Late arrival")]);
   const arrived = arrival.reconciliation_items[0];
-  const batchUrl = "**/api" + reviewPath + "/accept";
-  const waiting = Promise.withResolvers();
-  const release = Promise.withResolvers();
-  await page.route(batchUrl, async route => {
-    waiting.resolve(route.request().postDataJSON());
-    await release.promise;
-    await route.continue();
-  }, { times: 1 });
-  await action(dialog, "Confirm batch acceptance").focus();
-  await page.keyboard.press("Enter");
-  const payload = await waiting.promise;
-  assert.deepEqual(new Set(payload.items.map(row => row.id)), reviewed);
-  assert.ok(!payload.items.some(row => row.id === blocked.id || row.id === arrived.id));
-  try {
-    assert.equal(await action(page, "Accept all eligible on this page").isDisabled(), true);
-  } finally {
-    release.resolve();
-  }
-  await page.getByText("Batch result", { exact: true }).waitFor();
-  await page.getByText("1 newly eligible", { exact: true }).waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent?.startsWith("Batch result"));
-  assert.equal(calls.filter(request => request.url().endsWith(reviewPath + "/accept")).length, 1);
-  await shot("batch-and-newly-eligible");
-
-  const afterBatch = await snapshot();
-  assert.equal(afterBatch.relationships, 0);
-  assert.equal(afterBatch.proposals[blocked.id].status, "open");
-  assert.equal(afterBatch.proposals[arrived.id].status, "open");
-  for (const id of reviewed) {
-    assert.equal(afterBatch.proposals[id].status, "accepted");
-    assert.equal(afterBatch.proposals[id].actor, author);
-    assert.equal(afterBatch.proposals[id].accepted_assertion, true);
-    assert.equal(afterBatch.audits[id], author);
-  }
-
-  await page.getByRole("searchbox", { name: "Search entities" }).fill("Review guest");
-  await page.getByText("Showing 1 of 1 matching proposals.").waitFor();
-  await action(page, "Accept all eligible on this page").click();
-  await action(dialog, "Confirm batch acceptance").click();
-  await page.getByText("1 accepted · 0 already resolved · 0 waiting or needs review · 0 failed or changed").waitFor();
-  const afterRelationship = await snapshot();
-  assert.equal(afterRelationship.relationships, 1);
-  assert.equal(afterRelationship.proposals[blocked.id].assertion_actor, author);
-  assert.ok(afterRelationship.changes.includes(blocked.id));
-  assert.equal(afterRelationship.audits[blocked.id], author);
-  await action(page, "Clear filters").click();
-
-  await proposalButton("Late arrival").click();
-  await page.route(`**/api/reconciliation-items/${arrived.id}/accept`, async route => {
+  const executeUrl = "**/api" + reviewPath + "/execute";
+  let approved;
+  await page.route(executeUrl, async route => {
+    approved = route.request().postDataJSON();
+    assert.ok(approved.items.some(row => row.id === relationship.id));
+    assert.ok(!approved.items.some(row => row.id === arrived.id));
     assert.equal((await route.fetch()).status(), 200);
     await route.abort();
   }, { times: 1 });
-  await action(page, "Accept").click();
-  await page.getByText(/The decision response was lost or incomplete/).waitFor();
-  await page.getByText(/Current Atlas records show 1 resolved/).waitFor();
+  await action(dialog, "Confirm inventory acceptance").press("Enter");
+  await action(page, "Check inventory result").waitFor();
   await page.reload();
-  await page.getByText(/Current Atlas records show 1 resolved/).waitFor();
-  await action(page, "Check proposal status").click();
-  assert.equal(calls.filter(request => request.url().includes(arrived.id)).length, 1);
-  await shot("uncertain-outcome");
+  const receipt = page.waitForResponse(response => response.url().endsWith(`${reviewPath}/receipts/${approved.id}`)
+    && response.request().method() === "GET" && response.ok());
+  await action(page, "Check inventory result").click();
+  await receipt;
+  await page.getByText("Inventory acceptance result", { exact: true }).waitFor();
+  await page.waitForFunction(() => document.activeElement?.textContent?.startsWith("Inventory acceptance result"));
+  assert.equal(calls.filter(request => request.url().endsWith(reviewPath + "/execute")).length, 1);
+  await shot("inventory-recovered-result");
+
+  const afterInventory = await snapshot();
+  assert.equal(afterInventory.relationships, 1);
+  assert.equal(afterInventory.proposals[arrived.id].status, "open");
+  const reviewed = approved.items.map(item => item.id);
+  for (const id of reviewed) {
+    assert.equal(afterInventory.proposals[id].status, "accepted");
+    assert.equal(afterInventory.proposals[id].actor, author);
+    assert.equal(afterInventory.proposals[id].accepted_assertion, true);
+    assert.equal(afterInventory.audits[id], author);
+  }
+  assert.ok(afterInventory.changes.includes(relationship.id));
 
   await observe([asset("Review guest", hostName), asset(hostName), asset("Leave for later")], { complete: true });
   await refresh();
@@ -207,7 +166,7 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
   await c.page.goto(origin + workshopHref);
   await heading(c.page, "Discovery review").waitFor();
   await c.page.getByText("You can view setup progress for this Site.").waitFor();
-  assert.equal(await action(c.page, "Accept all eligible on this page").count(), 0);
+  assert.equal(await action(c.page, "Review and accept selected inventory").count(), 0);
   assert.equal(await action(c.page, "Skip Discovery Review").count(), 0);
   await action(page, "Save & exit").click();
   await page.waitForURL("**/dashboard");
@@ -244,35 +203,28 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
   for (const source of sources) {
     await observe([{ ...asset(conflictName), external_id: `batch-identity-${source.id}` }], { source: source.id });
   }
-  await page.getByRole("searchbox", { name: "Search entities" }).fill(conflictName);
-  await page.getByText("Showing 2 of 2 matching proposals.").waitFor();
-  assert.equal(await eligible.getByText("Create a new asset", { exact: true }).count(), 2);
-  await action(page, "Accept all eligible on this page").click();
-  await action(dialog, "Confirm batch acceptance").click();
-  await page.getByText("1 accepted · 0 already resolved · 1 waiting or needs review · 0 failed or changed").waitFor();
-  await page.getByText("Waiting or needs review", { exact: true }).click();
-  const identityReason = /An existing asset match requires an individual identity decision/;
-  await page.getByRole("status").filter({ hasText: "Batch result" }).getByText(identityReason).waitFor();
-  await needsReview.getByText(identityReason).waitFor();
-  await shot("batch-identity-needs-review");
+  await refresh();
+  await page.getByRole("searchbox", { name: "Search exceptions" }).fill(conflictName);
+  await needsReview.getByText("2 shown · 2 matching. These proposals require individual review.").waitFor();
+  assert.equal(await needsReview.getByText(/More than one proposal matches this identity/).count(), 2);
+  assert.equal((await list()).groups.some(group => group.name === conflictName), false);
+  await shot("inventory-identity-needs-review");
+  await action(page, "Clear filters").click();
 
   const associationName = "Reviewed then matched";
   await observe([{ ...asset(associationName), external_id: "before-concurrent-asset" }]);
-  await page.getByRole("searchbox", { name: "Search entities" }).fill(associationName);
-  await eligible.getByText("Create a new asset", { exact: true }).waitFor();
-  await action(page, "Accept all eligible on this page").click();
+  await refresh();
+  await action(eligible, "Deselect all groups").click();
+  await eligible.getByRole("checkbox", { name: `Select inventory group ${associationName}` }).check();
+  await action(page, "Review and accept selected inventory").click();
   await dialog.waitFor();
   await json(b.context, "POST", "/assets", 201, { customer_id: customerId, site_id: siteId,
     name: associationName, asset_type: "virtual_machine" });
-  await action(dialog, "Confirm batch acceptance").click();
-  await page.getByText("0 accepted · 0 already resolved · 0 waiting or needs review · 1 failed or changed").waitFor();
+  await action(dialog, "Confirm inventory acceptance").click();
+  await page.getByText("0 accepted · 0 skipped · 1 failed · 0 icons applied").waitFor();
   await page.getByText("Failed or changed", { exact: true }).click();
-  await page.getByText(/Review its current asset identity before confirming again/).waitFor();
-  await eligible.getByText(`Associate with existing asset ${associationName}`, { exact: true }).waitFor();
-  await action(page, "Accept all eligible on this page").click();
-  await dialog.getByText(`${associationName} → ${associationName}`, { exact: true }).waitFor();
-  await shot("batch-identity-reconfirmation");
-  await action(dialog, "Cancel").click();
+  await page.getByText(/An association could replace accepted Asset knowledge/).last().waitFor();
+  await shot("inventory-identity-changed");
 
   await page.goto(origin + blankHref);
   await page.getByText(/Manual setup · No integrations/).waitFor();
@@ -280,7 +232,7 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
   const [blankCustomer, blankSite] = blankHref.split("/").slice(-2);
   await observe([asset("Pending after skip")], { customer: blankCustomer, site: blankSite });
   await refresh();
-  await proposalButton("Pending after skip").waitFor();
+  await page.getByRole("checkbox", { name: "Select inventory group Pending after skip" }).waitFor();
   await action(page, "Skip Discovery Review").click();
   await heading(page, "Link Services").waitFor();
   assert.equal((await progress(blankHref)).progress.stage_decisions.discovery_review, "skipped");
@@ -291,6 +243,6 @@ export async function checkDiscoveryReview({ a, b, c, origin, api, output, works
   const cancellation = await context.request.post(api + `/discovery-runs/${activeRun.id}/cancel`, { headers });
   assert.equal(cancellation.status(), 200);
   return { layouts, actor: author, activeRun: activeRun.id, observations: initialSimulated.evidence_records_created,
-    reviewed: [...reviewed], individual: individualId, relationship: blocked.id, noReruns: beforeAdvance.runs,
-    afterIndividual, afterBatch, afterRelationship, afterSkip, advanced, batchIdentityFeedback: true };
+    reviewed, relationship: relationship.id, noReruns: beforeAdvance.runs,
+    afterInventory, afterSkip, advanced, inventoryIdentityFeedback: true };
 }

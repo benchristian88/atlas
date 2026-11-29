@@ -18,6 +18,7 @@ DISCOVERY_ALIASES = {
     "home-assistant": ("Home Assistant", ["HomeAssistant", "Hassio"]),
     "immich": ("Immich", []),
     "jellyfin": ("Jellyfin", []),
+    "netbox": ("NetBox", []),
     "nextcloud": ("Nextcloud", []),
     "nginx-proxy-manager": ("Nginx Proxy Manager", []),
     "paperless-ngx": ("Paperless-ngx", []),

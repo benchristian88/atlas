@@ -1684,7 +1684,7 @@
 ["netalertx", "NetAlertX", [], false, true],
 ["netbird", "NetBird", [], false, true],
 ["netboot-xyz", "netboot.xyz", [], false, true],
-["netbox", "NetBox", [], false, true],
+["netbox", "NetBox", [], true, true],
 ["netdata", "Netdata", [], false, true],
 ["netflix", "Netflix", [], false, true],
 ["netgear", "NETGEAR", [], false, true],

@@ -2,13 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   discoveryReviewPath, emptyReviewFilters, readUncertainReview, requiresReviewAcknowledgement,
-  reviewedBatch, sameReviewedProposal,
+  inventorySelection, sameReviewedProposal,
 } from "../lib/onboarding-discovery-review.mjs";
 import { decisionRequest } from "../lib/reconciliation-decisions.mjs";
 
 test("review filters and recovery status IDs retain a bounded request", () => {
   const url = new URL(discoveryReviewPath({ search: "a & b", source: "integration-a",
     category: "inferred_relationship", offset: 40 }, ["first", "second"]), "https://atlas.test");
+  assert.equal(url.pathname, "/reconciliation-entities/discovery-review/inventory");
   assert.equal(url.searchParams.get("limit"), "40");
   assert.equal(url.searchParams.get("offset"), "40");
   assert.equal(url.searchParams.get("search"), "a & b");
@@ -19,24 +20,20 @@ test("review filters and recovery status IDs retain a bounded request", () => {
   assert.equal(bounded.searchParams.getAll("decision_id").length, 100);
 });
 
-test("a confirmed batch is an independent snapshot of eligible and available identities on the page", () => {
-  const page = { items: [
-    { id: "asset", batch_version: "reviewed-asset", category: "newly_discovered", entity_name: "Reviewed candidate",
-      batch_identity: { action: "associate", asset_name: "Original target" } },
-    { id: "waiting" },
-    { id: "uncertain", batch_version: "reviewed-uncertain", category: "changed" },
-  ], eligible: 8, needs_review: 3, sources: { integration: "Network integration" } };
-  const batch = reviewedBatch(page, { ...emptyReviewFilters, source: "integration" }, "Test Site", { uncertain: true });
-  page.items[1].batch_version = "newly-eligible";
-  page.items.push({ id: "arrived", batch_version: "new" });
-  page.items[0].batch_version = "changed";
-  page.items[0].batch_identity.asset_name = "Later target";
-  assert.deepEqual(batch.items, [{ id: "asset", version: "reviewed-asset" }]);
-  assert.deepEqual(batch.associations, [{ id: "asset", proposal: "Reviewed candidate", target: "Original target" }]);
-  assert.deepEqual(batch.categories, { newly_discovered: 1 });
-  assert.equal(batch.excluded, 3);
-  assert.equal(batch.outside, 7);
-  assert.equal(batch.source, "Network integration");
+test("inventory selections include groups across pages and only explicitly opted-in icon IDs", () => {
+  const page = { inventory_version: "reviewed", groups: [
+    { id: "asset", items: [{ id: "proposal-a", icon_suggestion: { id: "adguard-home" } }] },
+    { id: "excluded", items: [{ id: "proposal-b", icon_suggestion: { id: "hassio" } }] },
+    { id: "network", items: [{ id: "proposal-c" }] },
+    { id: "other-asset", items: [{ id: "proposal-d", icon_suggestion: { id: "immich" } }] },
+  ] };
+  const selected = new Set(["asset", "network", "other-asset"]);
+  const withoutIcons = inventorySelection(page, selected, false, new Set());
+  const withIcons = inventorySelection(page, selected, true, new Set(["proposal-d"]));
+  page.groups.push({ id: "arrival", items: [] });
+  page.groups[0].items[0].icon_suggestion.id = "changed";
+  assert.deepEqual(withoutIcons, { version: "reviewed", group_ids: ["asset", "network", "other-asset"], icons: {} });
+  assert.deepEqual(withIcons, { ...withoutIcons, icons: { "proposal-a": "adguard-home" } });
 });
 
 test("reviewed details require reopening after a material eligibility or identity change", () => {
@@ -70,6 +67,4 @@ test("only the explicit individual icon action adds an icon to the decision", ()
   const [, approved] = decisionRequest(item, "accept", { approvedIconId: item.icon_suggestion.id });
   assert.equal("approved_icon_id" in JSON.parse(ordinary.body), false);
   assert.equal(JSON.parse(approved.body).approved_icon_id, "immich");
-  assert.deepEqual(reviewedBatch({ items: [item], sources: {}, eligible: 1 }, { offset: 0 }, "Site", {}).items,
-    [{ id: "asset", version: "batch" }]);
 });
