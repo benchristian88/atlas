@@ -4,45 +4,66 @@
 pushes to either branch, and manual `workflow_dispatch`. Superseded runs for
 the same PR/branch are cancelled. Every job runs on `ubuntu-24.04`.
 
-These stable job names are intended as merge gates when branch protection is
-configured separately; this change does not configure branch protection:
+The workflow starts three ordinary regression shards, root security, Frontend
+and Release & Deployment Integrity independently. Each ordinary shard calls
+[the shared backend workflow](../../.github/workflows/backend-shard.yml).
 
 | Check | Required validation |
 | --- | --- |
-| **Backend / PostgreSQL** | Python 3.12; ordinary-user API/SDK/Proxmox regression including installation, MFA, backup and release checks, real PostgreSQL/migration/nginx tests and Redis-backed restore checks; separate root-only local-release Docker regression; zero skipped tests in either run; exactly one Alembic head; Python compilation. |
-| **Frontend** | Node 22, `npm ci`, `npm test`, `npm run build`; Next telemetry disabled. |
+| **Backend shard / Proxmox identity** | Proxmox identity decision module and the separate I0 AIP and Manifest contract invocation. |
+| **Backend shard / Database lifecycle** | Guest identity, migration and backup modules, plus setup, authentication and MFA. |
+| **Backend shard / General regression** | Remaining API, domain, tenancy, onboarding, reconciliation, runtime and ingress modules, plus all legacy SDK and Proxmox plugin tests. |
+| **Backend / Root security** | Root-only local-release security suites in their private test-only Compose cluster. |
+| **Backend / PostgreSQL** | Compatibility check requiring success from all four backend jobs and matching inventory digests from all three ordinary shards. |
+| **Frontend** | Node 22, `npm ci`, `npm test`, `npm run build`, with Next telemetry disabled. |
 | **Release & Deployment Integrity** | Canonical metadata, shared release-critical regression, actionlint 1.7.7, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
+| **Atlas CI Required** | Stable aggregate check requiring success from Backend / PostgreSQL, Frontend and Release & Deployment Integrity. |
 
-The backend uses `postgres:17-alpine` and matching PGDG PostgreSQL 17 clients.
-It starts PostgreSQL after generating a protected configuration, so passwords
-are random per job rather than checked-in credentials or repository secrets.
-The bootstrap account creates fifteen separate databases owned by a generated
-non-superuser/non-createdb role. Domain, setup, MFA and both backup test databases are
-migrated; ten migration-test databases remain empty. All existing
-`ATLAS_TEST_*` database variables are supplied, and JUnit skips fail the job.
-Redis uses the `redis:7.4.6-alpine` Actions service with a `redis-cli ping`
-healthcheck. The Proxmox identity cutover regression uses logical database `1`.
-The other Redis-backed tests in this job use logical database `0`.
-The backend also installs the exact isolated Ansible runtime baseline and passes
-`ATLAS_TEST_RUNTIME_PYTHON` for real test-only discovery/callback/cancellation.
-The API test harness installs psutil for runtime-module tests; API production
-requirements remain independent of runtime dependencies. Both servers publish only on runner loopback. PostgreSQL also has
-a `pg_isready` healthcheck and a bounded authenticated readiness check.
+Both aggregate jobs use `always()` to evaluate their dependencies after a
+failure, skip or cancellation. Every dependency must report `success`. The
+ordinary and root suites run concurrently, and the two aggregate jobs do
+only result verification. A superseded workflow run can still be cancelled.
 
-The ordinary-user run excludes exactly `test_local_release_authority_postgres.py`,
-`test_local_release_recovery.py` and `test_local_release_remediation.py`. Their 83
-cases require root-owned authority files, real UID/GID switching and committed
-PostgreSQL sessions. Running them as the runner user skips them by design, which
-caused the no-skips assertion to fail even though the other tests passed.
-Their skip conditions and security assertions remain unchanged.
+Each ordinary shard runs the [ordinary selector](../../infra/ci/run-backend-shard.py)
+from `apps/api`. It collects the original API, SDK and Proxmox test roots, with
+exactly the three root-only modules excluded, and partitions that inventory
+by module. New API modules containing `migration` or `backup` in the filename
+go to Database lifecycle. New cases in an existing module follow their module.
+Other new modules go to General regression. Within each shard pytest keeps
+the original collection order. All three partitions must be nonempty and
+cover the full collection once. The selected IDs must each report successful
+setup, call and teardown and have a complete, zero-skip JUnit report. Each job
+outputs a digest of the complete partitioned inventory after verification.
+Backend / PostgreSQL requires all three digests to agree. Use explicit pytest
+IDs for randomized parameters, as the backup binary-input case does, so
+independent collections identify the same cases.
 
-An unconditional step in the **same Backend / PostgreSQL job** runs these three
-modules in a disposable root-enabled test container; it cannot be bypassed by
-requiring only the existing backend check. The ordinary suite still runs as the
-runner user and still rejects every skip. The test image extends the existing
-production API Dockerfile with pytest, httpx, psutil and repository test/runtime
-source. It retains the image's integrity-checked pinned verifier and the original
-signature fixtures. No trust or catalogue policy changes.
+Each ordinary runner has its own `postgres:17-alpine` instance and matching
+PGDG PostgreSQL 17 clients. Generated credentials are unique to that job. The
+bootstrap account creates fifteen separate databases owned by a generated
+non-superuser/non-createdb/non-createrole role. Domain, setup, MFA and the
+separate backup source and target databases are migrated. Ten migration-test
+databases remain empty. The provisioner supplies all existing
+`ATLAS_TEST_*` database variables and waits for authenticated readiness.
+Each runner also has its own `redis:7.4.6-alpine` service with a
+`redis-cli ping` healthcheck. Proxmox identity tests use logical database
+`1` and other Redis-backed tests use logical database `0`. A restore
+`FLUSHDB` stays inside its job's Redis instance. Both services publish on
+runner loopback and each shard executes ordinary pytest under the runner
+user in a single process. Each ordinary job also verifies one Alembic head
+and compiles the Python sources.
+
+The backend installs the exact isolated Ansible runtime baseline and sets
+`ATLAS_TEST_RUNTIME_PYTHON` for live discovery, callback and cancellation
+coverage. The test harness installs psutil for runtime-module tests. The
+API production requirements stay independent of the runtime.
+
+The root-only job runs `test_local_release_authority_postgres.py`,
+`test_local_release_recovery.py` and `test_local_release_remediation.py`.
+These modules require root-owned authority files, real UID/GID switching
+and independent committed PostgreSQL sessions. The test image extends the
+production API image with test dependencies and repository test/runtime
+source, and retains the pinned verifier and original signature fixtures.
 
 The test-only Compose project has an internal network, no published ports, no
 host mounts or Docker socket, and its own PostgreSQL 17 server and data volume.
@@ -59,8 +80,8 @@ application-UID child and enables `no-new-privileges`. A successful pytest exit
 and JUnit evidence of at least all 83 cases, every selected module and no skips,
 errors or failures are required. `always()` cleanup removes this project's
 containers, network, database volume and protected configuration, including on
-test/build failure. The 60-minute backend job timeout covers both the ordinary
-regression and the root-only Docker build and regression.
+test/build failure. Root security and each ordinary shard have independent
+60-minute timeouts.
 
 Ubuntu 24.04's nginx 1.24 cannot validate the gateway's upstream `resolve`
 directive. CI builds nginx 1.28.3 from an official HTTPS archive checked against
@@ -94,6 +115,70 @@ call `infra/ci/release-critical.sh` from `apps/api` with source SDK/Proxmox
 run separately to avoid the existing legacy SDK pytest module-name collision.
 Routine CI never requires a tag.
 
+## Hosted pilot and required check rollout
+
+Keep the existing required contexts on `dev` and `main` during the pilot.
+After local acceptance, the operator pushes the CI1 branch and opens a pull
+request against `dev`. Confirm the run shows all four backend jobs, Frontend
+and Release & Deployment Integrity, followed by both aggregate checks. Verify
+the exact check names on the PR, the pytest counts and matching inventories,
+and the conclusions on the actual PR commit. After rollout to each base branch,
+confirm full push validation as well.
+
+The existing `Backend / PostgreSQL`, `Frontend` and
+`Release & Deployment Integrity` names are preserved. To require
+`Atlas CI Required`, a repository administrator first checks classic branch
+protection and every applicable ruleset for each target branch. Once the new
+check has succeeded on the repository within the past seven days, add it from
+the GitHub Actions app to each applicable rule alongside the existing contexts.
+Confirm a fresh PR run satisfies the new rule on each covered branch. If the
+administrator wants to consolidate, remove the three redundant contexts only
+after that verification. If reverting the workflow, reinstate the original
+contexts while they are still available and remove the aggregate requirement
+before reverting its definition.
+[GitHub required check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+
+Each ordinary shard writes bounded pytest collection, execution and timing
+summaries to its job log and summary. Root security prints the same timing
+breakdown in its job log. Reports show the slowest modules and representative
+setup, call and teardown phases using code names. They omit parameter values
+and captured test output. The job timestamps measure full runner occupancy,
+including environment preparation, and the Actions step timestamps show
+dependency, PostgreSQL and image preparation individually.
+
+For a completed pilot attempt, use authenticated `gh` and `jq` from the
+repository to print each job's duration, end-to-end elapsed time from the first
+job start to the aggregate check's completion, and estimated runner-minutes
+(sum of job durations before billing adjustments). Set `RUN_ID` and
+`RUN_ATTEMPT` to the selected run and attempt. The eight-job count guard
+avoids comparing a partial retry with a complete attempt.
+
+```bash
+set -o pipefail
+gh api "repos/{owner}/{repo}/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs?per_page=100" |
+  jq -e '
+    [.jobs[] | select(.started_at and .completed_at) |
+      {name, start: (.started_at | fromdateiso8601), end: (.completed_at | fromdateiso8601)} |
+      . + {seconds: (.end - .start)}] |
+    if length != 8 or ([.[] | select(.name == "Atlas CI Required")] | length) != 1
+    then error("Select a complete CI1 attempt")
+    else {jobs: map({name, seconds}),
+          elapsed_seconds: ((map(select(.name == "Atlas CI Required") | .end) | first) -
+                            (map(.start) | min)),
+          runner_minutes: ((map(.seconds) | add) / 60)}
+    end'
+```
+
+Compare several comparable successful PR/push runs with the historical median
+of 35m 29s for backend, including 28m 34s for ordinary pytest and 5m 33s for
+root security. Capture queue delays and cache state when comparing runs.
+CI1 can use six concurrent runners (previously three), with two short result
+checks after their dependencies. Runner use grows with the two extra copies
+of ordinary setup and collection, independent job startup and the result
+checks. Use the pilot to measure actual elapsed time, runner use and shard
+balance. [GitHub Actions job timing API](https://docs.github.com/en/rest/actions/workflow-jobs)
+
+
 ## Equivalent local checks
 
 B1.3 adds `test_catalogue_source.py` (controlled HTTP plus real provenance) and
@@ -109,7 +194,7 @@ Use Python 3.12, Node 22, PostgreSQL **17** server/client tools, Redis 7 and ngi
 
 ```bash
 python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
-python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1
+python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
 export PYTHONPATH="$PWD/plugins/sdk:$PWD/plugins/proxmox"
 export NEXT_TELEMETRY_DISABLED=1
 ```
@@ -143,6 +228,7 @@ source "$ATLAS_CI_WORK/backend.env"
 set +a
 export ATLAS_TEST_H3_REDIS_URL=redis://127.0.0.1:6379/0
 export ATLAS_TEST_CP2_REDIS_URL=redis://127.0.0.1:6379/1
+export REDIS_URL="$ATLAS_TEST_H3_REDIS_URL"
 # Set ATLAS_TEST_NGINX if the compatible test binary is outside PATH.
 ```
 
@@ -152,7 +238,11 @@ pointing to disposable files/directories; add its emitted PostgreSQL path and
 nginx environment value to the local shell. It changes only apt sources/client
 packages on the host and builds test nginx in temporary storage.
 
-From `apps/api`, run the canonical full suite and the shared release selector:
+From `apps/api`, run the exact CI shard command once per freshly provisioned
+PostgreSQL/Redis pair. Use separate runner VMs or other isolated Linux
+environments when running shards concurrently. Use a Git checkout for the
+packaging tests and a reaping init process when running pytest in a container.
+The live runtime tests verify that cancelled descendants are reaped.
 
 ```bash
 python -m alembic heads
@@ -161,13 +251,29 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 assert len(ScriptDirectory.from_config(Config('alembic.ini')).get_heads()) == 1
 PY
+python ../../infra/ci/run-backend-shard.py "$ATLAS_CI_SHARD" \
+  --junitxml "$ATLAS_CI_WORK/backend.xml"
+```
+
+Set `ATLAS_CI_SHARD` to `identity`, `database` or `general`. To check coverage
+against the original selector, collect the unsplit suite and collect each
+shard to its own JSON file, using the same Python, checkout and environment.
+Compare pytest node IDs as multisets and require every ID to occur once.
+
+```bash
 python -m pytest tests ../../plugins/sdk/tests ../../plugins/proxmox/tests \
   --ignore=tests/test_local_release_authority_postgres.py \
   --ignore=tests/test_local_release_recovery.py \
   --ignore=tests/test_local_release_remediation.py \
-  -q -rs --tb=short
-bash ../../infra/ci/release-critical.sh
+  --collect-only -q > "$ATLAS_CI_WORK/original.txt"
+for shard in identity database general; do
+  python ../../infra/ci/run-backend-shard.py "$shard" \
+    --collect-only "$ATLAS_CI_WORK/$shard.json"
+done
 ```
+
+The separate release job runs `bash ../../infra/ci/release-critical.sh`
+from `apps/api` with its original job environment.
 
 From the repository root, run the mandatory root-only complement with Docker
 Compose in a subshell. It builds test-only images and requires no host root test
@@ -199,7 +305,7 @@ execution or running Atlas installation:
 ```
 
 Use a unique Compose project name if another copy of this test harness is running.
-Both runs should execute with **zero skips**. From
+All three ordinary shards and root security require **zero skips**. From
 `apps/web`, run `npm ci`, `npm test` and `npm run build`. From the repository:
 
 ```bash

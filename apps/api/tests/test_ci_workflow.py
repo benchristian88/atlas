@@ -26,6 +26,10 @@ def workflow(name="ci"):
     return yaml.load((ROOT / f".github/workflows/{name}.yml").read_text(), Loader=yaml.BaseLoader)
 
 
+def ordinary_job():
+    return workflow("backend-shard")["jobs"]["regression"]
+
+
 def runs(job):
     return "\n".join(step.get("run", "") for step in job["steps"])
 
@@ -37,24 +41,46 @@ def test_ci_triggers_required_checks_and_cancellation():
     assert ci["concurrency"]["cancel-in-progress"] == "true"
     assert "github.workflow" in ci["concurrency"]["group"]
     assert "github.event.pull_request.number || github.ref" in ci["concurrency"]["group"]
-    assert {job["name"] for job in ci["jobs"].values()} == {
-        "Backend / PostgreSQL", "Frontend", "Release & Deployment Integrity"}
-    assert all(job["runs-on"] == "ubuntu-24.04" and "timeout-minutes" in job for job in ci["jobs"].values())
+    jobs = ci["jobs"]
+    assert {name: job["name"] for name, job in jobs.items() if "uses" not in job} == {
+        "backend": "Backend / PostgreSQL", "root-security": "Backend / Root security",
+        "frontend": "Frontend", "release-and-deployment-integrity": "Release & Deployment Integrity",
+        "required": "Atlas CI Required",
+    }
+    shard_jobs = {name: job for name, job in jobs.items() if "uses" in job}
+    assert {name: job["with"]["shard"] for name, job in shard_jobs.items()} == {
+        "backend-identity": "identity", "backend-database": "database", "backend-general": "general",
+    }
+    for job in shard_jobs.values():
+        assert job["uses"] == "./.github/workflows/backend-shard.yml"
+    assert set(jobs["backend"]["needs"]) == {*shard_jobs, "root-security"}
+    assert set(jobs["required"]["needs"]) == {"backend", "frontend", "release-and-deployment-integrity"}
+    for name, job in jobs.items():
+        if "uses" not in job:
+            assert job["runs-on"] == "ubuntu-24.04" and "timeout-minutes" in job
+        assert job.get("if") == ("always()" if name in {"backend", "required"} else None)
+        assert ("needs" in job) == (name in {"backend", "required"})
+    reusable = workflow("backend-shard")
+    assert set(reusable["on"]) == {"workflow_call"}
+    assert reusable["on"]["workflow_call"]["outputs"]["inventory"]["value"] == "${{ jobs.regression.outputs.inventory }}"
+    assert ordinary_job()["outputs"] == {"inventory": "${{ steps.regression.outputs.inventory }}"}
+    assert ordinary_job()["runs-on"] == "ubuntu-24.04" and "timeout-minutes" in ordinary_job()
 
 
 def test_ci_has_only_read_permissions_pinned_actions_and_no_publication():
-    ci, release = workflow(), workflow("release")
+    ci, reusable, release = workflow(), workflow("backend-shard"), workflow("release")
     assert ci["permissions"] == {"contents": "read"}
+    assert "permissions" not in reusable
     release_actions = {step["uses"] for job in release["jobs"].values() for step in job["steps"] if "uses" in step}
-    for configuration in (ci, release):
+    for configuration in (ci, reusable, release):
         for job in configuration["jobs"].values():
-            for step in job["steps"]:
+            for step in job.get("steps", []):
                 name, _, pin = step.get("uses", "").partition("@")
                 if name in NODE24_ACTION_PINS:
                     assert pin == NODE24_ACTION_PINS[name]
-    for job in ci["jobs"].values():
-        assert "permissions" not in job and "if" not in job
-        for step in job["steps"]:
+    for job in [*ci["jobs"].values(), ordinary_job()]:
+        assert not {"permissions", "continue-on-error", "secrets"} & job.keys()
+        for step in job.get("steps", []):
             assert "continue-on-error" not in step
             if "uses" in step:
                 assert re.fullmatch(r"actions/[a-z-]+@[a-f0-9]{40}", step["uses"])
@@ -65,14 +91,16 @@ def test_ci_has_only_read_permissions_pinned_actions_and_no_publication():
                     assert step["with"]["ref"] == "${{ github.sha }}"
             assert "${{" not in step.get("run", "")
             assert "GH_TOKEN" not in step.get("env", {})
-        shell = runs(job)
-        assert all(command not in shell for command in (
-            "publish.py", "gh release", "git tag", "git push", "docker push", "--tag", "|| true", "eval "))
-    assert "secrets." not in (ROOT / ".github/workflows/ci.yml").read_text()
+        if "steps" in job:
+            shell = runs(job)
+            assert all(command not in shell for command in (
+                "publish.py", "gh release", "git tag", "git push", "docker push", "--tag", "|| true", "eval "))
+    for name in ("ci", "backend-shard"):
+        assert "secrets." not in (ROOT / f".github/workflows/{name}.yml").read_text()
 
 
 def test_backend_enables_every_optional_database_suite_and_rejects_skips():
-    job = workflow()["jobs"]["backend"]
+    job = ordinary_job()
     assert job["env"]["PYTHONPATH"] == "${{ github.workspace }}/plugins/sdk:${{ github.workspace }}/plugins/proxmox"
     redis_urls = {
         "ATLAS_TEST_H3_REDIS_URL": "redis://127.0.0.1:6379/0",
@@ -101,36 +129,45 @@ def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     assert "postgres:17-alpine" in shell and "--publish 127.0.0.1:5432:5432" in shell
     assert "POSTGRES_HOST_AUTH_METHOD" not in shell
     assert "--env-file" in shell and "configuration.py --method docker_compose" in shell
-    assert "tests ../../plugins/sdk/tests ../../plugins/proxmox/tests" in shell
-    assert "assert not skipped" in shell and "assert len(heads) == 1" in shell
+    assert 'run-backend-shard.py "$ATLAS_CI_SHARD" --junitxml' in shell
+    assert "assert len(heads) == 1" in shell
     assert "compileall -q" in shell and "apps/worker/worker apps/runtime" in shell
     contract_steps = [step for step in job["steps"] if step.get("run", "").startswith("python -m pytest docs/architecture/integrations/contracts/tests")]
-    assert len(contract_steps) == 1
+    assert len(contract_steps) == 1 and contract_steps[0]["if"] == "inputs.shard == 'identity'"
+    assert [step["if"] for step in job["steps"] if "if" in step] == ["inputs.shard == 'identity'", "always()"]
     assert "pip install -e" not in shell and "requirements-dev.txt" not in shell
     dependencies = (ROOT / "infra/ci/install-linux-dependencies.sh").read_text()
     assert "postgresql-client-17" in dependencies and "nginx-1.28.3.tar.gz" in dependencies
     assert "sha256sum -c -" in dependencies and "signed-by=" in dependencies
 
 
-def local_release_runner():
-    spec = importlib.util.spec_from_file_location("ci_local_release", ROOT / "infra/ci/run-local-release-tests.py")
+def ci_module(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / f"infra/ci/{name}.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def test_root_security_suites_are_mandatory_in_existing_backend_check():
-    job = workflow()["jobs"]["backend"]
-    ordinary = next(step for step in job["steps"] if step.get("name", "").startswith("Ordinary-user API"))
+def local_release_runner():
+    return ci_module("run-local-release-tests")
+
+
+def test_root_security_suites_are_mandatory_in_existing_backend_check(monkeypatch):
+    job = workflow()["jobs"]["root-security"]
+    ordinary = next(step for step in ordinary_job()["steps"] if step.get("id") == "regression")
+    image = next(step for step in job["steps"] if step.get("name", "").startswith("Build private root"))
     privileged = next(step for step in job["steps"] if step.get("name", "").startswith("Root-only local-release"))
-    assert "if" not in ordinary and "if" not in privileged and "continue-on-error" not in job
-    assert "sudo" not in ordinary["run"] and "assert not skipped" in ordinary["run"]
+    assert all("if" not in step for step in (ordinary, image, privileged))
+    assert "sudo" not in ordinary["run"]
+    monkeypatch.syspath_prepend(str(ROOT / "infra/ci"))
+    selector = ci_module("run-backend-shard")
     runner = local_release_runner()
-    ignored = re.findall(r"--ignore=tests/(\w+)\.py", ordinary["run"])
-    assert set(ignored) == set(runner.TEST_MODULES) and len(ignored) == 3
+    assert selector.TARGETS == ("tests", "../../plugins/sdk/tests", "../../plugins/proxmox/tests")
+    assert selector.ORDINARY[3:] == tuple(f"--ignore=tests/{name}.py" for name in runner.TEST_MODULES)
+    assert len(runner.TEST_MODULES) == 3
     assert runner.MINIMUM_TESTS == 83
-    assert "--file apps/api/Dockerfile -t atlas-ci-local-release-api" in privileged["run"]
-    assert "build tests" in privileged["run"] and "run --rm tests" in privileged["run"]
+    assert "--file apps/api/Dockerfile -t atlas-ci-local-release-api" in image["run"]
+    assert "build tests" in image["run"] and "run --rm tests" in privileged["run"]
     cleanup = next(step for step in job["steps"] if step.get("if") == "always()")
     assert "down --volumes --remove-orphans" in cleanup["run"]
     assert "trap 'rm -f" in cleanup["run"] and "atlas-ci-local-release.env" in cleanup["run"]
@@ -176,25 +213,90 @@ def test_root_security_report_rejects_incomplete_or_nonpassing_execution(tmp_pat
 
 
 def test_backend_cleanup_removes_credentials_and_attempts_both_clusters_on_failure(tmp_path):
-    cleanup = next(step for step in workflow()["jobs"]["backend"]["steps"] if step.get("if") == "always()")
-    docker = tmp_path / "docker"
-    docker.write_text('''#!/usr/bin/env bash
-printf '%s\\n' "$*" >> "$RUNNER_TEMP/docker.log"
-if [ "$1" = compose ]; then exit 23; fi
-''')
-    docker.chmod(0o755)
-    configurations = [tmp_path / f"atlas-ci-{name}.env" for name in ("postgres", "local-release")]
-    for path in configurations:
-        path.touch(mode=0o600)
-    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", cleanup["run"]], cwd=ROOT,
-                            env={**os.environ, "RUNNER_TEMP": str(tmp_path),
-                                 "PATH": str(tmp_path) + os.pathsep + os.environ["PATH"]},
+    for kind, job, command in (
+        ("local-release", workflow()["jobs"]["root-security"], "compose"),
+        ("postgres", ordinary_job(), "rm"),
+    ):
+        workspace = tmp_path / kind
+        workspace.mkdir()
+        cleanup = next(step for step in job["steps"] if step.get("if") == "always()")
+        docker = workspace / "docker"
+        docker.write_text(f'#!/usr/bin/env bash\nprintf "%s\\n" "$*" >> "$RUNNER_TEMP/docker.log"\n'
+                          f'if [ "$1" = {command} ]; then exit 23; fi\n')
+        docker.chmod(0o755)
+        configuration = workspace / f"atlas-ci-{kind}.env"
+        configuration.touch(mode=0o600)
+        result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", cleanup["run"]], cwd=ROOT,
+                                env={**os.environ, "RUNNER_TEMP": str(workspace),
+                                     "PATH": str(workspace) + os.pathsep + os.environ["PATH"]},
+                                capture_output=True, text=True, timeout=10)
+        assert result.returncode == 23
+        assert not configuration.exists()
+        commands = (workspace / "docker.log").read_text().splitlines()
+        if kind == "local-release":
+            assert len(commands) == 1 and "down --volumes --remove-orphans" in commands[0]
+        else:
+            assert commands == ["container inspect atlas-ci-postgres", "rm --force --volumes atlas-ci-postgres"]
+
+
+@pytest.mark.parametrize("job_name,dependency,problem", [
+    ("backend", None, None),
+    ("backend", "backend-identity", "failure"),
+    ("backend", "backend-database", "cancelled"),
+    ("backend", "backend-general", "skipped"),
+    ("backend", "root-security", "failure"),
+    ("backend", "backend-general", "missing_inventory"),
+    ("backend", "backend-general", "different_inventory"),
+    ("backend", "root-security", "missing_dependency"),
+    ("required", None, None),
+    ("required", "backend", "failure"),
+    ("required", "frontend", "failure"),
+    ("required", "release-and-deployment-integrity", "failure"),
+    ("required", "frontend", "skipped"),
+    ("required", "release-and-deployment-integrity", "cancelled"),
+    ("required", "release-and-deployment-integrity", "missing_dependency"),
+])
+def test_required_gate_shell(job_name, dependency, problem):
+    job = workflow()["jobs"][job_name]
+    jobs = {name: {"result": "success", "outputs": {"inventory": "a" * 64}} for name in job["needs"]}
+    if problem == "missing_inventory":
+        jobs[dependency]["outputs"].clear()
+    elif problem == "different_inventory":
+        jobs[dependency]["outputs"]["inventory"] = "b" * 64
+    elif problem == "missing_dependency":
+        del jobs[dependency]
+    elif problem:
+        jobs[dependency]["result"] = problem
+    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", runs(job)], cwd=ROOT,
+                            env={**os.environ, "ATLAS_CI_NEEDS": json.dumps(jobs)},
                             capture_output=True, text=True, timeout=10)
-    assert result.returncode == 23  # Cleanup failure remains a failure.
-    assert all(not path.exists() for path in configurations)
-    commands = (tmp_path / "docker.log").read_text().splitlines()
-    assert "down --volumes --remove-orphans" in commands[0]
-    assert commands[1:] == ["container inspect atlas-ci-postgres", "rm --force --volumes atlas-ci-postgres"]
+    assert result.returncode == (1 if problem else 0), result.stderr
+
+
+@pytest.mark.parametrize("problem", [
+    None, "missing_report", "missing_case", "missing_teardown", "duplicate", "skip", "failure", "error",
+])
+def test_backend_rejects_incomplete_or_nonpassing_execution(tmp_path, monkeypatch, problem):
+    monkeypatch.syspath_prepend(str(ROOT / "infra/ci"))
+    runner = ci_module("run-backend-shard")
+    shard = runner.Shard("general")
+    case = "tests/test_example.py::test_example"
+    phases = [(phase, "passed") for phase in runner.PHASES]
+    if problem == "missing_teardown":
+        phases.pop()
+    elif problem == "duplicate":
+        phases.extend(phases[:])
+    shard.reports[case] = phases
+    report = tmp_path / "junit.xml"
+    children = {"skip": "<skipped/>", "failure": "<failure/>", "error": "<error/>"}.get(problem, "")
+    case_xml = f"<testcase>{children}</testcase>" if problem != "missing_case" else ""
+    if problem != "missing_report":
+        report.write_text(f"<testsuites><testsuite>{case_xml}</testsuite></testsuites>")
+    if problem:
+        with pytest.raises((ValueError, FileNotFoundError)):
+            shard.verify_execution([case], report)
+    else:
+        shard.verify_execution([case], report)
 
 
 def test_release_integrity_reuses_h4_and_builds_without_publication():
@@ -221,7 +323,7 @@ def test_release_integrity_reuses_h4_and_builds_without_publication():
 
 
 def test_discovery_runtime_installs_only_canonical_sdk_and_exact_lock():
-    job = workflow()["jobs"]["backend"]
+    job = ordinary_job()
     step = next(step for step in job["steps"]
                 if step.get("name") == "Install isolated pinned Ansible runtime for discovery acceptance")
     commands = step["run"].splitlines()
@@ -239,7 +341,7 @@ def test_discovery_runtime_installs_only_canonical_sdk_and_exact_lock():
 
 
 def test_discovery_runtime_rejects_inherited_plugin_metadata_and_stale_packages(tmp_path):
-    job = workflow()["jobs"]["backend"]
+    job = ordinary_job()
     step = next(step for step in job["steps"]
                 if step.get("name") == "Install isolated pinned Ansible runtime for discovery acceptance")
     commands = step["run"].splitlines()

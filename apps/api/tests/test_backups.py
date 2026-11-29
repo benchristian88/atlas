@@ -101,7 +101,10 @@ def test_untrusted_header_is_bounded_before_kdf(bundle, tmp_path, monkeypatch, f
         open_bundle(tmp_path, bad, passphrase)
 
 
-@pytest.mark.parametrize("data", [b"", b"random binary input", secrets.token_bytes(200), b"ATLASBKP"])
+# Keep the collection ID stable across CI runners while varying the input.
+@pytest.mark.parametrize("data", [
+    b"", b"random binary input", pytest.param(secrets.token_bytes(200), id="random-bytes"), b"ATLASBKP",
+])
 def test_bad_magic_random_and_short_inputs(tmp_path, data):
     path = tmp_path / "bad"
     path.write_bytes(data)
