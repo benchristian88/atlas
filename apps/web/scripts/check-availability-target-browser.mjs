@@ -22,8 +22,9 @@ const toolbar = page.locator(".graph-toolbar");
 const inspector = page.getByRole("complementary", { name: "Graph inspector" });
 const scenario = page.getByRole("region", { name: "Hypothetical scenario" });
 const button = (name, area = page) => area.getByRole("button", { name, exact: true });
-const toolbarPreview = entity => button(`Preview unavailable for ${entity.type === "asset" ? "Asset" : "Service"} ${entity.name}`, toolbar);
+const toolbarPreview = toolbar.getByRole("button", { name: /^Preview unavailable/ });
 const inspectorPreview = button("Preview unavailable", inspector);
+const focusAction = button("Focus in graph", inspector);
 const key = entity => `${entity.type}:${entity.id}`;
 const node = entity => page.locator(`[data-node-key="${key(entity)}"]`);
 const heading = (name, area = inspector) => area.getByRole("heading", { name, exact: true });
@@ -66,8 +67,31 @@ async function select(entity) {
 }
 
 async function noPreview() {
-  assert.equal(await toolbar.getByRole("button", { name: /^Preview unavailable/ }).count(), 0);
+  assert.equal(await toolbarPreview.count(), 0);
   assert.equal(await inspectorPreview.count(), 0);
+}
+
+async function inspectorActions(entity) {
+  await heading(entity.name).waitFor();
+  await inspectorPreview.waitFor();
+  assert.equal(await toolbarPreview.count(), 0);
+  const actions = inspector.locator(".inspector-actions");
+  assert.deepEqual(await actions.locator("button, a").allTextContents(), [
+    "Focus in graph", `Open ${entity.type}`, "Preview unavailable",
+  ]);
+  assert.equal(await actions.getByRole("link").getAttribute("href"), `/${entity.type}s/${entity.id}`);
+  assert.deepEqual(await actions.evaluate(element => [
+    element.previousElementSibling.tagName, element.nextElementSibling.textContent,
+  ]), ["DL", "Knowledge completeness"]);
+}
+
+async function tabToPreview() {
+  await focusAction.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await inspector.locator(".inspector-actions a").evaluate(element => element === document.activeElement), true);
+  await page.keyboard.press("Tab");
+  assert.ok(await inspectorPreview.evaluate(element => element === document.activeElement &&
+    element.matches(":focus-visible") && getComputedStyle(element).outlineStyle === "solid"));
 }
 
 function payload(entity) {
@@ -107,6 +131,7 @@ try {
   await login(page, administrator);
   const get = (path, headers) => api(context, "GET", path, undefined, 200, headers);
   const post = (path, data) => api(context, "POST", path, data, 201);
+  const { display_name } = await get("/auth/me");
   const suffix = randomUUID().slice(0, 8);
   async function createSite(customer, name) {
     const site = await post("/sites", { customer_id: customer.id, name });
@@ -201,20 +226,14 @@ try {
   await page.keyboard.press("Enter");
   await heading(primary.name).waitFor();
   assert.equal(focusInUrl(), key(dns));
-  await button("Fit", toolbar).focus();
-  await page.keyboard.press("Shift+Tab");
-  const keyboardFocused = await toolbarPreview(primary).evaluate(element =>
-    document.activeElement === element && element.matches(":focus-visible") &&
-    getComputedStyle(element).outlineStyle === "solid"
-  );
-  assert.ok(keyboardFocused);
+  await inspectorActions(primary);
+  await tabToPreview();
   await page.screenshot({ path: `${output}/after-selected-keyboard.png` });
-  const first = await preview("first toolbar from DNS Focus", primary, () => page.keyboard.press("Enter"), scope);
+  const first = await preview("Asset selected from DNS Focus", primary, () => page.keyboard.press("Enter"), scope);
   assertRedundancy(first, primary, secondary);
-  await page.screenshot({ path: `${output}/after-toolbar.png` });
   await exit(primary);
-  await toolbarPreview(primary).waitFor();
-  assertRedundancy(await preview("toolbar after Exit analysis", primary, () => toolbarPreview(primary).click(), scope), primary, secondary);
+  await inspectorActions(primary);
+  assertRedundancy(await preview("Asset after Exit analysis", primary, () => inspectorPreview.click(), scope), primary, secondary);
   await exit(primary);
 
   await openFocus(dns);
@@ -224,13 +243,15 @@ try {
   await inspector.getByText("Unaffected by this scenario", { exact: true }).waitFor();
   await page.screenshot({ path: `${output}/after-inspector-dns-unaffected.png` });
   await exit(primary);
-  assertDnsUnavailable(await preview("toolbar for selected DNS from Asset Focus", dns, () => toolbarPreview(dns).click(), scope));
+  await inspectorActions(dns);
+  assertDnsUnavailable(await preview("DNS selected after Exit analysis", dns, () => inspectorPreview.click(), scope));
   await exit(dns);
 
   await openFocus(primary);
   await select(dns);
+  await inspectorActions(dns);
   assertDnsUnavailable(await preview("inspector for selected DNS from Asset Focus", dns, async () => {
-    await inspectorPreview.focus();
+    await tabToPreview();
     await page.keyboard.press("Space");
   }, scope));
   await exit(dns);
@@ -248,7 +269,8 @@ try {
   const superseded = page.waitForResponse(reply => detailRequest(new URL(reply.url())));
   releaseDetail.resolve();
   await superseded;
-  assertRedundancy(await preview("toolbar after superseding selected Asset", secondary, () => toolbarPreview(secondary).click(), scope), secondary, primary);
+  await inspectorActions(secondary);
+  assertRedundancy(await preview("Superseding selected Asset", secondary, () => inspectorPreview.click(), scope), secondary, primary);
   await exit(secondary);
 
   await openFocus(dns);
@@ -284,46 +306,39 @@ try {
   await noPreview();
   assert.equal(await node(secondary).count(), 0);
   releaseGraph.resolve();
-  await heading(dns.name).waitFor();
-  await toolbarPreview(dns).waitFor();
-  assert.equal(await toolbarPreview(secondary).count(), 0);
+  await inspectorActions(dns);
   await selectCustomer(otherScope.customer_id);
   await page.getByRole("alert").filter({ hasText: "Record not found" }).waitFor();
   await noPreview();
   assert.equal(await node(secondary).count(), 0);
   await button("Overview", toolbar).click();
   await select(other);
-  await toolbarPreview(other).waitFor();
+  await inspectorActions(other);
   assert.equal(analysisRequests, beforeSwitch);
   await selectCustomer(scope.customer_id);
   await page.getByRole("combobox", { name: "Active site" }).selectOption(scope.site_id);
   evidence.checks.push("Site and Customer switching dropped the old selection and waited for authorized graph data");
 
   for (const theme of ["light", "dark"]) {
-    await api(context, "PATCH", "/auth/profile", { display_name: "Availability Operator", theme_mode: theme });
+    await api(context, "PATCH", "/auth/profile", { display_name, theme_mode: theme });
     await page.setViewportSize({ width: 1440, height: 950 });
     await openFocus(dns);
     await select(secondary);
     assert.equal(await page.locator("html").getAttribute("data-theme"), theme);
     for (const width of [1440, 1024, 800, 390]) {
       await page.setViewportSize({ width, height: 950 });
-      const layout = await toolbarPreview(secondary).evaluate(element => {
-        const box = element.getBoundingClientRect();
-        const area = element.closest(".graph-toolbar");
-        const limits = area.getBoundingClientRect();
-        return {
-          fits: box.left >= limits.left && box.right <= limits.right &&
-            area.scrollWidth <= area.clientWidth && document.documentElement.scrollWidth <= innerWidth + 1,
-          textFits: element.firstElementChild.scrollWidth <= element.firstElementChild.clientWidth + 1,
-        };
+      await inspectorActions(secondary);
+      const fits = await inspector.locator(".inspector-actions").evaluate(area => {
+        const bounds = area.getBoundingClientRect();
+        return [...area.children].every(control => {
+          const box = control.getBoundingClientRect();
+          return box.left >= bounds.left && box.right <= bounds.right + 1;
+        }) && document.documentElement.scrollWidth <= innerWidth + 1;
       });
-      assert.deepEqual(layout, { fits: true, textFits: true }, `${theme} at ${width}px`);
-      await button("Fit", toolbar).focus();
-      await page.keyboard.press("Shift+Tab");
-      assert.ok(await toolbarPreview(secondary).evaluate(element => element === document.activeElement &&
-        element.matches(":focus-visible") && getComputedStyle(element).outlineStyle === "solid"));
-      evidence.layouts.push({ theme, width, ...layout, keyboardFocusVisible: true });
-      await toolbar.screenshot({ path: `${output}/toolbar-${theme}-${width}.png` });
+      assert.ok(fits, `${theme} at ${width}px`);
+      await tabToPreview();
+      evidence.layouts.push({ theme, width, fits, keyboardFocusVisible: true });
+      await inspector.screenshot({ path: `${output}/inspector-${theme}-${width}.png` });
     }
   }
 

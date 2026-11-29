@@ -99,14 +99,16 @@ export function DashboardOnboardingHeader({ customerId, siteId, handoffPath }) {
   }
 
   const completed = entry?.kind === "completed" && entry.status.can_manage;
+  const voluntary = entry?.kind === "voluntary";
+  const headerActionHref = voluntary ? entry.href ?? "/onboarding" : completed ? entry.href : null;
   const showRecovery = recovery && !(completed && recovery.href === entry.href);
   return <>
     <PageHeader title="Dashboard" headingRef={dashboardHeading} description="Your environment, built from recorded knowledge."
-      actions={completed
-        ? <Button href={entry.href}><NavigationIcon name="compass" />Guided setup</Button> : undefined} />
+      actions={headerActionHref
+        ? <Button href={headerActionHref} ref={voluntary ? voluntaryEntry : undefined}><NavigationIcon name="compass" />Guided setup</Button> : undefined} />
     {showRecovery && <SetupRecovery recovery={recovery} otherSite={recovery.href !== pair} />}
     {(!showRecovery || entry?.href !== recovery.href) &&
-      <OnboardingEntry entry={entry} pair={pair} error={error} busy={busy} dismiss={dismiss} voluntaryEntry={voluntaryEntry} />}
+      <OnboardingEntry entry={entry} pair={pair} error={error} busy={busy} dismiss={dismiss} />}
   </>;
 }
 
@@ -118,11 +120,8 @@ function SetupRecovery({ recovery, otherSite }) {
   </p>;
 }
 
-function OnboardingEntry({ entry, pair, error, busy, dismiss, voluntaryEntry }) {
-  if (!entry || entry.kind === "completed") return null;
-  if (entry.kind === "voluntary") return <section className={styles.dashboardEntry} aria-label="Guided setup">
-    <Button href={entry.href ?? "/onboarding"} ref={voluntaryEntry} variant="quiet">Guided setup</Button>
-  </section>;
+function OnboardingEntry({ entry, pair, error, busy, dismiss }) {
+  if (!entry || entry.kind === "completed" || entry.kind === "voluntary") return null;
   if (entry.kind === "continue") {
     const { progress, site } = entry.status;
     const profile = PROFILES[progress?.environment_profile ?? progress?.draft_profile];

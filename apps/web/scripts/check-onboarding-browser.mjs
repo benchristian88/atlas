@@ -158,13 +158,19 @@ try {
   await manualSetup.focus();
   await a.page.keyboard.press("Enter");
   await invitation.waitFor({ state: "detached" });
-  await a.page.waitForFunction(() => document.activeElement?.textContent === "Guided setup");
+  const headerSetup = link(a.page.locator(".page-header-actions"), "Guided setup");
+  await a.page.waitForFunction(() => document.activeElement?.matches(".page-header-actions .button-secondary"));
+  assert.equal(await headerSetup.getAttribute("href"), "/onboarding");
+  assert.equal(await headerSetup.locator("svg").count(), 1);
+  assert.equal(await headerSetup.evaluate(el => el === document.activeElement && el.matches(":focus-visible") &&
+    getComputedStyle(el).outlineStyle === "solid"), true);
+  assert.equal(await link(a.page, "Guided setup").count(), 1);
   const dismissed = await (await a.context.request.get(apiSite)).json();
   assert.deepEqual(dismissed.invitation, { offered: false, dismissed: true });
   assert.equal(dismissed.progress, null);
   await a.context.clearCookies();
   await login(a.page, primary);
-  await link(a.page, "Guided setup").waitFor();
+  await headerSetup.waitFor();
   assert.equal(await invitation.count(), 0);
 
   const roles = await (await a.context.request.get(`${api}/roles`)).json();
@@ -184,7 +190,7 @@ try {
   await viewerInvitation.waitFor({ state: "detached" });
   await c.page.waitForFunction(() => document.activeElement?.textContent === "Dashboard");
 
-  await link(a.page, "Guided setup").click();
+  await headerSetup.click();
   await heading(a.page, "Environment").waitFor();
   assert.equal(await link(a.page, "Open Site setup").getAttribute("href"), href);
   await link(a.page, "Open Site setup").click();
