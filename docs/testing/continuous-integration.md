@@ -2,7 +2,9 @@
 
 `.github/workflows/ci.yml` runs on pull requests targeting `dev` or `main`,
 pushes to either branch, and manual `workflow_dispatch`. Superseded runs for
-the same PR/branch are cancelled. Every job runs on `ubuntu-24.04`.
+the same PR or branch are cancelled. PR runs validate the synthetic merge
+commit. Pushes validate the exact post-merge commit in full, including after
+squash and rebase merges. Every job runs on `ubuntu-24.04`.
 
 CI change policy classifies the change before starting three ordinary regression
 shards, root security, Frontend and Release & Deployment Integrity in parallel.
@@ -19,7 +21,7 @@ for every classification.
 | **Backend / Root security** | Root-only local-release security suites in their private test-only Compose cluster. |
 | **Backend / PostgreSQL** | Always verify the exact four backend job results against the policy. Full validation requires four successes and an identical inventory digest from each ordinary shard. |
 | **Frontend** | Node 22, `npm ci`, `npm test`, `npm run build`, with Next telemetry disabled. |
-| **Release & Deployment Integrity** | Canonical metadata, shared release-critical regression, actionlint 1.7.7, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
+| **Release & Deployment Integrity** | Canonical metadata, shared release-critical and separate I0 contract regression, actionlint 1.7.7, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
 | **Atlas CI Required** | Always require a successful selection job and Backend / PostgreSQL, enforce the exact Frontend and Release & Deployment Integrity results, and run documentation regression when the general shard is unselected. |
 
 Both aggregate jobs use `always()` to evaluate their dependencies after a
@@ -55,7 +57,7 @@ Name records are NUL-delimited. Empty or unverifiable comparisons, unknown
 paths, unrecognized file modes and classifier exceptions select full CI. A
 mixture of reviewed prose and the scoped stylesheet selects presentation
 validation. Any full-CI path makes the entire change full. Pushes to `dev` or
-`main`, manual validation and any future release qualification invocation
+`main`, manual validation and release qualification
 use full CI regardless of file changes.
 
 | Candidate | Validation if selective mode is enabled | Effective validation in shadow mode |
@@ -144,7 +146,8 @@ The PGDG signing-key fingerprint is checked before installing signed client
 packages; no server/systemd package or Atlas host installation is performed.
 
 Checkout v7.0.1, setup-node v7.0.0 and setup-python v7.0.0 use official Node 24
-Action runtimes and immutable full commit pins aligned with `release.yml`.
+Action runtimes and immutable full commit pins. Release qualification uses
+these same actions through the shared workflow.
 Atlas's frontend application/test runtime remains **Node 22**. The only
 token permission is `contents: read`; checkout does not retain credentials.
 There is no PR secret input, release/tag creation, registry push, publication
@@ -154,64 +157,152 @@ configuration are never cached or uploaded. Temporary protected configuration
 and the PostgreSQL container/volume are removed by `always()` cleanup steps;
 GitHub discards the runner and Redis service after the job.
 
-`release.yml` owns tag validation, distribution artifacts and controlled
-publication. Both workflows call `infra/ci/release-critical.sh` from `apps/api`
-with source SDK/Proxmox `PYTHONPATH`, including native helper and runtime/package
-security regressions. I0 contract tests run separately to avoid the existing
-legacy SDK pytest module-name collision. Routine CI never requires a tag.
+The shared Release & Deployment Integrity job calls
+`infra/ci/release-critical.sh` from `apps/api` with the SDK and Proxmox
+source on `PYTHONPATH`. It covers native helpers and runtime/package
+security regressions. The separate I0 invocation avoids the existing legacy
+SDK pytest module-name collision. Routine CI never requires a tag.
 
-## Release qualification and selective activation
+## Unconditional release qualification
 
-The current release build checks metadata and tag ancestry on tag pushes,
-runs the shared release-critical and I0 suites and the frontend tests and build,
-then verifies committed packages, checksums and packaged Compose image builds.
-It uploads release assets after those checks. The publication job depends only
-on that build, downloads the assets from the same run and reverifies them
-against the tag and checked-out commit. Tag pushes do not trigger routine CI.
-Tag ancestry proves reachability from `dev`. A successful PR check or earlier
-push can refer to a different commit and cannot establish full qualification
-for the release SHA. The current release run has no dependency on all three
-ordinary PostgreSQL shards, their matching inventory, root security, or the
-full routine Release & Deployment Integrity job.
+`release.yml` calls the same nine-job CI workflow from the release commit in
+the same run. It passes `release-qualification: true`, forcing full validation
+even if routine PRs later use selective mode. The two gates require every
+validation job to succeed and all three ordinary inventory digests to match.
+The final gate records the verified checkout SHA only after passing. The
+release build requires both a successful qualification and a matching
+`github.sha`. Earlier PR checks and post-merge runs confer no release eligibility.
 
-Before selective activation, CI3 must wire an unconditional full CI
-qualification into the tag/manual release run for exactly `github.sha`. Reuse
-the routine jobs and both gates so coverage includes all three ordinary shards
-and their matching inventory, root security, Frontend and Release & Deployment
-Integrity. Require that qualification before release asset upload and before
-the write-capable publish job, in addition to the release build. Keep the
-same-run artifact handoff and re-verification, tag validation, ancestry and
-repository checks, read-only validation and existing publication permissions.
-Prove that failure, cancellation, missing evidence or a skipped dependency
-prevents publication and that manual releases remain dry runs.
+The read-only build validates the deliberate tag and its ancestry on `dev`,
+builds and verifies committed packages, checks SHA256SUMS independently and
+builds the packaged Compose images. It uploads the release assets only after
+these checks pass. The publication job requires successful qualification and
+build results, the same qualified SHA and an artifact ID from that build.
+It downloads that artifact from the same run and reverifies it against the
+tag and commit. A failure, cancellation, missing result, unexpected skip or
+missing qualification SHA prevents upload and publication. A failed build or
+missing artifact ID prevents publication. Only the official repository's tag
+push can start the job with `contents: write`. Manual dispatch runs full
+qualification and a package dry run with a review artifact.
 
-Keep the existing required contexts on `dev` and `main` during the pilot.
-For CI3, verify classic branch protection and every applicable ruleset for both
-branches, including bypass rules and any merge queue. Make `Atlas CI Required`
-from the GitHub Actions app mandatory on both branches and confirm it applies
-to the current test merge commit. GitHub can count a skipped individual job as
-a successful required check, so the aggregate must govern any selective run.
-Pin enforcement to a trusted workflow and policy revision that the PR under
-test cannot alter or bypass. If a merge queue is in use, require full
-validation on `merge_group` before activation. Exercise failing and cancelled
-dependencies and verify merging is blocked on both branches. Keep shadow mode
-until required-check enforcement, release qualification and the hosted pilot
-have been accepted.
-[GitHub required check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+## Required merge checks
+
+Read-only inspection of `benchristian88/atlas` for CI3 found a public,
+personal-account repository. Both branch API responses reported
+`protected: false` with no required contexts. The ruleset list and both
+effective branch-rule lists were empty. The detailed classic-protection
+endpoints required authentication. GitHub offers branch protection and
+repository rulesets for public personal repositories. Organization-level
+required workflows and merge queues need an eligible organization-owned
+repository. Review the current state again before configuration.
+[Branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+[Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+[Required workflows](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#require-workflows-to-pass-before-merging)
+[Merge queue availability](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)
+
+From the production checkout, an authenticated administrator can inspect the
+rule details and bypass lists without changing settings.
+
+```bash
+gh api 'repos/{owner}/{repo}/rulesets?includes_parents=true'
+for branch in dev main; do
+  gh api "repos/{owner}/{repo}/branches/$branch/protection"
+  gh api "repos/{owner}/{repo}/rules/branches/$branch"
+done
+```
+
+Fetch each listed ruleset by ID to confirm its conditions, enforcement and
+bypass actors. Check which classic rule matches each branch in
+**Settings → Branches**.
+
+1. In **Settings → Rules → Rulesets**, create an **Active** branch ruleset for
+   exactly `dev` and `main`. Require a PR with at least one independent
+   approval, dismiss stale approvals, require approval of the latest
+   reviewable push and require code-owner approval for CI policy. Assign
+   actual independent maintainers in the base branches' `.github/CODEOWNERS`
+   for `.github/` (including CODEOWNERS itself), `infra/ci/`, release tooling,
+   and the test selectors and other sources that define mandatory validation.
+   Block force pushes and deletions and leave the bypass list empty, including
+   for admins, apps and automation. If using classic protection, set
+   **Do not allow bypassing the above settings** on each branch. Limit who can
+   edit protection and audit rule changes.
+2. Require the exact **Atlas CI Required** context from the **GitHub Actions**
+   app, with **Require branches to be up to date before merging** enabled.
+   Use a recent shadow PR run to select the expected app. Preserve any other
+   required contexts until separately reviewed. Record the current synthetic
+   merge SHA and verify that the gate from that SHA drives the merge box on
+   both branches. Use a fresh test merge SHA for each fault. Verify that a
+   failed dependency, cancellation or absent required result blocks merge.
+   A skipped conditional check can satisfy a
+   GitHub status requirement, which is why the aggregate tests exact results.
+   [GitHub required check troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)
+3. Enforce a second, independently trusted gate before allowing selective
+   checks. A candidate workflow can report the same context through the
+   GitHub Actions app. CODEOWNERS reduces review risk, while an independent
+   gate enforces the approved workflow and classifier revisions. On an
+   eligible organization, require a workflow from a separate protected
+   policy repository via an organization ruleset. Pin it and its classifier
+   and validation controls to reviewed SHAs or protected immutable tags.
+   On the current personal repository, the alternative is an external
+   validator under independent administration with a dedicated GitHub App
+   and a separate required context, **Atlas CI Trusted Policy**, restricted to
+   that app. Have it evaluate the exact test merge SHA using pinned policy
+   code, isolate candidate test execution from policy and reporting
+   credentials, and produce success only after verifying every required
+   result and inventory. Require both contexts. Qualify changes to the
+   workflow or classifier under the previously approved full policy and
+   require independent code-owner review before updating the trusted pin.
+   Verify in the pilot that a PR changing workflow or classifier logic
+   cannot satisfy the trusted requirement through its own Actions run.
+   Keep full shadow validation
+   while this independent enforcement is unavailable. Repository owners
+   with settings authority can still reconfigure local protections.
+4. Leave merge queue disabled on the current repository. If ownership and
+   configuration change, add `merge_group: {types: [checks_requested]}` to
+   the routine and trusted workflows first. On the isolated queue, verify
+   full CI and required checks on the merge-group SHA, including queue
+   rejection on failure, cancellation or missing evidence. Only then enable
+   the queue for protected branches.
 
 ## Hosted pilot acceptance
 
-After local acceptance, run separate hosted shadow PRs for documentation,
-presentation, mixed and full changes. Verify candidate/effective logs, nine
-job conclusions, the four stable check names and SHA association on the PR,
-both aggregate conclusions, zero skipped backend tests and matching shard
-inventories. Confirm full validation on `dev` and `main` pushes and a manual
-run. Exercise the selective matrix in an isolated pilot with no production
-merge or publication authority. Establish the selective workflow on the pilot
-base before testing each policy with a PR. Verify that only expected jobs are
-skipped, documentation checks run when the general shard is unselected, and
-injected job and inventory failures block the aggregate. Use complete
-attempts to compare elapsed time, queue delays, cache state and runner-minutes.
+1. Use a standalone disposable GitHub repository with GitHub-hosted runners and
+   no production secrets, apps with production access, or publication identity.
+   Seed its `main` and `dev` from an independently accepted CI3 revision.
+   Reproduce the proposed required checks and PR protection there before
+   testing merge eligibility. Keep the production repository in shadow mode.
+2. Open four PRs against the shadow baseline with the changes in the table.
+   Confirm the logged candidate and effective `full`, all nine job
+   conclusions, the stable check names, current merge SHA, matching inventories
+   and zero backend test skips. Check full validation for pushes to both
+   branches and a routine manual dispatch. Dispatch **Atlas release** on the
+   same revision and verify full qualification, the exact SHA, one validated
+   asset upload and a skipped publish job. For tag-trigger evidence, an operator
+   can separately exercise a disposable sandbox-only version tag from its
+   `dev`. Verify the official-repository guard skips publication.
+3. Prepare independently reviewed `dev` and `main` pilot bases in the
+   sandbox with `ATLAS_CI_MODE: selective` and the trusted enforcement in place.
+   Open a separate PR for each row. For fault injection, use a separate
+   disposable repository or prepare a separately reviewed sandbox baseline,
+   so the test PR diff still exercises the intended policy.
+
+| Pilot case | How to exercise it | Required evidence |
+| --- | --- | --- |
+| Documentation only | Edit `docs/product/status.md`. | Four backend validation jobs, Frontend and Release & Deployment Integrity are skipped. Both gates and the documentation step succeed. |
+| Presentation only | Edit `apps/web/components/onboarding-showcase.module.css`. | Four backend validation jobs are skipped. Frontend, Release & Deployment Integrity, both gates and the documentation step succeed. |
+| Mixed documentation and presentation | Edit both files. | Presentation policy and the same execution as presentation only. |
+| Full policy | Change an unallowlisted path, optionally with either allowlisted path. | Full policy, all nine jobs succeed with identical ordinary digests and zero backend test skips. |
+| Unexpected skip | Force a selected job's condition false on a fault-injection base. | The affected aggregate fails and merging is blocked. |
+| Failed or cancelled dependency | Fail a selected job. Repeat by cancelling a run while a selected dependency is active. | Failure or cancellation leaves no successful required result for the current SHA. Merging is blocked on both branches. |
+| Classifier failure | Inject a comparison exception. Separately make the selection step exit nonzero. | The handled comparison error runs full CI. A failed selection step still selects available validations and blocks both gates. |
+| Inventory disagreement or absence | Change one shard's output to another 64-hex digest, then repeat with its output unset. | Backend and final gates fail. In a manual release run the build and asset upload are blocked. |
+
+4. Repeat a failed or unexpectedly skipped qualification against manual release
+   dispatch. Repeat with no reported qualification SHA and with a different
+   reported SHA. Verify no asset is uploaded. Retain the run URL, attempt,
+   candidate and effective policy, test SHA, job conclusions and merge-box
+   result for each case. Use complete attempts to compare elapsed time, queue
+   delays, cache state and runner-minutes.
 
 Each ordinary shard writes bounded pytest collection, execution and timing
 summaries to its job log and summary. Root security prints the same timing
@@ -251,6 +342,32 @@ jobs and two aggregate checks. Use the hosted pilot to measure that overhead,
 selective elapsed time and shard balance.
 [GitHub Actions job timing API](https://docs.github.com/en/rest/actions/workflow-jobs)
 
+## Selective activation and rollback
+
+Keep production in shadow mode until CI3 has independent acceptance, the
+hosted release dry run and pilot are accepted, and both branches enforce the
+GitHub Actions check plus an independent trusted workflow or app. Retain the
+run evidence and the exact approved policy revision. Selective execution has
+no repository variable or manual dispatch switch.
+
+1. Through the protected PR process, change only the top-level
+   `ATLAS_CI_MODE: shadow` to `ATLAS_CI_MODE: selective` in
+   `.github/workflows/ci.yml`. Qualify that PR in full. Update the independently
+   enforced workflow or app to the agreed policy revision through its own
+   review and deployment process. Keep the trusted validator in full mode
+   until it can enforce the reviewed selective revision and its evidence.
+2. Promote the reviewed change to each protected branch through its own PR.
+   Confirm the first full post-merge runs, then confirm the documentation,
+   presentation and full PR expectations on each protected branch. Recheck
+   an Atlas release manual run for full validation and dry-run behavior.
+3. To roll back, hold routine merges and switch the independently enforced
+   workflow or app back to its accepted full revision. Keep both required
+   contexts active. Revert the one-line setting to `ATLAS_CI_MODE: shadow`
+   through protected PRs on `dev` and `main`.
+   Refresh affected open PRs to the current base and require fresh full CI on
+   their new test merge SHAs. Verify both post-merge runs and clear the hold
+   once the current checks show full validation. Keep release qualification
+   active throughout.
 
 ## Equivalent local checks
 

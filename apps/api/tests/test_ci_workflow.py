@@ -36,12 +36,18 @@ def runs(job):
 
 def test_ci_triggers_required_checks_and_cancellation():
     ci = workflow()
+    call = ci["on"]["workflow_call"]
     assert ci["on"] == {"pull_request": {"branches": ["dev", "main"]},
-                        "push": {"branches": ["dev", "main"]}, "workflow_dispatch": ""}
+                        "push": {"branches": ["dev", "main"]}, "workflow_dispatch": "",
+                        "workflow_call": call}
+    assert call["inputs"]["release-qualification"]["required"] == "true"
+    assert call["inputs"]["release-qualification"]["type"] == "boolean"
+    assert call["outputs"]["qualified-sha"]["value"] == "${{ jobs.required.outputs.qualified-sha }}"
     assert ci["concurrency"]["cancel-in-progress"] == "true"
     assert "github.workflow" in ci["concurrency"]["group"]
     assert "github.event.pull_request.number || github.ref" in ci["concurrency"]["group"]
-    assert ci["env"]["ATLAS_CI_MODE"] == "shadow"
+    assert ci["env"]["ATLAS_CI_MODE"] in {"shadow", "selective"}
+    assert ci["env"]["ATLAS_CI_RELEASE_MODE"] == "${{ inputs.release-qualification && 'shadow' || '' }}"
     jobs = ci["jobs"]
     assert {name: job["name"] for name, job in jobs.items() if "uses" not in job} == {
         "change-policy": "CI change policy",
@@ -73,13 +79,17 @@ def test_ci_triggers_required_checks_and_cancellation():
         if name in {*shard_jobs, "root-security"}:
             skip = f"({skip} || {policy} == 'presentation')"
         assert " ".join(job["if"].split()) == (
-            "${{ !cancelled() && !(github.event_name == 'pull_request' && "
+            "${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && "
             f"needs.change-policy.result == 'success' && {skip}" + ") }}"
         )
-    docs = jobs["required"]["steps"][-1]
+    docs = jobs["required"]["steps"][-2]
     assert docs["if"] == ("needs.change-policy.outputs.policy == 'documentation' || "
                           "needs.change-policy.outputs.policy == 'presentation'")
     assert "pytest apps/api/tests/test_repository_docs.py" in docs["run"]
+    qualification = jobs["required"]["steps"][-1]
+    assert jobs["required"]["outputs"] == {"qualified-sha": "${{ steps.qualification.outputs.sha }}"}
+    assert qualification["id"] == "qualification"
+    assert qualification["if"] == "inputs.release-qualification"
     for job in jobs.values():
         if "uses" not in job:
             assert job["runs-on"] == "ubuntu-24.04" and "timeout-minutes" in job
@@ -94,7 +104,6 @@ def test_ci_has_only_read_permissions_pinned_actions_and_no_publication():
     ci, reusable, release = workflow(), workflow("backend-shard"), workflow("release")
     assert ci["permissions"] == {"contents": "read"}
     assert "permissions" not in reusable
-    release_actions = {step["uses"] for job in release["jobs"].values() for step in job["steps"] if "uses" in step}
     for configuration in (ci, reusable, release):
         for job in configuration["jobs"].values():
             for step in job.get("steps", []):
@@ -107,7 +116,7 @@ def test_ci_has_only_read_permissions_pinned_actions_and_no_publication():
             assert "continue-on-error" not in step
             if "uses" in step:
                 assert re.fullmatch(r"actions/[a-z-]+@[a-f0-9]{40}", step["uses"])
-                assert step["uses"] in release_actions
+                assert step["uses"].split("@")[0] in NODE24_ACTION_PINS
                 assert "artifact" not in step["uses"]
                 if step["uses"].startswith("actions/checkout@"):
                     assert step["with"]["persist-credentials"] == "false"
@@ -277,13 +286,14 @@ def gate_results(gate, policy):
     return jobs
 
 
-def run_gate(gate, jobs, *, mode=None, event="pull_request"):
+def run_gate(gate, jobs, *, mode=None, event="pull_request", qualification=False):
     configuration = workflow()
     step = next(step for step in configuration["jobs"][gate]["steps"] if "ATLAS_CI_NEEDS" in step.get("env", {}))
     return subprocess.run(
         ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=ROOT,
         env={**os.environ, "ATLAS_CI_NEEDS": json.dumps(jobs), "GITHUB_EVENT_NAME": event,
-             "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"]},
+             "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"],
+             "ATLAS_CI_RELEASE_MODE": "shadow" if qualification else ""},
         capture_output=True, text=True, timeout=10,
     )
 
@@ -394,7 +404,7 @@ def git_comparison(tmp_path, monkeypatch):
     return comparison
 
 
-def run_selection(tmp_path, comparison, *, mode=None, event="pull_request"):
+def run_selection(tmp_path, comparison, *, mode=None, event="pull_request", qualification=False):
     payload = tmp_path / "event.json"
     output = tmp_path / "selection.out"
     if comparison:
@@ -408,7 +418,8 @@ def run_selection(tmp_path, comparison, *, mode=None, event="pull_request"):
     result = subprocess.run(
         ["bash", "-e", "-o", "pipefail", "-c", command],
         env={**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(payload), "GITHUB_SHA": tested,
-             "GITHUB_OUTPUT": str(output), "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"]},
+             "GITHUB_OUTPUT": str(output), "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"],
+             "ATLAS_CI_RELEASE_MODE": "shadow" if qualification else ""},
         capture_output=True, text=True, timeout=10,
     )
     assert result.returncode == 0, result.stderr
@@ -507,9 +518,67 @@ def test_non_pr_events_are_always_full(tmp_path, event):
 @pytest.mark.parametrize("updates,candidate", [
     ({DOC: "edited prose"}, "documentation"),
     ({STYLE: "edited styles"}, "presentation"),
+    ({DOC: "edited prose", STYLE: "edited styles"}, "presentation"),
+])
+def test_release_qualification_overrides_selective_mode_even_on_pr(git_comparison, tmp_path, updates, candidate):
+    policy, log = run_selection(tmp_path, git_comparison(updates), mode="selective", qualification=True)
+    assert f"candidate={candidate}" in log
+    assert policy == "full"
+    for gate in ("backend", "required"):
+        assert run_gate(gate, gate_results(gate, "full"), mode="selective", qualification=True).returncode == 0
+        assert run_gate(gate, gate_results(gate, candidate), mode="selective", qualification=True).returncode == 1
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch"])
+@pytest.mark.parametrize("gate", ["backend", "required"])
+def test_release_gates_require_every_job_result(event, gate):
+    for dependency in gate_results(gate, "full"):
+        for problem in ("failure", "cancelled", "skipped", "missing"):
+            jobs = gate_results(gate, "full")
+            if problem == "missing":
+                del jobs[dependency]
+            else:
+                jobs[dependency]["result"] = problem
+            result = run_gate(gate, jobs, mode="selective", event=event, qualification=True)
+            assert result.returncode == 1, (dependency, problem, result.stdout, result.stderr)
+
+
+@pytest.mark.parametrize("inventory", [None, "", "invalid", "b" * 64])
+def test_release_qualification_requires_complete_matching_inventory(inventory):
+    jobs = gate_results("backend", "full")
+    outputs = jobs["backend-identity"]["outputs"]
+    if inventory is None:
+        del outputs["inventory"]
+    else:
+        outputs["inventory"] = inventory
+    result = run_gate("backend", jobs, mode="selective", event="push", qualification=True)
+    assert result.returncode == 1
+    assert "same complete test inventory" in result.stderr
+
+
+@pytest.mark.parametrize("matching_sha", [True, False])
+def test_release_qualification_attests_only_the_exact_checkout(git_comparison, tmp_path, matching_sha):
+    event, tested = git_comparison({DOC: "edited prose"})
+    step = workflow()["jobs"]["required"]["steps"][-1]
+    output = tmp_path / "qualification.out"
+    result = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]],
+        env={**os.environ, "GITHUB_SHA": tested if matching_sha else event["head"]["sha"],
+             "GITHUB_OUTPUT": str(output)},
+        capture_output=True, text=True, timeout=10,
+    )
+    if matching_sha:
+        assert result.returncode == 0 and output.read_text() == f"sha={tested}\n"
+    else:
+        assert result.returncode != 0 and not output.exists()
+
+
+@pytest.mark.parametrize("updates,candidate", [
+    ({DOC: "edited prose"}, "documentation"),
+    ({STYLE: "edited styles"}, "presentation"),
     ({API: "edited code"}, "full"),
 ])
-@pytest.mark.parametrize("mode", [None, "selective"], ids=["operational-shadow", "controlled-selective"])
+@pytest.mark.parametrize("mode", ["shadow", "selective"])
 def test_policy_to_aggregate_contract(git_comparison, tmp_path, updates, candidate, mode):
     policy, log = run_selection(tmp_path, git_comparison(updates), mode=mode)
     assert f"candidate={candidate}" in log
@@ -517,8 +586,8 @@ def test_policy_to_aggregate_contract(git_comparison, tmp_path, updates, candida
     for gate in ("backend", "required"):
         result = run_gate(gate, gate_results(gate, policy), mode=mode)
         assert result.returncode == 0, result.stderr
-        if mode is None and candidate != "full":
-            assert run_gate(gate, gate_results(gate, candidate)).returncode == 1
+        if mode == "shadow" and candidate != "full":
+            assert run_gate(gate, gate_results(gate, candidate), mode=mode).returncode == 1
 
 
 @pytest.mark.parametrize("gate,policy,job,result", [
@@ -569,8 +638,10 @@ def test_backend_rejects_incomplete_or_nonpassing_execution(tmp_path, monkeypatc
 
 def test_release_integrity_reuses_h4_and_builds_without_publication():
     job = workflow()["jobs"]["release-and-deployment-integrity"]
+    release = workflow("release")["jobs"]
     shared = "bash ../../infra/ci/release-critical.sh"
-    assert shared in runs(job) and shared in runs(workflow("release")["jobs"]["build"])
+    assert release["qualification"]["uses"] == "./.github/workflows/ci.yml"
+    assert shared in runs(job)
     selector = (ROOT / "infra/ci/release-critical.sh").read_text()
     for path in re.findall(r"(?:tests|\.\./\.\./plugins)/[^\s\\]+", selector):
         assert (ROOT / "apps/api" / path).exists(), path
@@ -585,9 +656,9 @@ def test_release_integrity_reuses_h4_and_builds_without_publication():
         assert command in shell
     assert "--worktree" not in shell
     assert all(" up " not in step.get("run", "") for step in job["steps"])
-    for configured_job in (job, workflow("release")["jobs"]["build"]):
+    for configured_job in (job, release["build"]):
         assert "build api web worker runtime runtime-init connector-bootstrap" in runs(configured_job)
-        assert "python -m pytest docs/architecture/integrations/contracts/tests" in runs(configured_job)
+    assert "python -m pytest docs/architecture/integrations/contracts/tests" in shell
 
 
 def test_discovery_runtime_installs_only_canonical_sdk_and_exact_lock():

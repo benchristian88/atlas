@@ -6,6 +6,16 @@ on:
   push:
     branches: [dev, main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release-qualification:
+        description: Require full validation and return the qualified commit
+        type: boolean
+        required: true
+    outputs:
+      qualified-sha:
+        description: Commit that passed both full CI gates
+        value: ${{ jobs.required.outputs.qualified-sha }}
 
 permissions:
   contents: read
@@ -22,6 +32,7 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
   NEXT_TELEMETRY_DISABLED: '1'
   ATLAS_CI_MODE: shadow
+  ATLAS_CI_RELEASE_MODE: ${{ inputs.release-qualification && 'shadow' || '' }}
 
 jobs:
   change-policy:
@@ -38,13 +49,13 @@ jobs:
           persist-credentials: false
       - name: Classify the complete PR diff and select validation
         id: selection
-        run: python3 -I infra/ci/change-policy.py --mode "$ATLAS_CI_MODE" select
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" select
 
   backend-identity:
     name: Backend shard / Proxmox identity
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
     uses: ./.github/workflows/backend-shard.yml
     with:
@@ -54,7 +65,7 @@ jobs:
     name: Backend shard / Database lifecycle
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
     uses: ./.github/workflows/backend-shard.yml
     with:
@@ -64,7 +75,7 @@ jobs:
     name: Backend shard / General regression
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
     uses: ./.github/workflows/backend-shard.yml
     with:
@@ -74,7 +85,7 @@ jobs:
     name: Backend / Root security
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -122,7 +133,7 @@ jobs:
       - name: Verify backend job results and required test inventories
         env:
           ATLAS_CI_NEEDS: ${{ toJSON(needs) }}
-        run: python3 -I infra/ci/change-policy.py --mode "$ATLAS_CI_MODE" backend
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" backend
 
   required:
     name: Atlas CI Required
@@ -130,6 +141,8 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      qualified-sha: ${{ steps.qualification.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -138,19 +151,26 @@ jobs:
       - name: Verify backend, frontend and release integrity results
         env:
           ATLAS_CI_NEEDS: ${{ toJSON(needs) }}
-        run: python3 -I infra/ci/change-policy.py --mode "$ATLAS_CI_MODE" required
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" required
       - name: Documentation regression when the general shard is unselected
         if: needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation'
         run: |
           python3 -m venv "$RUNNER_TEMP/atlas-ci-docs"
           "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pip install pytest==8.4.1 PyYAML==6.0.3
           "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pytest apps/api/tests/test_repository_docs.py -q --tb=short
+      - name: Record the exact commit after full qualification
+        id: qualification
+        if: inputs.release-qualification
+        run: |
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = "$GITHUB_SHA"
+          printf 'sha=%s\n' "$commit" >> "$GITHUB_OUTPUT"
 
   frontend:
     name: Frontend
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       needs.change-policy.outputs.policy == 'documentation') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -180,7 +200,7 @@ jobs:
     name: Release & Deployment Integrity
     needs: change-policy
     if: >-
-      ${{ !cancelled() && !(github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
       needs.change-policy.outputs.policy == 'documentation') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30

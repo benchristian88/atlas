@@ -129,7 +129,7 @@ def test_packaging_services_and_ci_use_one_fixed_distribution():
     assert '"-m", "scripts.prepare_attestation_verifier"' in native
     for path in ("apps/worker/Dockerfile", "apps/runtime/ansible/Dockerfile"):
         assert "prepare_attestation_verifier" not in (ROOT / path).read_text()
-    for path in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
+    for path in (".github/workflows/ci.yml", ".github/workflows/backend-shard.yml"):
         assert "PYTHONPATH=apps/api python -m scripts.prepare_attestation_verifier" in (ROOT / path).read_text()
     assert "apps/api/app/attestation/bin" in (ROOT / ".dockerignore").read_text()
     required = json.loads((ROOT / "infra/release/package-manifest.json").read_text())["required_common"]

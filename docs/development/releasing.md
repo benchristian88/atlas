@@ -33,24 +33,39 @@ are external inputs.
 
 1. Change canonical metadata intentionally, review release/migration notes and
    merge the version commit into `dev` through the usual review process.
-2. Run the full product release gates, dependency audit and local dry run.
+2. Run the full product release gates, dependency audit and local dry run. Use
+   [the CI runbook](../testing/continuous-integration.md#required-merge-checks)
+   to verify branch protections and the trusted merge check. Only tag reviewed
+   commits containing the accepted release workflow and policy revisions.
+   A tag selects its commit's workflow, so tagging a commit from before CI3
+   could run the historical release pipeline. Use a `v*` tag creation rule
+   limited to release operators and a separate rule blocking tag updates and
+   deletions with no bypass.
 3. An authorized operator creates and pushes exactly `v<version>` at the reviewed
    commit. This is the explicit release action; ordinary pushes cannot publish.
-4. The release workflow checks the tag against metadata and requires its commit
-   to be reachable from `dev`. It tests and packages that exact commit, builds the
-   production frontend, validates both artifacts and verifies checksums.
-5. Only the final job receives `contents: write`. It downloads validated assets,
-   rechecks identity/checksums and uses native `gh release create --verify-tag`
-   with generated notes and the metadata-derived prerelease flag. It does not
-   create a tag, alter versions or publish images. Existing releases are refused.
+4. The release workflow requires full CI for its exact trigger SHA in the same
+   run. That includes all three ordinary PostgreSQL shards and matching
+   inventory digests, root security, frontend tests and production build,
+   release and deployment integrity, I0 contracts and Alembic single-head
+   validation. Qualification must return the same SHA before the build can
+   start. The build verifies that the tag resolves to the checkout, matches
+   metadata and is reachable from `dev`. It then verifies both committed
+   packages, checksums and packaged Compose image builds before uploading assets.
+5. Only the final job receives `contents: write`, on an official repository
+   tag push with successful qualification and build results. It downloads the
+   exact artifact ID from the build in the same run, reverifies provenance and
+   checksums, and uses native `gh release create --verify-tag` with generated
+   notes and the metadata-derived prerelease flag. Existing releases are refused.
 
 The workflow uses immutable official Action SHA pins, read-only/default-empty
 permissions, no persisted checkout credentials and no PR publication trigger.
-`workflow_dispatch` runs the same pipeline **only as a dry run**, on the chosen
-checkout. It uploads validated assets for review but cannot publish. Publication
-checks exclude working-tree manifests. Tag protection and reviewed `dev` changes
-remain repository operator responsibilities. A dry run never authorizes publication. GitHub-hosted execution and publication
-are separate from local workflow syntax and policy checks.
+`workflow_dispatch` runs full qualification on the selected checkout. It
+uploads validated dry-run assets for review after qualification and packaging
+succeed. Publication requires its own official tag-push run and a committed
+source manifest. Qualification failure, cancellation, a missing result or a
+skipped required job blocks asset upload and publication. Use the
+[hosted pilot](../testing/continuous-integration.md#hosted-pilot-acceptance) to
+accept the run on GitHub before relying on it for a release.
 
 GitHub references: [release API](https://docs.github.com/en/rest/releases/releases),
 [workflow permission syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax),
