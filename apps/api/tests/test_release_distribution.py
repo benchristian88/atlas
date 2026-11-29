@@ -270,19 +270,24 @@ def test_workflow_syntax_permissions_publication_guards_and_pins():
     assert set(workflow["on"]) == {"push", "workflow_dispatch"}
     assert workflow["on"]["push"] == {"tags": ["v*"]}
     assert workflow["permissions"] == {}
-    build, publish = workflow["jobs"]["build"], workflow["jobs"]["publish"]
+    assert set(workflow["jobs"]) == {"qualification", "build", "publish"}
+    qualification, build, publish = (workflow["jobs"][name] for name in ("qualification", "build", "publish"))
+    assert qualification["uses"] == "./.github/workflows/ci.yml"
+    assert qualification["with"] == {"release-qualification": "true"}
+    assert qualification["permissions"] == {"contents": "read"}
     assert build["permissions"] == {"contents": "read"}
     assert publish["permissions"] == {"contents": "write"}
-    assert publish["needs"] == "build"
-    assert "github.event_name == 'push'" in publish["if"] and "github.ref_type == 'tag'" in publish["if"]
-    assert "benchristian88/atlas" in publish["if"]
+    for job in (qualification, build, publish):
+        assert not {"continue-on-error", "secrets"} & job.keys()
     for job in (build, publish):
         for step in job["steps"]:
+            assert "continue-on-error" not in step
             if "uses" in step:
                 import re
                 assert re.fullmatch(r"actions/[a-z-]+@[a-f0-9]{40}", step["uses"])
                 if step["uses"].startswith("actions/checkout"):
                     assert step["with"]["persist-credentials"] == "false"
+                    assert step["with"]["ref"] == "${{ github.sha }}"
             if "run" in step:
                 assert "${{" not in step["run"]
     assert all("GH_TOKEN" not in step.get("env", {}) for step in build["steps"])
@@ -291,10 +296,56 @@ def test_workflow_syntax_permissions_publication_guards_and_pins():
     assert "verify --require-committed" in publish["steps"][-2]["run"]
     build_runs = "\n".join(step.get("run", "") for step in build["steps"])
     assert "metadata --tag" in build_runs and "sha256sum -c SHA256SUMS" in build_runs
+    assert 'git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}"' in build_runs
     assert "merge-base --is-ancestor HEAD origin/dev" in build_runs
+    for job in (build, publish):
+        assert 'test "$(git rev-parse HEAD)" = "$GITHUB_SHA"' in "\n".join(step.get("run", "") for step in job["steps"])
     source = (ROOT / "infra/release/publish.py").read_text()
     assert "--verify-tag" in source and "--draft" in source and "--prerelease" in source
     assert "shell=True" not in source and "eval(" not in source
+
+
+def test_release_upload_and_publication_require_successful_exact_sha_qualification():
+    workflow = yaml.load((ROOT / ".github/workflows/release.yml").read_text(), Loader=yaml.BaseLoader)
+    build, publish = workflow["jobs"]["build"], workflow["jobs"]["publish"]
+    assert build["needs"] == "qualification"
+    # Assert the full predicates. In particular no default-success check can
+    # mistake a skipped job for a successful qualification.
+    assert " ".join(build["if"].split()) == (
+        "${{ !cancelled() && needs.qualification.result == 'success' && "
+        "needs.qualification.outputs.qualified-sha == github.sha }}"
+    )
+    assert publish["needs"] == ["qualification", "build"]
+    assert " ".join(publish["if"].split()) == (
+        "${{ !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' && "
+        "github.repository == 'benchristian88/atlas' && needs.qualification.result == 'success' && "
+        "needs.qualification.outputs.qualified-sha == github.sha && needs.build.result == 'success' && "
+        "needs.build.outputs.artifact-id != '' }}"
+    )
+    upload = build["steps"][-1]
+    assert upload["uses"] == "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+    assert upload["id"] == "upload" and "if" not in upload
+    assert upload["with"]["if-no-files-found"] == "error"
+    assert upload["with"]["name"] == "atlas-release-assets-${{ github.run_attempt }}"
+    assert build["outputs"] == {"artifact-id": "${{ steps.upload.outputs.artifact-id }}"}
+    download = publish["steps"][1]
+    assert download["uses"] == "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+    assert download["with"] == {"artifact-ids": "${{ needs.build.outputs.artifact-id }}", "path": "dist/release"}
+
+
+def test_manual_release_metadata_step_uses_exact_checkout_without_a_release_tag():
+    workflow = yaml.load((ROOT / ".github/workflows/release.yml").read_text(), Loader=yaml.BaseLoader)
+    step = next(step for step in workflow["jobs"]["build"]["steps"] if step.get("name", "").startswith("Validate metadata"))
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    env = {**os.environ, "EVENT_NAME": "workflow_dispatch", "RELEASE_TAG": "operator-dry-run",
+           "GITHUB_SHA": commit, "PATH": str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]}
+    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=ROOT, env=env,
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode == 0, result.stderr
+    env["GITHUB_SHA"] = "0" * 40
+    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=ROOT, env=env,
+                            capture_output=True, text=True, timeout=10)
+    assert result.returncode != 0
 
 
 @pytest.mark.parametrize("missing", ["apps/api/scripts/backup.py", "infra/nginx/native.conf", "infra/install/native_ingress.py"])
