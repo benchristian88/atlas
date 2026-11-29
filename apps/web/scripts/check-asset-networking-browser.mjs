@@ -53,7 +53,7 @@ async function run(browser, { width = 1440, theme = "dark", mode = "own", hostna
     let body = [], status = 200;
     if (path === "/auth/me") {
       const local = [...basePermissions, ...(mode === "asset-only" ? [] : viewPermissions),
-        ...(mode === "own" ? writePermissions : [])];
+        ...(mode === "own" ? [...writePermissions, "service_dependencies.view"] : [])];
       body = {
         id: id(99), display_name: "Fixture operator", email: "operator@example.test",
         theme_mode: theme, accent_colour: width === 800 ? "#2563EB" : width === 1024 ? "#7C3AED" : undefined,
@@ -141,6 +141,13 @@ async function run(browser, { width = 1440, theme = "dark", mode = "own", hostna
       assert.equal(await button(card, "Add interface").count(), 0);
       return;
     }
+    const scenario = page.getByRole("region", { name: "Dependency analysis", exact: true });
+    await scenario.waitFor();
+    const spacing = await scenario.evaluate(section => ({
+      actual: section.nextElementSibling.getBoundingClientRect().top - section.getBoundingClientRect().bottom,
+      grid: parseFloat(getComputedStyle(section.parentElement).rowGap),
+    }));
+    assert.equal(spacing.actual, spacing.grid, "Networking follows the scenario at the standard detail-page gap");
     assert.deepEqual((await terms.allTextContents()).slice(0, 3), ["Hostname", "Assigned Atlas Network", "Observed Proxmox attachment"]);
     assert.match(await eth0.innerText(), /IP not recorded · MAC 02:00:00:00:00:05/);
     const positions = await eth0.locator("dt").evaluateAll(terms => terms.map(term => term.getBoundingClientRect().toJSON()));

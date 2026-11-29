@@ -158,7 +158,26 @@ try {
     await expand.click();
     await page.getByRole("button", { name: "Depth 3", exact: true }).click();
     await graphNode(cluster).waitFor();
-    await page.locator(".graph-toolbar").getByRole("button", { name: `Preview unavailable for Service ${dns.name}`, exact: true }).click();
+    const details = page.getByRole("complementary", { name: "Graph inspector" });
+    const hideDetails = page.getByRole("button", { name: "Hide details panel", exact: true });
+    const showDetails = page.getByRole("button", { name: "Show details panel", exact: true });
+    await hideDetails.focus();
+    await page.keyboard.press("Enter");
+    await details.waitFor({ state: "detached" });
+    assert.equal(await showDetails.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
+    await details.getByRole("heading", { name: dns.name, exact: true }).waitFor();
+    assert.equal(await page.locator(".graph-toolbar").getByRole("button", { name: /^Preview unavailable/ }).count(), 0);
+    await details.getByRole("link", { name: "Open service", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    const preview = details.getByRole("button", { name: "Preview unavailable", exact: true });
+    assert.ok(await preview.evaluate(el => el === document.activeElement && el.matches(":focus-visible") &&
+      getComputedStyle(el).outlineStyle === "solid"));
+    const [scenarioRequest] = await Promise.all([
+      page.waitForRequest(request => new URL(request.url()).pathname === "/api/dependency-analysis"),
+      page.keyboard.press("Enter"),
+    ]);
+    assert.deepEqual(scenarioRequest.postDataJSON(), { focus_type: "service", focus_id: dns.entity_id, state: "unavailable" });
     await page.getByText(analysis.assumption, { exact: true }).waitFor();
     await graphNode(proxy).click();
     await page.locator(".graph-inspector").getByText("Explanation paths", { exact: true }).waitFor();
