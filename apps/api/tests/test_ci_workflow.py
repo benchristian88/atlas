@@ -41,8 +41,10 @@ def test_ci_triggers_required_checks_and_cancellation():
     assert ci["concurrency"]["cancel-in-progress"] == "true"
     assert "github.workflow" in ci["concurrency"]["group"]
     assert "github.event.pull_request.number || github.ref" in ci["concurrency"]["group"]
+    assert ci["env"]["ATLAS_CI_MODE"] == "shadow"
     jobs = ci["jobs"]
     assert {name: job["name"] for name, job in jobs.items() if "uses" not in job} == {
+        "change-policy": "CI change policy",
         "backend": "Backend / PostgreSQL", "root-security": "Backend / Root security",
         "frontend": "Frontend", "release-and-deployment-integrity": "Release & Deployment Integrity",
         "required": "Atlas CI Required",
@@ -53,13 +55,34 @@ def test_ci_triggers_required_checks_and_cancellation():
     }
     for job in shard_jobs.values():
         assert job["uses"] == "./.github/workflows/backend-shard.yml"
-    assert set(jobs["backend"]["needs"]) == {*shard_jobs, "root-security"}
-    assert set(jobs["required"]["needs"]) == {"backend", "frontend", "release-and-deployment-integrity"}
-    for name, job in jobs.items():
+    assert set(jobs["backend"]["needs"]) == {"change-policy", *shard_jobs, "root-security"}
+    assert set(jobs["required"]["needs"]) == {
+        "change-policy", "backend", "frontend", "release-and-deployment-integrity",
+    }
+    assert jobs["change-policy"]["outputs"] == {"policy": "${{ steps.selection.outputs.policy }}"}
+    assert jobs["change-policy"]["steps"][0]["with"]["fetch-depth"] == "0"
+    assert jobs["change-policy"]["steps"][1]["id"] == "selection"
+    assert not {"if", "needs"} & jobs["change-policy"].keys()
+    for name in ("backend", "required"):
+        assert jobs[name]["if"] == "always()"
+    for name in (*shard_jobs, "root-security", "frontend", "release-and-deployment-integrity"):
+        job = jobs[name]
+        assert job["needs"] == "change-policy"
+        policy = "needs.change-policy.outputs.policy"
+        skip = f"{policy} == 'documentation'"
+        if name in {*shard_jobs, "root-security"}:
+            skip = f"({skip} || {policy} == 'presentation')"
+        assert " ".join(job["if"].split()) == (
+            "${{ !cancelled() && !(github.event_name == 'pull_request' && "
+            f"needs.change-policy.result == 'success' && {skip}" + ") }}"
+        )
+    docs = jobs["required"]["steps"][-1]
+    assert docs["if"] == ("needs.change-policy.outputs.policy == 'documentation' || "
+                          "needs.change-policy.outputs.policy == 'presentation'")
+    assert "pytest apps/api/tests/test_repository_docs.py" in docs["run"]
+    for job in jobs.values():
         if "uses" not in job:
             assert job["runs-on"] == "ubuntu-24.04" and "timeout-minutes" in job
-        assert job.get("if") == ("always()" if name in {"backend", "required"} else None)
-        assert ("needs" in job) == (name in {"backend", "required"})
     reusable = workflow("backend-shard")
     assert set(reusable["on"]) == {"workflow_call"}
     assert reusable["on"]["workflow_call"]["outputs"]["inventory"]["value"] == "${{ jobs.regression.outputs.inventory }}"
@@ -239,6 +262,32 @@ def test_backend_cleanup_removes_credentials_and_attempts_both_clusters_on_failu
             assert commands == ["container inspect atlas-ci-postgres", "rm --force --volumes atlas-ci-postgres"]
 
 
+def gate_results(gate, policy):
+    needs = workflow()["jobs"][gate]["needs"]
+    jobs = {}
+    for name in needs:
+        skipped = (
+            gate == "backend" and name != "change-policy" and policy != "full"
+            or name in {"frontend", "release-and-deployment-integrity"} and policy == "documentation"
+        )
+        jobs[name] = {"result": "skipped" if skipped else "success", "outputs": {}}
+        if name.startswith("backend-") and not skipped:
+            jobs[name]["outputs"]["inventory"] = "a" * 64
+    jobs["change-policy"]["outputs"]["policy"] = policy
+    return jobs
+
+
+def run_gate(gate, jobs, *, mode=None, event="pull_request"):
+    configuration = workflow()
+    step = next(step for step in configuration["jobs"][gate]["steps"] if "ATLAS_CI_NEEDS" in step.get("env", {}))
+    return subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", step["run"]], cwd=ROOT,
+        env={**os.environ, "ATLAS_CI_NEEDS": json.dumps(jobs), "GITHUB_EVENT_NAME": event,
+             "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"]},
+        capture_output=True, text=True, timeout=10,
+    )
+
+
 @pytest.mark.parametrize("job_name,dependency,problem", [
     ("backend", None, None),
     ("backend", "backend-identity", "failure"),
@@ -247,6 +296,7 @@ def test_backend_cleanup_removes_credentials_and_attempts_both_clusters_on_failu
     ("backend", "root-security", "failure"),
     ("backend", "backend-general", "missing_inventory"),
     ("backend", "backend-general", "different_inventory"),
+    ("backend", "backend-general", "invalid_inventory"),
     ("backend", "root-security", "missing_dependency"),
     ("required", None, None),
     ("required", "backend", "failure"),
@@ -255,22 +305,240 @@ def test_backend_cleanup_removes_credentials_and_attempts_both_clusters_on_failu
     ("required", "frontend", "skipped"),
     ("required", "release-and-deployment-integrity", "cancelled"),
     ("required", "release-and-deployment-integrity", "missing_dependency"),
+    ("required", "change-policy", "missing_dependency"),
+    ("required", "change-policy", "missing_policy"),
+    ("required", "change-policy", "invalid_policy"),
+    ("required", "change-policy", "skipped"),
+    ("required", "change-policy", "failure"),
+    ("required", "change-policy", "cancelled"),
 ])
 def test_required_gate_shell(job_name, dependency, problem):
-    job = workflow()["jobs"][job_name]
-    jobs = {name: {"result": "success", "outputs": {"inventory": "a" * 64}} for name in job["needs"]}
+    jobs = gate_results(job_name, "full")
     if problem == "missing_inventory":
         jobs[dependency]["outputs"].clear()
     elif problem == "different_inventory":
         jobs[dependency]["outputs"]["inventory"] = "b" * 64
+    elif problem == "invalid_inventory":
+        for name in ("backend-identity", "backend-database", "backend-general"):
+            jobs[name]["outputs"]["inventory"] = "bad-digest"
+    elif problem == "missing_policy":
+        jobs[dependency]["outputs"].clear()
+    elif problem == "invalid_policy":
+        jobs[dependency]["outputs"]["policy"] = "invalid"
     elif problem == "missing_dependency":
         del jobs[dependency]
     elif problem:
         jobs[dependency]["result"] = problem
-    result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", runs(job)], cwd=ROOT,
-                            env={**os.environ, "ATLAS_CI_NEEDS": json.dumps(jobs)},
-                            capture_output=True, text=True, timeout=10)
+    result = run_gate(job_name, jobs)
     assert result.returncode == (1 if problem else 0), result.stderr
+
+
+DOC = "docs/product/status.md"
+OTHER_DOC = "docs/history/README.md"
+STYLE = "apps/web/components/onboarding-showcase.module.css"
+API = "apps/api/app/main.py"
+
+
+@pytest.fixture
+def git_comparison(tmp_path, monkeypatch):
+    repo = tmp_path / "comparison"
+    monkeypatch.chdir(tmp_path)
+    subprocess.run(["git", "init", "-q", "--object-format=sha1", str(repo)], check=True)
+    monkeypatch.chdir(repo)
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "CI fixture")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "ci@example.invalid")
+        monkeypatch.setenv(f"GIT_{role}_DATE", "2026-01-01T00:00:00Z")
+
+    def git(*args, input=None):
+        return subprocess.run(["git", *args], input=input, check=True, capture_output=True).stdout.decode().strip()
+
+    def tree(files):
+        directories = {}
+        records = []
+        for path, (mode, content) in files.items():
+            name, slash, trailing = path.partition("/")
+            if slash:
+                directories.setdefault(name, {})[trailing] = (mode, content)
+            else:
+                blob = git("hash-object", "-w", "--stdin", input=content.encode())
+                records.append(f"{mode} blob {blob}\t{name}\0")
+        records.extend(f"040000 tree {tree(children)}\t{name}\0" for name, children in directories.items())
+        return git("mktree", "-z", input="".join(records).encode())
+
+    def commit(files, message, *parents):
+        arguments = [argument for parent in parents for argument in ("-p", parent)]
+        return git("commit-tree", tree(files), "-m", message, *arguments)
+
+    def comparison(updates, *, earlier=None, merge_update=None):
+        initial = {DOC: ("100644", "prose"), STYLE: ("100644", "style"), API: ("100644", "api")}
+
+        def apply(files, edits):
+            return {
+                **{path: item for path, item in files.items() if path not in edits},
+                **{path: value if isinstance(value, tuple) else ("100644", value)
+                   for path, value in edits.items() if value is not None},
+            }
+
+        ancestor = commit(initial, "common ancestor")
+        base_delta = {"base-only-infrastructure": "unrelated change on base"}
+        base = commit(apply(initial, base_delta), "base advanced", ancestor)
+        earlier_files = apply(initial, earlier or {})
+        parent = commit(earlier_files, "earlier PR change", ancestor)
+        head_files = apply(earlier_files, updates)
+        head = commit(head_files, "latest PR change", parent)
+        tested = commit(apply(head_files, base_delta | (merge_update or {})), "tested merge", base, head)
+        git("update-ref", "HEAD", tested)
+        return {"base": {"sha": base}, "head": {"sha": head}}, tested
+
+    return comparison
+
+
+def run_selection(tmp_path, comparison, *, mode=None, event="pull_request"):
+    payload = tmp_path / "event.json"
+    output = tmp_path / "selection.out"
+    if comparison:
+        pull_request, tested = comparison
+        payload.write_text(json.dumps({"pull_request": pull_request}))
+    else:
+        tested = ""
+    configuration = workflow()
+    command = runs(configuration["jobs"]["change-policy"]).replace("infra/ci/change-policy.py",
+                                                                   shlex.quote(str(ROOT / "infra/ci/change-policy.py")))
+    result = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", command],
+        env={**os.environ, "GITHUB_EVENT_NAME": event, "GITHUB_EVENT_PATH": str(payload), "GITHUB_SHA": tested,
+             "GITHUB_OUTPUT": str(output), "ATLAS_CI_MODE": mode or configuration["env"]["ATLAS_CI_MODE"]},
+        capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    policy = re.fullmatch(r"policy=(full|documentation|presentation)\n", output.read_text())
+    assert policy
+    return policy[1], result.stdout
+
+
+@pytest.mark.parametrize("updates,expected", [
+    ({DOC: "edited prose"}, "documentation"),
+    ({OTHER_DOC: "added prose"}, "documentation"),
+    ({DOC: None}, "documentation"),
+    ({STYLE: "edited styles"}, "presentation"),
+    ({DOC: "edited prose", STYLE: "edited styles"}, "presentation"),
+    ({DOC: "edited prose", API: "edited code"}, "full"),
+    ({STYLE: "edited styles", API: None}, "full"),
+    ({DOC: None, OTHER_DOC: "prose"}, "documentation"),
+    ({DOC: None, "infra/notes.md": "prose"}, "full"),
+    ({API: None, OTHER_DOC: "api"}, "full"),
+    ({DOC: ("100755", "prose")}, "full"),
+    ({DOC: ("120000", "elsewhere")}, "full"),
+    ({}, "full"),
+])
+def test_classifies_real_git_diffs(git_comparison, tmp_path, updates, expected):
+    policy, _ = run_selection(tmp_path, git_comparison(updates), mode="selective")
+    assert policy == expected
+
+
+@pytest.mark.parametrize("path", [
+    "apps/api/migrations/versions/new.py", "apps/web/package.json", "apps/web/package-lock.json",
+    "SECURITY.md", "apps/web/lib/api.mjs", "apps/web/app/layout.js", "apps/web/app/globals.css",
+    "apps/web/components/mfa-security.module.css", "apps/runtime/ansible/requirements.lock",
+    "plugins/proxmox/connector.py", "vendor/sdk/requirements.txt", "infra/install/configuration.py",
+    ".github/workflows/ci.yml", "infra/ci/change-policy.py", "docs/deployment/installation.md",
+    "docs/architecture/integrations/contracts/README.md", "docs/examples/sample.py",
+    "docs/fixtures/generated.json", "docs/schemas/manifest.json", "docs/product/new.md",
+    "docs/product/status.md\napps/api/app/main.py",
+])
+def test_unlisted_paths_require_full_ci(git_comparison, tmp_path, path):
+    policy, _ = run_selection(tmp_path, git_comparison({path: "change"}), mode="selective")
+    assert policy == "full"
+
+
+@pytest.mark.parametrize("where", ["earlier_commit", "tested_merge"])
+def test_earlier_and_merge_only_changes_cannot_be_hidden(git_comparison, tmp_path, where):
+    arguments = {"earlier" if where == "earlier_commit" else "merge_update": {API: "changed code"}}
+    policy, _ = run_selection(tmp_path, git_comparison({DOC: "edited prose"}, **arguments), mode="selective")
+    assert policy == "full"
+
+
+@pytest.mark.parametrize("problem", ["payload", "missing_sha", "invalid_sha", "wrong_checkout", "shallow"])
+def test_unverifiable_comparisons_fall_back(git_comparison, tmp_path, monkeypatch, problem):
+    event, tested = git_comparison({DOC: "edited prose"})
+    if problem == "missing_sha":
+        event["head"]["sha"] = "0" * 40
+    elif problem == "invalid_sha":
+        event["base"]["sha"] = "HEAD"
+    elif problem == "wrong_checkout":
+        tested = event["head"]["sha"]
+    elif problem == "shallow":
+        clone = tmp_path / "shallow"
+        subprocess.run(["git", "clone", "-q", "--depth=1", "--no-local", str(Path.cwd()), str(clone)], check=True)
+        monkeypatch.chdir(clone)
+    policy, log = run_selection(tmp_path, None if problem == "payload" else (event, tested), mode="selective")
+    assert policy == "full"
+    assert "Falling back to full CI" in log
+
+
+@pytest.mark.parametrize("failure", [RuntimeError, subprocess.TimeoutExpired])
+def test_classifier_failure_runs_full_ci(tmp_path, monkeypatch, failure):
+    module = ci_module("change-policy")
+
+    def fail():
+        if failure is subprocess.TimeoutExpired:
+            raise failure(["git", "diff"], 30)
+        raise failure("injected classifier error")
+
+    monkeypatch.setattr(module, "classify_pull_request", fail)
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    output = tmp_path / "selection.out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    module.select("selective")
+    assert output.read_text() == "policy=full\n"
+
+
+@pytest.mark.parametrize("event", ["push", "workflow_dispatch", "workflow_call", "merge_group"])
+def test_non_pr_events_are_always_full(tmp_path, event):
+    policy, _ = run_selection(tmp_path, None, mode="selective", event=event)
+    assert policy == "full"
+    for gate in ("backend", "required"):
+        assert run_gate(gate, gate_results(gate, "full"), mode="selective", event=event).returncode == 0
+        for bypass in ("documentation", "presentation"):
+            assert run_gate(gate, gate_results(gate, bypass), mode="selective", event=event).returncode == 1
+
+
+@pytest.mark.parametrize("updates,candidate", [
+    ({DOC: "edited prose"}, "documentation"),
+    ({STYLE: "edited styles"}, "presentation"),
+    ({API: "edited code"}, "full"),
+])
+@pytest.mark.parametrize("mode", [None, "selective"], ids=["operational-shadow", "controlled-selective"])
+def test_policy_to_aggregate_contract(git_comparison, tmp_path, updates, candidate, mode):
+    policy, log = run_selection(tmp_path, git_comparison(updates), mode=mode)
+    assert f"candidate={candidate}" in log
+    assert policy == (candidate if mode == "selective" else "full")
+    for gate in ("backend", "required"):
+        result = run_gate(gate, gate_results(gate, policy), mode=mode)
+        assert result.returncode == 0, result.stderr
+        if mode is None and candidate != "full":
+            assert run_gate(gate, gate_results(gate, candidate)).returncode == 1
+
+
+@pytest.mark.parametrize("gate,policy,job,result", [
+    ("backend", "documentation", "root-security", "failure"),
+    ("backend", "documentation", "backend-general", "missing"),
+    ("backend", "presentation", "backend-identity", "cancelled"),
+    ("backend", "presentation", "backend-database", "success"),
+    ("required", "documentation", "frontend", "missing"),
+    ("required", "documentation", "release-and-deployment-integrity", "cancelled"),
+    ("required", "documentation", "backend", "skipped"),
+    ("required", "presentation", "frontend", "skipped"),
+    ("required", "presentation", "release-and-deployment-integrity", "failure"),
+])
+def test_selective_gates_require_the_exact_planned_results(gate, policy, job, result):
+    jobs = gate_results(gate, policy)
+    if result == "missing":
+        del jobs[job]
+    else:
+        jobs[job]["result"] = result
+    assert run_gate(gate, jobs, mode="selective").returncode == 1
 
 
 @pytest.mark.parametrize("problem", [
