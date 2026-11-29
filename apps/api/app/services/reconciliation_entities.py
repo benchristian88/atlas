@@ -2,8 +2,8 @@
 
 Source identities are opaque equality keys. Ownership comes from canonical source
 links and Interface configuration assertions, never from their spelling. The
-request-local index batches context/label lookups; rendering does not resolve or
-persist identities. Only the existing decision service writes accepted knowledge.
+request-local index batches context/label lookups. Optional icon suggestions
+read the canonical Asset resolver. Only the decision service writes knowledge.
 """
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ from app.models import (Asset, AssetInterface, AssetType, DataSource, EntitySour
 from app.schemas import ReconciliationItemResponse
 from app.services.predicate_definitions import predicate_label
 from app.services.asset_icons import icon_fields
+from app.services.entity_resolution import AssetIdentityCandidates
+from app.services.icon_provider import proposal_match
 from app.services.reconciliation_listing import filtered_items
 from app.services.proxmox_guest_bindings import (
     STALE_PROPOSAL, GuestBindings, attribution_epoch, historical_link,
@@ -98,6 +100,7 @@ def _decode(cursor, fingerprint):
 class EntityReview:
     def __init__(self, db, context, principal, *, snapshot=None):
         self.db, self.context, self.principal = db, context, principal
+        self.icon_inventory = {}
         query = filtered_items(context, principal, item_status=None).join(
             KnowledgeAssertion, KnowledgeAssertion.id == ReconciliationItem.assertion_id).where(
                 KnowledgeAssertion.customer_id == ReconciliationItem.customer_id,
@@ -405,7 +408,31 @@ class EntityReview:
             return link is not None and link.interface_owner_id in self.held_owners[scope]
         return False
 
-    def present_item(self, item):
+    def _icon_resolution(self, item):
+        from app.services.reconciliation import resolve_asset_proposal
+
+        scope = (item.customer_id, item.site_id)
+        if scope not in self.icon_inventory:
+            self.icon_inventory[scope] = AssetIdentityCandidates(self.db, *scope)
+        return resolve_asset_proposal(self.db, item, self.claims[item.id], inventory=self.icon_inventory[scope])
+
+    def icon_suggestion(self, item, *, resolve=None):
+        if not all(self.principal.can(key, item.customer_id, item.site_id) for key in ("assets.view", "assets.edit")):
+            return None
+        icon = proposal_match(item)
+        if icon is None:
+            return None
+        try:
+            resolution = (resolve or self._icon_resolution)(item)
+        except HTTPException as exc:
+            if exc.status_code != 409:
+                raise
+            return None
+        if resolution is not None and resolution.status == "unresolved":
+            return {"id": icon.id, "name": icon.name}
+        return None
+
+    def present_item(self, item, *, include_icon_suggestion=False):
         claim = self.claims[item.id]
         source = self.sources.get(claim.data_source_id)
         if source and (source.customer_id != item.customer_id or source.site_id not in {None, item.site_id}):
@@ -513,6 +540,9 @@ class EntityReview:
                 owner = self.target(item, claim, "asset", _object(claim.value_json).get("asset_external_id"))
                 if owner is None:
                     link_reason = "Accept or link the source Asset before linking its interface"
+        eligibility = self.eligibility(item)
+        if include_icon_suggestion and eligibility["can_accept"]:
+            result["icon_suggestion"] = self.icon_suggestion(item)
         return to_json_value({**result, "source_name": source.name if source else None,
                               "technical_identity": technical_identity,
                               "can_link_technical": technical_identity and link_reason is None,
@@ -524,7 +554,7 @@ class EntityReview:
                               "current": current, "version": self.version(item),
                               "warning": item.category.replace("_", " ").capitalize()
                               if item.entity_type != REVIEW_TYPE and item.category in {"contradiction", "possible_duplicate"} else None,
-                              **self.eligibility(item)})
+                              **eligibility})
 
     def matches(self, item, filters):
         status = filters.get("item_status", "open")
@@ -611,7 +641,7 @@ class EntityReview:
         if parent and parent.status in ACTIVE and parent.entity_type != REVIEW_TYPE and parent.id not in {row.id for row in decisions}:
             decisions.insert(0, parent)
         return to_json_value({"id": self.anchors[key], "customer_id": key[0], "site_id": key[1],
-                              **self.display(key), "parent": self.present_item(parent) if parent else None,
+                              **self.display(key), "parent": self.present_item(parent, include_icon_suggestion=True) if parent else None,
                               "default_expanded": bool(parent and parent.status in ACTIVE),
                               "matching_record_count": len(matching), "status_counts": dict(Counter(row.status for row in matching)),
                               "sections": sections, "accept_all_available": 0 < len(decisions) <= BULK_LIMIT,

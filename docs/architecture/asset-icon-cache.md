@@ -1,5 +1,53 @@
 # Secure locally cached Asset icons
 
+## Icon provider and index updates
+
+The Asset editor searches a local index of 3,065 names from the
+[selfh.st published index](https://raw.githubusercontent.com/selfhst/icons/b7abf9bc98f22bd2b29993b6260a4e73fcd32a58/index.json).
+Atlas pins selfh.st/icons revision `b7abf9bc98f22bd2b29993b6260a4e73fcd32a58`
+and records the upstream index SHA-256 in the bundled file. Atlas keeps the
+public name and path identifier, records full WebP and thumbnail availability
+from the pinned Git tree, and curates aliases and display names for a limited
+set of homelab products. See the [upstream licence](../../apps/api/app/icon_data/LICENSE.selfhst)
+and [third-party notices](../../THIRD-PARTY-NOTICES.md).
+
+The authenticated picker searches only the local index. At most 30 ranked
+matches are returned. Exact normalised text and compact forms rank above
+prefixes and partial terms. Selecting a result requests its preview from Atlas.
+Atlas retrieves only the index-verified
+`https://raw.githubusercontent.com/selfhst/icons/<revision>/sizes/webp-160/<id>.webp`
+path through the secure raster fetcher, with redirects disabled. The saved
+Asset URL uses `<revision>/webp/<id>.webp` and the ordinary Asset icon cache.
+The API sends no search term, Asset, Customer, Site, referrer or session data to
+the provider. Discovery runs and proposal reads make no provider requests.
+
+Previews use a process-local LRU of 64 entries, with at most two fetches in
+flight and 24 attempts per rolling minute per process. These fetches share the
+four-slot limit of the existing Asset cache. Concurrent requests for a preview
+already fetching receive a temporary unavailable response. A failed preview
+backs off for five minutes while its entry remains cached. Search and selection
+remain available during preview failure. Preview failure and eviction do not
+affect persisted Asset icons.
+
+To refresh the index:
+
+1. Select and review a full commit SHA in [selfhst/icons](https://github.com/selfhst/icons).
+   Download that revision's `index.json`, `LICENSE` and the public GitHub API
+   `repos/selfhst/icons/git/trees/<commit>?recursive=1` response to a temporary directory.
+   Review the upstream licence and keep `apps/api/app/icon_data/LICENSE.selfhst`
+   aligned.
+2. From the repository root, run
+   `python3 apps/api/scripts/update_asset_icon_index.py <commit> <index.json> <tree.json>`.
+   Review the metadata diff and the curated alias list in the generator.
+   Confirm the upstream named fields, check changed display names and aliases
+   for collisions, and exercise representative pinned full and thumbnail URLs.
+3. Run `tests/test_icon_provider.py` and `tests/test_release_distribution.py`
+   from the API test environment. Both Docker Compose and systemd release
+   archives contain the validated index and upstream licence. This update is a
+   maintainer operation. Running Atlas has no index refresh job.
+
+## Stored Asset icons
+
 The optional Asset icon URL (`Asset.icon_url` in the API) is an external source.
 Atlas retrieves a validated local copy when an authorized user first displays
 that Asset icon. Existing Assets need no edits. The list, detail header,

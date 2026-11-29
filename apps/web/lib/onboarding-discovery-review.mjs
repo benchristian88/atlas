@@ -37,6 +37,8 @@ export function sameReviewedProposal(left, right) {
   return left.version === right.version && left.batch_version === right.batch_version
     && left.batch_exclusion === right.batch_exclusion
     && left.can_accept === right.can_accept && left.can_link_technical === right.can_link_technical
+    && left.icon_suggestion?.id === right.icon_suggestion?.id
+    && left.icon_suggestion?.name === right.icon_suggestion?.name
     && left.identity_review?.expected_version === right.identity_review?.expected_version
     && left.identity_review?.replacement_expected_version === right.identity_review?.replacement_expected_version
     && JSON.stringify(left.identity_review?.actions) === JSON.stringify(right.identity_review?.actions);

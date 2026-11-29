@@ -62,3 +62,14 @@ test("continuation acknowledges outstanding, active and unavailable state indepe
   }
   assert.deepEqual(readUncertainReview("without-session-storage"), {});
 });
+
+test("only the explicit individual icon action adds an icon to the decision", () => {
+  const item = { id: "asset", version: "version", batch_version: "batch", icon_suggestion: { id: "immich", name: "Immich" } };
+  assert.equal(sameReviewedProposal(item, { ...item, icon_suggestion: null }), false);
+  const [, ordinary] = decisionRequest(item, "accept");
+  const [, approved] = decisionRequest(item, "accept", { approvedIconId: item.icon_suggestion.id });
+  assert.equal("approved_icon_id" in JSON.parse(ordinary.body), false);
+  assert.equal(JSON.parse(approved.body).approved_icon_id, "immich");
+  assert.deepEqual(reviewedBatch({ items: [item], sources: {}, eligible: 1 }, { offset: 0 }, "Site", {}).items,
+    [{ id: "asset", version: "batch" }]);
+});

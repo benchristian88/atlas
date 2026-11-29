@@ -5,6 +5,19 @@ Use a publicly reachable **HTTPS PNG, JPEG or WebP** URL on the standard HTTPS
 port. Save the Asset, display it, then reload after a few seconds to see its
 cached icon. Existing Assets with icon URLs work automatically without edits.
 
+**Find icon** searches Atlas's bundled selfh.st index by name or alias. Select
+a result to preview it, choose **Use icon** to populate the URL, and save the
+Asset as usual. You can select an icon even if its preview is unavailable.
+Search works when Atlas cannot reach the provider. Search terms and inventory
+details stay inside Atlas.
+
+For a newly discovered Asset, Reconciliation and Guided setup Discovery Review
+can offer a suggested icon. **Accept asset with suggested icon** approves the
+Asset and its presentation choice in one decision. Ordinary acceptance and
+bulk acceptance leave the icon unset on newly created Assets. Atlas asks
+you to review again if the proposal has become an association with an existing
+Asset while the review was open.
+
 Atlas securely retrieves the image once and keeps a local copy. Normal use of
 the Asset list, detail page, Knowledge Graph and dashboard then loads that copy
 from Atlas, without contacting the original icon provider.

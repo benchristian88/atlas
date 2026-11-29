@@ -370,3 +370,113 @@ def test_proxmox_identity_case_uses_canonical_comparison_and_decision(cases, mon
     assert result.status_code == 200, result.text
     assert result.json()["outcome"] == outcome
     assert row["id"] not in items(case.client.get(path).json())
+
+
+def test_icon_suggestion_is_an_optional_individual_presentation_decision(env, review_site, monkeypatch):
+    from unittest.mock import AsyncMock
+
+    from app.services import asset_icons, icon_provider
+
+    fetch = AsyncMock(side_effect=AssertionError("discovery tried to retrieve an icon"))
+    monkeypatch.setattr(asset_icons, "fetch_icon", fetch)
+    pair = review_site()
+    other = review_site()
+    actor = env.actor(GRANTS)
+    limited = env.actor(GRANTS - {"assets.edit"}, "site", pair.customer.id, pair.site.id)
+    outsider = env.actor(GRANTS, "site", other.customer.id, other.site.id)
+    state_at_review(actor, pair)
+    observe(actor, pair, asset("adguard-home-02"), asset("immich"), asset("uptime-kuma"), asset("server-01"))
+    proposals = {row["entity_name"]: row for row in page(actor, pair)["items"]}
+    adguard, immich = proposals["adguard-home-02"], proposals["immich"]
+    assert adguard["icon_suggestion"] == {"id": "adguard-home", "name": "AdGuard Home"}
+    assert proposals["server-01"]["icon_suggestion"] is None
+    limited_rows = page(limited, pair)["items"]
+    assert all(row["icon_suggestion"] is None for row in limited_rows)
+
+    denied = individual(limited, pair, immich, approved_icon_id="immich")
+    assert denied.status_code == 404
+    foreign = individual(outsider, other, immich, approved_icon_id="immich")
+    assert foreign.status_code == 404
+    wrong = individual(actor, pair, immich, approved_icon_id="adguard-home")
+    assert wrong.status_code == 409
+    malformed = individual(actor, pair, immich, approved_icon_id="../immich")
+    assert malformed.status_code == 422
+    no_version = actor.client.post(
+        f"/api/reconciliation-items/{immich['id']}/accept", headers=scope_headers(pair),
+        json={"approved_icon_id": "immich"})
+    assert no_version.status_code == 422
+
+    accepted = individual(actor, pair, adguard, approved_icon_id="adguard-home")
+    assert accepted.status_code == 200, accepted.text
+    assert individual(actor, pair, adguard, approved_icon_id="adguard-home").status_code == 409
+    plain = individual(actor, pair, immich)
+    assert plain.status_code == 200, plain.text
+    assert batch(actor, pair, proposals["uptime-kuma"], proposals["server-01"]).status_code == 200
+
+    with env.sessions() as db:
+        catalog = icon_provider.index()
+        for name, expected in {"adguard-home-02": catalog.source(catalog.icons["adguard-home"]),
+                               "immich": None, "uptime-kuma": None, "server-01": None}.items():
+            item = db.get(ReconciliationItem, UUID(proposals[name]["id"]))
+            assert item.status == "accepted"
+            assert db.get(Asset, item.entity_id).icon_url == expected
+            assert "icon_url" not in item.observed_value_json
+        assert not db.scalar(select(func.count()).select_from(KnowledgeAssertion).where(
+            KnowledgeAssertion.site_id == pair.site.id, KnowledgeAssertion.predicate == "icon_url"))
+        audit = db.scalar(select(AuditEvent).where(
+            AuditEvent.event_type == "reconciliation.accepted", AuditEvent.target_id == UUID(adguard["id"])))
+        assert audit.metadata_["approved_icon_provider_id"] == "adguard-home"
+    fetch.assert_not_called()
+
+
+def test_icon_approval_racing_manual_assignment_preserves_existing_icon(env, review_site, monkeypatch):
+    from app.routes import assets
+    from tests.test_discovery_review_batch_integrity_postgres import wait_for_postgres_lock
+
+    pair = review_site()
+    writer = env.actor(GRANTS | {"assets.create"})
+    reviewer = env.actor(GRANTS)
+    state_at_review(reviewer, pair)
+    observe(reviewer, pair, asset("homeassistant"))
+    [row] = page(reviewer, pair)["items"]
+    assert row["icon_suggestion"]["id"] == "home-assistant"
+    manual_url = "https://example.test/manual.webp"
+    written, waiting, release = Event(), Event(), Event()
+    commit, acquire = assets.commit, knowledge.lock_asset_identity_inventory
+    waiter_pids = []
+
+    def hold_write(db, *args):
+        written.set()
+        assert release.wait(5)
+        return commit(db, *args)
+
+    def report_wait(db, *args, **kwargs):
+        assert kwargs["exclusive"]
+        waiter_pids.append(db.scalar(select(func.pg_backend_pid())))
+        waiting.set()
+        return acquire(db, *args, **kwargs)
+
+    monkeypatch.setattr(assets, "commit", hold_write)
+    monkeypatch.setattr(knowledge, "lock_asset_identity_inventory", report_wait)
+    with ThreadPoolExecutor(2) as pool:
+        manual = pool.submit(writer.client.post, "/api/assets", headers=scope_headers(pair), json={
+            "name": "homeassistant", "customer_id": str(pair.customer.id), "site_id": str(pair.site.id),
+            "asset_type": "virtual_machine", "icon_url": manual_url,
+        })
+        try:
+            assert written.wait(5)
+            decision = pool.submit(individual, reviewer, pair, row, approved_icon_id="home-assistant")
+            assert waiting.wait(5)
+            wait_for_postgres_lock(env, waiter_pids[0])
+        finally:
+            release.set()
+        stored = manual.result(timeout=8)
+        denied = decision.result(timeout=8)
+    assert stored.status_code == 201, stored.text
+    assert denied.status_code == 409, denied.text
+    [current] = page(reviewer, pair)["items"]
+    assert current["icon_suggestion"] is None
+    assert current["batch_identity"]["action"] == "associate"
+    with env.sessions() as db:
+        assert db.get(Asset, UUID(stored.json()["id"])).icon_url == manual_url
+        assert db.get(ReconciliationItem, UUID(row["id"])).status == "open"

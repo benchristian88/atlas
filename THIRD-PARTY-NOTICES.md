@@ -34,6 +34,14 @@ No third-party implementation is relicensed as Atlas-authored Connector code.
 External Asset icon sources are operator-selected. Confirm permission to use
 their artwork; Atlas does not grant rights to third-party logos.
 
+The Asset icon picker includes an adapted metadata index from
+[selfh.st/icons](https://github.com/selfhst/icons) at
+`b7abf9bc98f22bd2b29993b6260a4e73fcd32a58`. The collection is credited to
+selfh.st under [CC BY 4.0](apps/api/app/icon_data/LICENSE.selfhst). Atlas selects
+metadata fields, normalises the index schema and adds reviewed aliases. Atlas
+retrieves individual operator-selected artwork on demand. Logos may carry
+separate third-party rights.
+
 The separate `atlas-connector-sdk` and official `atlas-connectors` projects use
 Apache-2.0 under the accepted ownership boundary. Atlas and its runtime source
 remain AGPL-3.0-only. The exact SDK 1.1.0 wheel and hash lock are in

@@ -299,7 +299,8 @@ export function OnboardingDiscoveryReview({ customer, site, canManage, canAdvanc
           : <ReconciliationProposalDetails item={selected} busy={unavailable || Boolean(uncertain[item.id])}
               canLinkAsset={canLinkAssets && item.can_reject && item.entity_type === "asset" && ["newly_discovered", "possible_duplicate"].includes(item.category)}
               assets={assets || []} loadAssets={loadAssets} onReview={reviewPrerequisite}
-              decide={(record, action, disposition) => disposition === "retire" ? confirm({ retirement: record }) : individual(record, action, { disposition })}
+              decide={(record, action, disposition, approvedIconId) => disposition === "retire"
+                ? confirm({ retirement: record }) : individual(record, action, { disposition, approvedIconId })}
               decideIdentity={(record, outcome, reason) => individual(record, "identity-decision", { outcome, reason })}
               technicalChoices={technicalChoices} loadTechnicalChoices={loadTechnicalChoices}
               linkSelections={linkSelections} setLinkSelections={setLinkSelections}

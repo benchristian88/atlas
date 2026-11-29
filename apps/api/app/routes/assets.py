@@ -9,6 +9,7 @@ from app.authorization import (
     Principal,
     RequestContext,
     refresh_principal,
+    require_any_permission,
     require_permission,
     require_scope,
     scope_condition,
@@ -43,9 +44,44 @@ from app.services.manual_knowledge import (
 from app.services.knowledge_locks import concurrent_decision, lock_asset_identity_inventory
 from app.services.service_relationship_scope import incompatible_incoming_move
 
-from app.services import asset_icons
+from app.services import asset_icons, icon_previews, icon_provider
 
 router = APIRouter(prefix="/assets", tags=["assets"])
+
+
+def _picker_index():
+    catalog = icon_provider.index()
+    if catalog is None:
+        raise HTTPException(503, "The bundled icon provider is unavailable")
+    return catalog
+
+
+@router.get("/icon-provider/search")
+def search_asset_icons(
+    response: Response,
+    q: str = Query("", max_length=96),
+    principal: Principal = Depends(require_any_permission("assets.create", "assets.edit")),
+):
+    catalog = _picker_index()
+    response.headers["Cache-Control"] = "no-store"
+    return [{"id": icon.id, "name": icon.name, "aliases": icon.aliases,
+             "source_url": catalog.source(icon), "preview": icon.preview} for icon in catalog.search(q)]
+
+
+@router.get("/icon-provider/preview/{icon_id}")
+def get_icon_preview(
+    icon_id: str,
+    principal: Principal = Depends(require_any_permission("assets.create", "assets.edit")),
+):
+    catalog = _picker_index()
+    icon = catalog.icons.get(icon_id) if len(icon_id) <= icon_provider.MAX_ID_LENGTH else None
+    if not icon or not icon.preview:
+        raise HTTPException(404, "Icon preview not found")
+    data = icon_previews.cache.get(catalog.source(icon, preview=True))
+    headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+    if data is None:
+        return Response(status_code=503, headers=headers)
+    return Response(data, media_type="image/png", headers=headers)
 
 
 def customer_and_site(

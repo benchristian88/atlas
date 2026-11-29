@@ -117,6 +117,8 @@ class DiscoveryReview:
         if resolution is not None:
             identity = ({"action": "associate", "asset_name": resolution.asset.name}
                         if resolution.asset else {"action": "create"})
+        if result["can_accept"]:
+            result["icon_suggestion"] = self.review.icon_suggestion(item, resolve=self.asset_resolution)
         return {**result, "entity_name": name,
                 "batch_version": self.batch_version(item) if reason is None else None, "batch_exclusion": reason,
                 "batch_identity": identity}

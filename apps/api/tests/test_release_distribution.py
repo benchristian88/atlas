@@ -78,11 +78,16 @@ def test_package_contents_identity_modes_and_installer_paths(packages, tmp_path)
         assert (tree / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
         fixture = "apps/api/app/onboarding_data/homelab-v1.json"
         assert (tree / fixture).read_bytes() == (ROOT / fixture).read_bytes()
+        for name in ("selfhst.json", "LICENSE.selfhst"):
+            path = Path("apps/api/app/icon_data") / name
+            assert (tree / path).read_bytes() == (ROOT / path).read_bytes()
         subprocess.run([sys.executable, "-c", """
 from unittest.mock import patch
 from app.services.homelab_catalogue import load_catalogue
+from app.services.icon_provider import load_index
 with patch("socket.getaddrinfo", side_effect=AssertionError("offline fixture attempted network access")):
     assert len(load_catalogue().associations) == 42
+    assert load_index().match("homeassistant").id == "home-assistant"
 """], cwd=tree / "apps/api", check=True, capture_output=True)
         for name in ("apps/api/app/services/catalogue_source.py", "apps/api/app/services/trusted_catalogue.py",
                      "apps/api/migrations/versions/20261021_0031_official_catalogue.py",

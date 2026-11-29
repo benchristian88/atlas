@@ -41,6 +41,7 @@ from app.schemas import (
     LifecycleReasonRequest,
     ProxmoxIdentityDecisionRequest,
     ProxmoxIdentityDecisionResponse,
+    ReconciliationAcceptRequest,
     ReconciliationDecisionRequest,
     ReconciliationLinkAssetRequest,
     ReconciliationLinkTechnicalRequest,
@@ -84,6 +85,7 @@ from app.services.reconciliation_listing import filtered_items, initial_fact_con
 from app.services.proxmox_guest_bindings import STALE_PROPOSAL, GuestBindings
 from app.services.reconciliation_entities import EntityReview, entity_page, item_version, SECTION_LIMIT
 from app.services.discovery_review import DiscoveryReview
+from app.services import icon_provider
 from app.services.proxmox_guest_identity import (
     PRESENCE_PREDICATE, REVIEW_LABEL, REVIEW_REQUIRED, REVIEW_TYPE, proposal_guest_keys,
 )
@@ -907,7 +909,7 @@ def _changes_asset_identity(item):
 
 
 def _decision_item(db: Session, principal: Principal, item_id: uuid.UUID, expected_version=None, context=None,
-                   *, asset_id=None, technical_id=None, accepting=False) -> tuple[ReconciliationItem, Principal]:
+                   *, asset_id=None, technical_id=None, accepting=False, exclusive_inventory=False) -> tuple[ReconciliationItem, Principal]:
     item = db.get(ReconciliationItem, item_id)
     if item is None:
         raise not_found("Reconciliation item")
@@ -919,7 +921,7 @@ def _decision_item(db: Session, principal: Principal, item_id: uuid.UUID, expect
                     or (context.site_id and context.site_id != item.site_id)):
         raise not_found("Reconciliation item")
     if accepting and _changes_asset_identity(item):
-        lock_asset_identity_inventory(db, item.site_id)
+        lock_asset_identity_inventory(db, item.site_id, exclusive=exclusive_inventory)
     # Sources, canonical subjects, items, assertions; shared with group decisions.
     _lock_decision_sources(db, [item_id])
     _lock_decision_targets(db, [item], asset_id=asset_id, technical_id=technical_id)
@@ -963,8 +965,12 @@ def _audit_decision(
     principal: Principal,
     item: ReconciliationItem,
     action: str,
+    approved_icon_id: str | None = None,
 ) -> None:
     customer = db.get(Customer, item.customer_id)
+    metadata = {"category": item.category, "entity_type": item.entity_type, "entity_id": item.entity_id}
+    if approved_icon_id is not None:
+        metadata["approved_icon_provider_id"] = approved_icon_id
     add_audit_event(
         db,
         action=f"reconciliation.{action}",
@@ -975,11 +981,7 @@ def _audit_decision(
         customer_id=item.customer_id,
         site_id=item.site_id,
         summary=f"Reconciliation item {action}",
-        metadata={
-            "category": item.category,
-            "entity_type": item.entity_type,
-            "entity_id": item.entity_id,
-        },
+        metadata=metadata,
         request=request,
     )
 
@@ -992,11 +994,20 @@ def _specialized_acceptance_permission(item):
     return None
 
 
-def _apply_acceptance(db, item, request, principal, payload):
+def _apply_acceptance(db, item, request, principal, payload, *, approved_icon_id=None):
     """One authorization, decision, Changes/completeness and audit path."""
     if permission := _specialized_acceptance_permission(item):
         require_scope(principal, permission, item.customer_id, item.site_id,
                       hide_existence=permission != "relationships.create")
+    icon_url = None
+    if approved_icon_id is not None:
+        for permission in ("reconciliation.view", "assets.view", "assets.edit"):
+            require_scope(principal, permission, item.customer_id, item.site_id, hide_existence=True)
+        suggestion = icon_provider.proposal_match(item)
+        catalog = icon_provider.index()
+        if suggestion is None or suggestion.id != approved_icon_id:
+            raise HTTPException(409, "The suggested icon changed; refresh and review this proposal")
+        icon_url = catalog.source(suggestion)
     accepted = accept_item(
             db,
             item,
@@ -1004,6 +1015,7 @@ def _apply_acceptance(db, item, request, principal, payload):
             disposition=payload.disposition if payload else None,
             reason=payload.reason if payload else None,
             exception_review_at=payload.exception_review_at if payload else None,
+            new_asset_icon_url=icon_url,
         )
     if payload and payload.reason is not None:
         item.decision_reason = payload.reason
@@ -1018,7 +1030,8 @@ def _apply_acceptance(db, item, request, principal, payload):
             endpoint = db.get(Asset, endpoint_id)
             if endpoint:
                 evaluate_asset_safely(db, endpoint, trigger_context="reconciliation_relationship_accepted", actor_user_id=principal.user.id)
-    _audit_decision(db, request=request, principal=principal, item=item, action="accepted")
+    _audit_decision(db, request=request, principal=principal, item=item, action="accepted",
+                    approved_icon_id=approved_icon_id)
 
 
 @router.post("/reconciliation-items/{item_id}/identity-decision", response_model=ProxmoxIdentityDecisionResponse)
@@ -1036,20 +1049,27 @@ def decide_proxmox_identity(item_id: uuid.UUID, payload: ProxmoxIdentityDecision
 def accept_reconciliation_item(
     item_id: uuid.UUID,
     request: Request,
-    payload: ReconciliationDecisionRequest | None = None,
+    payload: ReconciliationAcceptRequest | None = None,
     principal: Principal = Depends(require_permission("reconciliation.decide")),
     db: Session = Depends(get_db),
     context: RequestContext = None,
 ):
+    approved_icon_id = payload.approved_icon_id if payload else None
+    if approved_icon_id is not None and payload.expected_version is None:
+        raise HTTPException(422, "Icon approval requires a reviewed proposal version")
     item, principal = _decision_item(db, principal, item_id, payload.expected_version if payload else None, context,
-                                     accepting=True)
+                                     accepting=True, exclusive_inventory=approved_icon_id is not None)
     if item.category == "no_longer_observed" and not (payload and payload.expected_version):
         raise HTTPException(409, "Absence decisions require a reviewed proposal version; refresh before deciding")
     try:
-        _apply_acceptance(db, item, request, principal, payload)
+        _apply_acceptance(db, item, request, principal, payload, approved_icon_id=approved_icon_id)
     except RelationshipResolutionError as exc:
         db.rollback()
         return JSONResponse(status_code=409, content=exc.payload)
+    if approved_icon_id is not None:
+        principal = _refresh_decision_principal(db, principal)
+        for permission in ("reconciliation.view", "reconciliation.decide", "assets.view", "assets.edit"):
+            require_scope(principal, permission, item.customer_id, item.site_id, hide_existence=True)
     commit(db, "Reconciliation decision")
     db.refresh(item)
     return reconciliation_response(db, item, principal)

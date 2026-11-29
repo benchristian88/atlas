@@ -1158,6 +1158,11 @@ class ReconciliationBlocker(BaseModel):
     reason: str
 
 
+class AssetIconSuggestion(BaseModel):
+    id: str
+    name: str
+
+
 class ReconciliationReviewItem(ReconciliationItemResponse):
     label: str
     proposed: Any | None
@@ -1172,6 +1177,7 @@ class ReconciliationReviewItem(ReconciliationItemResponse):
     can_link_technical: bool = False
     link_asset_id: uuid.UUID | None = None
     link_blocked_reason: str | None = None
+    icon_suggestion: AssetIconSuggestion | None = None
 
 
 class ReconciliationReviewSection(BaseModel):
@@ -1310,6 +1316,10 @@ class ReconciliationDecisionRequest(BaseModel):
         "exception",
     ] | None = None
     exception_review_at: datetime | None = None
+
+
+class ReconciliationAcceptRequest(ReconciliationDecisionRequest):
+    approved_icon_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
 class ReconciliationSummaryResponse(BaseModel):
