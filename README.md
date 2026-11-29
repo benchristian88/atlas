@@ -48,8 +48,9 @@ documentation, screenshots and security/release qualification. Guided onboarding
 is implemented and enabled by default in this source tree. Independent acceptance,
 PR CI and release publication are separate gates. There is no promised release date.
 
-The Proxmox adapter and vendor-neutral plugin contracts exist, but live
-configure/test/run/reconcile operation is not yet an end-to-end product feature.
+Atlas bundles Proxmox 0.2.2 for Test Connection and read-only discovery. Guided
+setup and Integrations share package activation, exact-version mappings and
+configuration. Live source and native/systemd qualification remain open.
 See the [project status](docs/product/status.md) and
 [feature reference](docs/product/feature-ledger.md) for current boundaries.
 

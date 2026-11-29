@@ -74,16 +74,19 @@ def path_for(store, package):
     return store.root / package.connector_id / package.version / package.bundle_digest[7:]
 
 
-def test_offline_bootstrap_distinguishes_probe_package_from_unreleased_sources():
+def test_offline_bootstrap_distinguishes_discovery_package_from_unreleased_sources():
     service = CatalogueService()
-    entries = service.entries(runtime=runtime())
+    root = Path(__file__).resolve().parents[3]
+    baseline = json.loads((root / "apps/runtime/ansible/baseline.json").read_bytes())
+    entries = service.entries(runtime=baseline | {"status": "healthy"})
     assert {entry["connector_id"] for entry in entries} == {"proxmox", "docker", "unifi-network"}
     for entry in entries:
         if entry["connector_id"] == "proxmox":
             assert entry["state"] == "installable"
             assert entry["package_available"] and entry["verification_status"] == "verified"
-            assert entry["capabilities"]["discover"] is False
-            assert entry["source_versions"]["qualification"] == "unqualified"
+            assert entry["version"] == "0.2.2"
+            assert entry["capabilities"]["discover"] == "read_only"
+            assert entry["source_versions"]["qualification"] == "qualified"
         else:
             assert entry["state"] == "unavailable"
             assert entry["version"] is None and entry["package_available"] is False

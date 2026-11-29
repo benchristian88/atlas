@@ -7,6 +7,35 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const apiDirectory = fileURLToPath(new URL("../../api/", import.meta.url));
 
+export async function resolveProxmoxBrowserMappings(page, api, version) {
+  const endpoint = `${api}/connector-mappings/proxmox`;
+  const context = page.context();
+  const mappings = await context.request.get(`${endpoint}?version=${version}`);
+  assert.equal(mappings.status(), 200);
+  const state = await mappings.json();
+  assert.equal(state.version, version);
+  const required = state.mappings.filter(row => row.required && !row.resolved);
+  const categories = await context.request.get(`${api}/asset-categories`);
+  assert.equal(categories.status(), 200);
+  const [category] = await categories.json();
+  // Use test-only reference types to exercise an explicit operator mapping.
+  const key = row => `browser_test_${row.source_key.split(".").at(-1)}`;
+  for (const row of required) {
+    const asset = row.kind === "asset";
+    const type = await context.request.post(`${api}/${asset ? "asset-types" : "relationship-types"}`, {
+      data: { key: key(row), name: `Browser test ${row.label}`,
+        ...(asset ? { category_id: category.id } : { source_label: row.label, target_label: row.label }) },
+    });
+    assert.equal(type.status(), 201);
+  }
+  await page.reload();
+  for (const row of required) {
+    const changed = page.waitForResponse(response => response.url() === endpoint && response.request().method() === "PUT");
+    await page.getByRole("combobox", { name: `Map ${row.label}` }).selectOption(key(row));
+    assert.equal((await changed).status(), 200);
+  }
+}
+
 async function waitForSettledRun(context, api, id, expected) {
   const deadline = Date.now() + 30_000;
   while (Date.now() < deadline) {
@@ -60,11 +89,20 @@ export async function checkIntegrations({ a, b, c, origin, api, output, workshop
   const refreshPath = "**/api/integration-catalogue/refresh";
   await page.route(refreshPath, route => route.fulfill({ json: { result: "failed", code: "source_unavailable" } }), { times: 1 });
   await action(page, "Refresh catalogue").click();
-  await page.getByRole("alert").filter({ hasText: "The official catalogue could not be verified." }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "Atlas could not reach the official catalogue." }).waitFor();
   assert.equal(calls.filter(path => path.endsWith("/refresh")).length, 1);
   assert.ok(await action(card("i3-fixture"), "Configure").isEnabled());
 
-  await action(card("proxmox"), "Install").click();
+  const install = action(card("proxmox"), "Install");
+  await install.waitFor();
+  if (await card("proxmox").getByText(/Required mappings for/).isVisible()) {
+    assert.ok(await install.isDisabled());
+    await card("proxmox").getByRole("link", { name: "Resolve mappings", exact: true }).click();
+    await heading(page, "Connector mappings").waitFor();
+    await resolveProxmoxBrowserMappings(page, api, new URL(page.url()).searchParams.get("version"));
+    await page.getByRole("link", { name: "Return to Guided setup" }).click();
+  }
+  await install.click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   await dialog.getByText("Package activation applies to the entire Atlas instance.").waitFor();

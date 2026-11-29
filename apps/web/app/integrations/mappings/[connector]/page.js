@@ -7,16 +7,28 @@ import { PageHeader } from "../../../../components/page-header";
 import { Button } from "../../../../components/button";
 import { DataTable } from "../../../../components/data-table";
 import { apiRequest } from "../../../../lib/api";
+import { guidedSetupReturnPath } from "../../../../lib/integrations.mjs";
 
 export default function ConnectorMappings({ params }) {
   const { connector } = use(params), query = useSearchParams(), auth = useAuth();
+  const version = query.get("version");
+  const returnTo = guidedSetupReturnPath(query.get("returnTo"));
   const allowed = auth.hasGlobalPermission("integration_runtime.manage");
   const [state, setState] = useState(null), [types, setTypes] = useState({ asset: [], relationship: [] }), [error, setError] = useState(""), [busy, setBusy] = useState(false);
-  async function load() { const [mapped, asset, relationship] = await Promise.all([apiRequest(`/connector-mappings/${encodeURIComponent(connector)}${query.get("version") ? `?version=${encodeURIComponent(query.get("version"))}` : ""}`, { omitContext: true }), apiRequest("/asset-types", { omitContext: true }), apiRequest("/relationship-types", { omitContext: true })]); setState(mapped); setTypes({ asset, relationship }); }
-  useEffect(() => { if (allowed) load().catch(reason => setError(reason.message)); }, [allowed, connector]);
+  useEffect(() => {
+    if (!allowed) return;
+    const controller = new AbortController();
+    const options = { omitContext: true, signal: controller.signal };
+    setState(null); setError("");
+    Promise.all([apiRequest(`/connector-mappings/${encodeURIComponent(connector)}${version ? `?version=${encodeURIComponent(version)}` : ""}`, options),
+      apiRequest("/asset-types", options), apiRequest("/relationship-types", options)])
+      .then(([mapped, asset, relationship]) => { if (!controller.signal.aborted) { setState(mapped); setTypes({ asset, relationship }); } })
+      .catch(reason => { if (!controller.signal.aborted) setError(reason.message); });
+    return () => controller.abort();
+  }, [allowed, connector, version]);
   async function change(row, target_key, ignored = false) { setBusy(true); setError(""); try { setState(await apiRequest(`/connector-mappings/${encodeURIComponent(connector)}`, { method: "PUT", omitContext: true, body: JSON.stringify({ version: state.version, kind: row.kind, source_key: row.source_key, target_key: target_key || null, ignored }) })); } catch (reason) { setError(reason.message); } finally { setBusy(false); } }
   if (!allowed) return <AccessDenied />;
-  return <div><PageHeader title="Connector mappings" description={`${connector}${state ? ` · ${state.version}` : ""} · instance-global mappings shared by every connection.`} actions={<Button href="/integrations?tab=catalogue">Connector catalogue</Button>} />
+  return <div><PageHeader title="Connector mappings" description={`${connector}${state ? ` · ${state.version}` : ""} · instance-global mappings shared by every connection.`} actions={returnTo ? <Button href={returnTo}>Return to Guided setup</Button> : <Button href="/integrations?tab=catalogue">Connector catalogue</Button>} />
     {error && <div className="error-banner" role="alert">{error}</div>}
     <p>Required classes must map to active reference data before activation. Only exact stable-key recommendations map automatically.</p>
     <DataTable label="Global Connector mappings" loading={!state && !error} rows={(state?.mappings || []).map(row => ({ ...row, id: `${row.kind}:${row.source_key}` }))} columns={[

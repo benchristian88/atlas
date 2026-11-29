@@ -12,8 +12,10 @@ from app.services.connector_contracts import (ConnectorPackageError, SDK_VERSION
     bootstrap_manifest_root, strict_json, validate_manifest, version_in_range)
 from app.services.connector_verification import BootstrapReleaseVerifier, OfficialBundleVerifier
 
-BOOTSTRAP_DIGEST = "641361fd2a41ab5f36ff542b9fef7f8b5080cffc3c71b9016bcad8a4acee71ed"
+BOOTSTRAP_DIGEST = "0d7dbb180fb3c7cce5d41230d3632b3b84ea1f90e1e4d510f601b763100542f6"
 BOOTSTRAP_PATH = Path(__file__).resolve().parents[1] / "integration_bootstrap/catalogue.json"
+# Exact immutable tuple authenticated with the packaged Catalogue 2 evidence.
+BOOTSTRAP_OFFICIAL_ASSETS = {("proxmox", "0.2.2"): ("proxmox-v0.2.2", 693849044)}
 
 
 class CatalogueUnavailable(ConnectorPackageError):
@@ -30,6 +32,37 @@ class CataloguePackage:
     package_available: bool
     archive_path: Path | None = None
     display: dict | None = None
+
+
+BUNDLED_CONFLICT_MESSAGES = {
+    "bundled_package_withdrawn": "The official catalogue withdrew this package. Choose an eligible Connector release.",
+    "bundled_package_identity_conflict": "This package conflicts with retained official release identity. Choose a verified eligible release.",
+    "historical_bundle_requires_recovery": "This historical package requires an authorized recovery handoff.",
+}
+
+
+def bundled_official_conflict(package, history):
+    from app.services.trusted_catalogue import release_identity_digest
+
+    known = history.get(f"{package.connector_id}/{package.version}")
+    if known is None:
+        return None
+    if known["withdrawn"]:
+        return "bundled_package_withdrawn"
+    asset = BOOTSTRAP_OFFICIAL_ASSETS.get((package.connector_id, package.version))
+    if asset is None or known["digest"] != release_identity_digest({
+            "manifest": package.manifest, "release_tag": asset[0], "release_asset_id": asset[1]}):
+        return "bundled_package_identity_conflict"
+    return None
+
+
+def require_bundled_eligible(db, package):
+    from app.services.trusted_catalogue import validated_checkpoint_for_activation
+
+    state = validated_checkpoint_for_activation(db)
+    conflict = bundled_official_conflict(package, state.identity_history)
+    if conflict:
+        raise CatalogueUnavailable(conflict)
 
 
 def compatibility(manifest: dict, runtime: dict | None, *, atlas_version: str | None = None) -> dict:
@@ -93,7 +126,7 @@ def compatibility(manifest: dict, runtime: dict | None, *, atlas_version: str | 
     return {"state": "compatible", "message": "Compatible with the approved local runtime baseline."}
 
 
-def accepted_official_metadata(db):
+def accepted_official_metadata(db, *, include_mapping_requirements=False):
     """Global accepted metadata with separately approved review eligibility.
 
     Metadata never enters the bootstrap facade. The remote installer independently
@@ -111,6 +144,7 @@ def accepted_official_metadata(db):
             for entry in parse_official_catalogue(revision.original_bytes).document["entries"]]
     from app.services import catalogue_future_authorization as future
     if future.APPROVED_FUTURE_POLICY is not None:
+        from app.services.connector_mappings import unresolved_required_mappings
         from app.services.remote_connector_packages import select_remote
         for entry in entries:
             try:
@@ -118,6 +152,8 @@ def accepted_official_metadata(db):
                 entry.update(eligible_for_install=True, catalogue_sequence=selected.sequence,
                     catalogue_digest=selected.catalogue_digest, release_asset_id=selected.asset_id,
                     digest=selected.package.bundle_digest.removeprefix('sha256:'))
+                if include_mapping_requirements:
+                    entry["required_unresolved_mappings"] = unresolved_required_mappings(db, selected.package.manifest)
             except ConnectorPackageError:
                 entry['eligible_for_install'] = False
     return entries
@@ -129,7 +165,7 @@ def catalogue_manifest(db, connector_id, version):
     installed = db.get(InstalledConnectorPackage, connector_id)
     if installed is not None and (version is None or installed.version == version):
         from app.services.integration_connections import installed_manifest
-        return installed_manifest(db, connector_id, for_execution=False)[1]
+        return installed_manifest(db, connector_id, for_execution=False, check_mappings=False)[1]
     try:
         return catalogue.get(connector_id, version).manifest
     except CatalogueUnavailable:
@@ -251,6 +287,21 @@ class CatalogueService:
             raise CatalogueUnavailable("connector_not_in_catalogue")
         return max(matching, key=lambda package: Version(package.version or "0.0.0-0"))
 
+    def is_historical_bundle(self, connector_id: str, version: str) -> bool:
+        _, packages = self._load()
+        versions = {package.version for package in packages
+                    if package.connector_id == connector_id and package.package_available}
+        return version in versions and any(Version(version) < Version(candidate) for candidate in versions)
+
+    def current_packages(self) -> list[CataloguePackage]:
+        _, packages = self._load()
+        latest = {}
+        for package in packages:
+            current = latest.get(package.connector_id)
+            if current is None or Version(package.version or "0.0.0-0") > Version(current.version or "0.0.0-0"):
+                latest[package.connector_id] = package
+        return list(latest.values())
+
     def verifier(self) -> OfficialBundleVerifier:
         index, packages = self._load()
         approved = frozenset((package.connector_id, package.version, package.bundle_digest)
@@ -258,10 +309,9 @@ class CatalogueService:
         return OfficialBundleVerifier(BootstrapReleaseVerifier(approved, index["release_identity"]))
 
     def entries(self, *, runtime: dict | None = None, installed: Mapping[str, object] | None = None) -> list[dict]:
-        _, packages = self._load()
         installed = installed or {}
         entries = []
-        for package in packages:
+        for package in self.current_packages():
             display = package.display
             current = installed.get(package.connector_id)
             installed_version = current.get("version") if isinstance(current, dict) else getattr(current, "version", None)
@@ -306,7 +356,7 @@ class CatalogueService:
         index, _ = self._load()
         return {"source": "bootstrap", "catalogue_version": index["catalogue_version"],
                 "verification_status": "metadata_verified", "refresh_supported": False,
-                "message": "Offline catalogue with a pinned Proxmox connection probe. Discovery packages and remote installation remain unqualified."}
+                "message": "Offline catalogue with a pinned Proxmox connection test and read-only discovery package."}
 
 
 catalogue = CatalogueService()

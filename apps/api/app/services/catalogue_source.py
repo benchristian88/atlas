@@ -155,11 +155,11 @@ class GithubReader:
                 raise SourceError("source_tls_failed") from None
             except (aiohttp.ClientConnectionError, OSError):
                 if attempt:
-                    raise SourceError("source_unavailable") from None
+                    raise SourceError("source_unavailable", retry_after=0) from None
             except aiohttp.ClientError:
                 raise SourceError("unexpected_source_response") from None
             await asyncio.sleep(0.25)
-        raise SourceError("source_unavailable")
+        raise SourceError("source_unavailable", retry_after=0)
 
     async def _get(self, url, maximum, *, asset, reject_pagination=False):
         # API metadata never redirects. Binary API or constructed official release

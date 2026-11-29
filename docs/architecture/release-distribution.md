@@ -14,6 +14,16 @@ tags and Python wheels remain external inputs. Registry digests, signing and
 GitHub attestations are deferred to later hardening; SHA-256 detects corruption
 and is not a digital signature or independent proof of publisher authenticity.
 
+Both distribution archives carry the same release-pinned Connector bootstrap
+index, approved Proxmox archive and original signed publication evidence. Atlas
+verifies the immutable Connector artefacts and official Catalogue provenance
+before pinning the baseline. The existing offline installer verifies the pinned
+index, manifest and exact archive and stages the current bundle in the protected
+store. A global administrator explicitly activates it after resolving required
+mappings. Staging does not change the active package or the accepted official
+Catalogue checkpoint. Compatible Connectors can still ship independently through
+the official Catalogue. [Connector catalogue operations](../deployment/official-catalogue.md#offline-connector-baseline)
+
 The current `0.1.0` / `beta` split is retained. Versions follow SemVer 2.0.0;
 tags are exactly `v<version>`. Stable metadata forbids a SemVer prerelease.
 Beta permits numeric versions or `-beta.<number>` prereleases. Build metadata

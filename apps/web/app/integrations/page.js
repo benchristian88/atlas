@@ -14,7 +14,7 @@ import { EmptyState, Section, Surface } from "../../components/section";
 import { StatusIndicator } from "../../components/status-indicator";
 import { apiRequest } from "../../lib/api";
 import { requestConnectorAction } from "../../lib/connector-actions";
-import { integrationTab, INTEGRATION_TABS } from "../../lib/integrations.mjs";
+import { connectorInstallError, integrationTab, INTEGRATION_TABS } from "../../lib/integrations.mjs";
 import styles from "./integrations.module.css";
 
 export default function IntegrationsPage() {
@@ -64,7 +64,7 @@ export default function IntegrationsPage() {
       await requestConnectorAction(selected);
       setSuccess(`${entry.name}: ${selected.action === "remove" ? "package removed" : "package activated"}.`);
       await load();
-    } catch (error) { setErrors({ catalogue: error.message || "Atlas could not change this Connector package." }); }
+    } catch (error) { setErrors({ catalogue: selected.action === "remove" ? error.message : connectorInstallError(error) }); }
     finally { setBusy(""); }
   }
   const activeError = errors[tab];

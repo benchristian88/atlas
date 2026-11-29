@@ -85,7 +85,7 @@ def test_exact_stage_is_verified_independently_and_still_production_rejected(sta
         PackageStore(store.root.parent / "ordinary-store").install(replace(package, source="bootstrap"), catalogue.verifier())
     with pytest.raises(ValueError, match="package_not_qualified"):
         lifecycle.activate(None, store.install(package, OperatorQualificationVerifier(store.root)), {})
-    assert catalogue.get("proxmox").version == "0.1.0"
+    assert catalogue.get("proxmox").version == "0.2.2"
 
 
 @pytest.mark.parametrize("failure", ["disabled", "wrong_atlas", "missing", "expired", "writable", "wrong_store", "wrong_manifest", "wrong_commit", "bad_receipt", "forged_method", "symlink", "unexpected_field"])

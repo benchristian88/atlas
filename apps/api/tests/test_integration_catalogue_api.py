@@ -83,9 +83,11 @@ def test_offline_bootstrap_real_entries_remain_visible_during_runtime_outage(cli
     assert response.status_code == 200
     entries = response.json()["entries"]
     assert {entry["connector_id"] for entry in entries} == {"proxmox", "docker", "unifi-network"}
-    probe = next(entry for entry in entries if entry["connector_id"] == "proxmox")
-    assert probe["package_available"] and not probe["supported_actions"] and probe["state"] == "runtime_unavailable"
-    assert probe["source_versions"]["qualification"] == "unqualified"
+    proxmox = next(entry for entry in entries if entry["connector_id"] == "proxmox")
+    assert proxmox["version"] == "0.2.2" and proxmox["capabilities"]["discover"] == "read_only"
+    assert proxmox["package_available"] and not proxmox["supported_actions"] and proxmox["state"] == "runtime_unavailable"
+    assert proxmox["source_versions"]["qualification"] == "qualified"
+    assert "required_unresolved_mappings" not in proxmox
     assert all(not entry["package_available"] for entry in entries if entry["connector_id"] != "proxmox")
     assert "secret" not in response.text.lower()
     assert "/Users/" not in response.text and "/var/lib/" not in response.text

@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.audit import add_audit_event
 from app.models import ConnectorCatalogueRevision as Revision, ConnectorCatalogueState as State
-from app.services import catalogue_source as source
+from app.services import catalogue_provider, catalogue_source as source
 from app.services.backup_archive import BackupError
 from app.services.backup_runtime import maintenance, normal_operation
 from app.services.connector_contracts import ConnectorPackageError
@@ -33,13 +33,23 @@ CONFLICTS = {"catalogue_rollback", "catalogue_substitution", "historical_identit
              "bootstrap_authorization_historical_identity_mismatch"}
 
 
-def _lock(db):
-    # Also serializes first initialization/recovery. Never held during I/O.
+def lock_checkpoint(db):
+    # Serializes acceptance and the final executable activation decision.
     db.execute(text("SET LOCAL lock_timeout = '3s'"))
     db.execute(text("SET LOCAL statement_timeout = '10s'"))
     db.execute(text("SELECT pg_advisory_xact_lock(hashtext('atlas-official-catalogue'))"))
+
+
+def _lock(db):
+    lock_checkpoint(db)
     db.execute(insert(State).values(id=1).on_conflict_do_nothing())
     return db.scalar(select(State).where(State.id == 1).with_for_update().execution_options(populate_existing=True))
+
+
+def release_identity_digest(entry):
+    identity = {key: entry[key] for key in ("manifest", "release_tag", "release_asset_id")}
+    return hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":"),
+                                    ensure_ascii=False).encode()).hexdigest()
 
 
 def history_after(document, previous):
@@ -48,8 +58,7 @@ def history_after(document, previous):
     for entry in document["entries"]:
         manifest = entry["manifest"]
         key = manifest["id"] + "/" + manifest["version"]
-        identity = {k: entry[k] for k in ("manifest", "release_tag", "release_asset_id")}
-        digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+        digest = release_identity_digest(entry)
         old = history.get(key)
         if old:
             source.require(old["digest"] == digest, "historical_identity_changed")
@@ -75,14 +84,14 @@ def transition(document, digest, state):
 
 
 def recover_checkpoint(db, state):
-    """Reconstruct a missing/older checkpoint from retained append-only revisions.
+    """Validate or reconstruct the checkpoint from retained append-only revisions.
 
     This cannot detect replacement of the entire database by an older backup.
     Recovery never sets a current-channel confirmation timestamp.
     """
     latest = db.scalar(select(Revision).order_by(Revision.sequence.desc()).limit(1))
     if latest is None:
-        source.require(state.highest_sequence is None and not state.identity_history
+        source.require(state.highest_sequence is None and state.highest_digest is None and state.identity_history == {}
                        and state.last_confirmed_current_at is None, "checkpoint_inconsistent")
         return
     source.require(state.highest_sequence is None or state.highest_sequence <= latest.sequence, "checkpoint_inconsistent")
@@ -107,7 +116,28 @@ def recover_checkpoint(db, state):
         state.last_confirmed_current_at = None
 
 
+def retained_identity_history(db):
+    state = db.scalar(select(State).where(State.id == 1).execution_options(populate_existing=True))
+    return state.identity_history if state is not None else {}
+
+
+def validated_checkpoint_for_activation(db):
+    """Replay accepted history while holding the catalogue lock through activation."""
+    lock_checkpoint(db)
+    state = db.get(State, 1, populate_existing=True, with_for_update=True)
+    if state is None:
+        state = State(id=1, identity_history={})
+    recover_checkpoint(db, state)
+    return state
+
+
 def claim(db):
+    if not catalogue_provider.try_request_lock(db):
+        db.rollback()
+        return None, "in_progress"
+    if catalogue_provider.current_backoff(db):
+        db.rollback()
+        return None, "cooldown"
     state = _lock(db)
     now = source.utcnow()
     recover_checkpoint(db, state)
@@ -200,6 +230,9 @@ def status(db):
     state = db.get(State, 1, populate_existing=True)
     revision = db.get(Revision, state.highest_sequence) if state and state.highest_sequence else None
     running = bool(state and state.operation_id and state.lease_until > source.utcnow())
+    backoff = catalogue_provider.current_backoff(db)
+    next_attempts = [stamp for stamp in (state.next_attempt_at if state else None,
+                                        backoff.retry_at if backoff else None) if stamp is not None]
     return {
         "source": source.SOURCE, "trusted_remote_available": revision is not None,
         "schema_version": revision.schema_version if revision else None,
@@ -209,7 +242,8 @@ def status(db):
         "accepted_at": revision.accepted_at if revision else None,
         **{key: getattr(state, key) if state else None for key in (
             "last_attempt_at", "last_download_at", "last_authenticity_verified_at",
-            "last_confirmed_current_at", "last_error_code", "source_conflict", "next_attempt_at")},
+            "last_confirmed_current_at", "last_error_code", "source_conflict")},
+        "next_attempt_at": max(next_attempts, default=None),
         "refresh_state": "in_progress" if running else "failed" if state and state.last_error_code else "idle",
         "publication_policy": "atlas-future-publication-v1" if revision and
             revision.publication_evidence.get("policy") == "atlas-future-publication-v1" else source.POLICY,
@@ -267,6 +301,7 @@ def refresh(db, *, actor=None, request=None):
                 elif candidate and state.highest_sequence is not None and parse_official_catalogue(candidate.raw).document["sequence"] > state.highest_sequence:
                     state.source_conflict = "newer_candidate_rejected"
                 state.next_attempt_at = max(state.next_attempt_at, source.utcnow() + timedelta(seconds=getattr(error, "retry_after", 60)))
+                catalogue_provider.record_backoff(db, error)
             state.operation_id = state.lease_until = None
             add_audit_event(db, action="connector_catalogue.refreshed", target_type="connector_catalogue",
                 actor=actor, request=request, success=error is None,

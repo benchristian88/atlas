@@ -266,8 +266,9 @@ def test_global_update_preflight_blocks_configuration_change_without_scope_leak(
     changed['version'] = '0.2.0'
     changed['connection_fields'].append({'key': 'new_credential', 'label': 'New credential', 'type': 'secret', 'secret': True, 'required': True})
     from types import SimpleNamespace
-    monkeypatch.setattr(catalogue, 'entries', lambda **kwargs: [{'connector_id': 'proxmox', 'version': '0.2.0', 'state': 'update_available', 'supported_actions': ['update']}])
-    monkeypatch.setattr(catalogue, 'get', lambda *args: SimpleNamespace(manifest=changed))
+    monkeypatch.setattr(catalogue, 'entries', lambda **kwargs: [{'connector_id': 'proxmox', 'version': '0.2.0', 'state': 'update_available', 'package_available': True, 'supported_actions': ['update']}])
+    monkeypatch.setattr(catalogue, 'get', lambda *args: SimpleNamespace(
+        connector_id=changed["id"], version=changed["version"], manifest=changed))
     monkeypatch.setattr('app.services.integration_secrets.decrypt_fields', lambda *a: pytest.fail('preflight read plaintext'))
     entry = catalogue_entries(db, principal, {})[0]
     assert entry['state'] == 'update_requires_configuration' and entry['supported_actions'] == []

@@ -1,7 +1,24 @@
 {
   "catalogue_version": "1.0",
-  "release_identity": "atlas-i2-local-bootstrap-qualification",
+  "release_identity": "atlas-bootstrap-official-catalogue-000002",
   "entries": [
+    {
+      "connector_id": "proxmox",
+      "name": "Proxmox VE",
+      "description": "Read-only Proxmox VE inventory discovery with bounded Network and Interface topology, qualified against Proxmox VE 9.2.11.",
+      "category": "virtualization",
+      "icon_key": "server",
+      "publisher": "Atlas Impact",
+      "trust_tier": "atlas_official",
+      "licence": "Apache-2.0",
+      "manifest_ref": "proxmox-0-2-2.json",
+      "manifest_digest": "dca85fd12d377f1fc8c20adda39334a628eacb427ab6ca84511e14c80f382109",
+      "package": {
+        "version": "0.2.2",
+        "bundle_digest": "sha256:2d66fc69b9cf9c70d7df117fe41bff3e3e056299f1908cde965e9e3f75e59abf",
+        "archive": "proxmox-0.2.2.tar.gz"
+      }
+    },
     {
       "connector_id": "proxmox",
       "name": "Proxmox VE",

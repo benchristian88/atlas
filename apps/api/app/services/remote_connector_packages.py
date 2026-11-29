@@ -15,12 +15,14 @@ from sqlalchemy import select
 
 from app.models import ConnectorCatalogueRevision as Revision, ConnectorCatalogueState as State
 from app.services import catalogue_source as source, catalogue_future_authorization as future
+from app.services import catalogue_provider
 from app.services import official_catalogue_ingestion as ingestion
 from app.services.catalogue_chain import FutureGithubReader, _actor, _budget
-from app.services.connector_catalogue import CataloguePackage
+from app.services.connector_catalogue import CataloguePackage, catalogue
 from app.services.connector_contracts import validate_manifest
 from app.services.connector_store import MAX_ARCHIVE_BYTES
 from app.services.connector_verification import GithubSigstoreVerifier, VerificationEvidence, verify_digest
+from app.services.integration_transactions import run_integration_write
 from app.services.official_catalogue import parse_official_catalogue
 from app.services.official_provenance import PackageArtifactContext, MAX_BUNDLE_BYTES, TEMP_ROOT
 
@@ -71,10 +73,12 @@ class RemoteSelection:
 
 def select_remote(db, connector_id, version, *, lock=False):
     approved_remote_installation()
-    statement = select(State).where(State.id == 1).execution_options(populate_existing=True)
     if lock:
-        statement = statement.with_for_update()
-    state = db.scalar(statement)
+        from app.services.trusted_catalogue import validated_checkpoint_for_activation
+
+        state = validated_checkpoint_for_activation(db)
+    else:
+        state = db.scalar(select(State).where(State.id == 1).execution_options(populate_existing=True))
     source.require(state is not None and state.highest_sequence is not None and state.highest_sequence >= 2
         and state.last_confirmed_current_at is not None and not state.source_conflict and not state.last_error_code
         and state.operation_id is None, 'remote_catalogue_confirmation_required')
@@ -86,6 +90,7 @@ def select_remote(db, connector_id, version, *, lock=False):
     document = parse_official_catalogue(revision.original_bytes).document
     entries = [e for e in document['entries'] if e['manifest']['id'] == connector_id and e['manifest']['version'] == version]
     source.require(len(entries) == 1 and entries[0]['status'] == 'active', 'remote_package_not_eligible')
+    source.require(not catalogue.is_historical_bundle(connector_id, version), 'historical_bundle_requires_recovery')
     entry, publication = entries[0], revision.publication_evidence
     manifest = entry['manifest']
     validate_manifest(manifest, activation=True)
@@ -109,6 +114,27 @@ def require_confirmation(selection, payload):
         and 'sha256:' + payload.digest == selection.package.bundle_digest
         and payload.catalogue_sequence == selection.sequence and payload.catalogue_digest == selection.catalogue_digest
         and payload.release_asset_id == selection.asset_id, 'remote_install_confirmation_mismatch')
+
+
+async def download_for_install(db, stack, selection, payload):
+    source.require(catalogue_provider.try_request_lock(db), "package_operation_in_progress")
+    backoff = catalogue_provider.current_backoff(db)
+    if backoff is not None:
+        raise backoff
+    # Refresh may have claimed or completed since the initial review read.
+    current = select_remote(db, selection.package.connector_id, selection.package.version)
+    require_confirmation(current, payload)
+    try:
+        downloaded = await stack.enter_async_context(downloaded_package(current))
+    except source.SourceError as error:
+        backoff = await run_integration_write(catalogue_provider.commit_backoff, db, error)
+        if backoff is not None:
+            raise backoff from None
+        raise
+    # Release provider coordination before taking connector or catalogue
+    # activation locks. The final activation reselects under the checkpoint lock.
+    await run_integration_write(db.commit)
+    return downloaded
 
 
 class DownloadedPackageVerifier:

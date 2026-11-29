@@ -78,6 +78,10 @@ def test_package_contents_identity_modes_and_installer_paths(packages, tmp_path)
         assert (tree / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
         fixture = "apps/api/app/onboarding_data/homelab-v1.json"
         assert (tree / fixture).read_bytes() == (ROOT / fixture).read_bytes()
+        bootstrap = Path("apps/api/app/integration_bootstrap")
+        for source in (ROOT / bootstrap).rglob("*"):
+            if source.is_file():
+                assert (tree / source.relative_to(ROOT)).read_bytes() == source.read_bytes()
         for name in ("selfhst.json", "LICENSE.selfhst"):
             path = Path("apps/api/app/icon_data") / name
             assert (tree / path).read_bytes() == (ROOT / path).read_bytes()
@@ -85,9 +89,13 @@ def test_package_contents_identity_modes_and_installer_paths(packages, tmp_path)
 from unittest.mock import patch
 from app.services.homelab_catalogue import load_catalogue
 from app.services.icon_provider import load_index
+from app.services.connector_catalogue import catalogue
 with patch("socket.getaddrinfo", side_effect=AssertionError("offline fixture attempted network access")):
     assert len(load_catalogue().associations) == 42
     assert load_index().match("homeassistant").id == "home-assistant"
+    package = catalogue.get("proxmox")
+    assert package.version == "0.2.2" and package.manifest["capabilities"]["discover"] == "read_only"
+    assert catalogue.verifier().verify(package.archive_path.read_bytes(), package).bundle_digest == package.bundle_digest
 """], cwd=tree / "apps/api", check=True, capture_output=True)
         for name in ("apps/api/app/services/catalogue_source.py", "apps/api/app/services/trusted_catalogue.py",
                      "apps/api/migrations/versions/20261021_0031_official_catalogue.py",

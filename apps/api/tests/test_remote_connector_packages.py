@@ -184,12 +184,78 @@ def test_native_install_fails_without_permission_weakening(db, selected, install
     assert not store.root.exists() and db.get(InstalledConnectorPackage, 'proxmox') is None
 
 
+def test_preview_requires_explicit_mapping_before_download_and_reuses_it(db, selected, install_harness, monkeypatch):
+    from contextlib import asynccontextmanager
+    from app.models import ConnectorMapping
+    from app.services.connector_mappings import unresolved_required_mappings
+
+    principal, store, _ = install_harness
+    package = selected.package
+    asset, = [row for row in package.manifest["object_classes"] if row["key"] == "proxmox.cluster"]
+    target, substitute = asset["recommended_asset_type_key"], "hypervisor_node"
+    from app.models import AssetType
+    record = db.scalar(select(AssetType).where(AssetType.key == target))
+    record.active = False
+    db.flush()
+    count = select(func.count()).select_from(ConnectorMapping).where(ConnectorMapping.connector_version == "0.2.2")
+    assert asset["label"] in unresolved_required_mappings(db, package.manifest)
+    assert db.scalar(count) == 0
+    entry, = [entry for entry in accepted_official_metadata(db, include_mapping_requirements=True)
+              if entry["version"] == package.version]
+    assert asset["label"] in entry["required_unresolved_mappings"]
+    with monkeypatch.context() as patch:
+        @asynccontextmanager
+        async def forbidden(_selection):
+            pytest.fail("Unresolved mappings must stop installation before package retrieval")
+            yield
+        patch.setattr(remote, "downloaded_package", forbidden)
+        with pytest.raises(HTTPException) as failure:
+            asyncio.run(routes._install("proxmox", payload(selected), request(), principal, db))
+    assert failure.value.detail["code"] == "required_mappings_unresolved"
+    assert not store.root.exists()
+    # Use the existing persisted operator mapping, including its stable target.
+    db.scalar(select(AssetType).where(AssetType.key == target)).active = False
+    db.add(ConnectorMapping(connector_id="proxmox", connector_version="0.2.2", kind="asset",
+        source_key=asset["key"], target_key=substitute, asset_type_key=substitute))
+    db.commit()
+    assert unresolved_required_mappings(db, package.manifest) == []
+    assert db.scalar(count) == 1
+    asyncio.run(routes._install("proxmox", payload(selected), request(), principal, db))
+    mapped = db.scalar(select(ConnectorMapping).where(ConnectorMapping.connector_version == "0.2.2",
+                                                     ConnectorMapping.source_key == asset["key"]))
+    assert mapped.target_key == substitute
+
+
 def test_withdrawn_version_and_stale_or_conflicting_state_rejected(db, selected):
     with pytest.raises(ValueError, match='not_eligible'):
         remote.select_remote(db, 'proxmox', '0.2.0')
     db.get(trust.State, 1).last_confirmed_current_at = None
     with pytest.raises(ValueError, match='confirmation_required'):
         remote.select_remote(db, 'proxmox', '0.2.2')
+
+
+@pytest.mark.parametrize("code", ["source_rate_limited", "source_unavailable"])
+def test_official_package_fetch_failure_returns_safe_code_and_keeps_bundled_package(db, selected, install_harness, monkeypatch, code):
+    from contextlib import asynccontextmanager
+    from app.services.catalogue_source import SourceError
+    from app.services.connector_catalogue import catalogue
+
+    principal, store, health = install_harness
+    @asynccontextmanager
+    async def unavailable(_selection):
+        raise SourceError(code, retry_after=1800)
+        yield
+
+    monkeypatch.setattr(remote, "downloaded_package", unavailable)
+    with pytest.raises(HTTPException) as failure:
+        asyncio.run(routes._install("proxmox", payload(selected), request(), principal, db))
+    assert failure.value.status_code == (429 if code == "source_rate_limited" else 503)
+    assert set(failure.value.detail) == {"code", "message", "retry_at"}
+    assert failure.value.detail["code"] == code
+    assert 0 < int(failure.value.headers["Retry-After"]) <= 1800
+    assert not store.root.exists() and db.get(InstalledConnectorPackage, "proxmox") is None
+    baseline, = [entry for entry in catalogue.entries(runtime=health) if entry["connector_id"] == "proxmox"]
+    assert baseline["version"] == "0.2.2" and baseline["supported_actions"] == ["install"]
 
 
 def test_publication_approval_alone_does_not_authorize_remote_installation(monkeypatch):
@@ -271,7 +337,9 @@ def test_synthetic_later_catalogues_and_new_connectors_keep_same_authority(db, s
                             remote.APPROVED_REMOTE_INSTALLATION, remote.APPROVED_REMOTE_INSTALLATION_SHA256)
 
 
-@pytest.mark.parametrize('change', ['refresh-in-progress', 'currentness-invalidated', 'withdrawn'])
+@pytest.mark.parametrize('change', [
+    'refresh-in-progress', 'currentness-invalidated', 'withdrawn', 'checkpoint-identity-omitted', 'lagging-checkpoint',
+])
 def test_locked_reselection_after_download_preserves_previous_activation(db, selected, install_harness, monkeypatch, change):
     from contextlib import asynccontextmanager
     from datetime import timedelta
@@ -291,20 +359,32 @@ def test_locked_reselection_after_download_preserves_previous_activation(db, sel
                 state.lease_until = source.utcnow() + timedelta(seconds=300)
             elif change == 'currentness-invalidated':
                 state.last_confirmed_current_at = None
+            elif change == 'checkpoint-identity-omitted':
+                state.identity_history = {key: value for key, value in state.identity_history.items()
+                                          if key != 'proxmox/0.2.0'}
             else:
                 # Explicit storage-only race fixture, not fabricated signature
                 # acceptance: model a withdrawal committed before locked selection.
                 document = json.loads(db.get(trust.Revision, 2).original_bytes)
                 document['sequence'] = 3
                 next(e for e in document['entries'] if e['manifest']['version'] == '0.2.2')['status'] = 'withdrawn'
-                trust._store_revision(db, state, ingestion.canonical(document), {},
-                    db.get(trust.Revision, 2).publication_evidence, source.utcnow())
+                raw = ingestion.canonical(document)
+                if change == 'lagging-checkpoint':
+                    db.add(trust.Revision(sequence=3, source=source.SOURCE, schema_version='1.0',
+                        content_digest=hashlib.sha256(raw).hexdigest(), original_bytes=raw,
+                        generated_at=source.utcnow(), verification_evidence={}, publication_evidence={}, accepted_at=source.utcnow()))
+                else:
+                    trust._store_revision(db, state, raw, {}, db.get(trust.Revision, 2).publication_evidence, source.utcnow())
             db.flush()
             yield package
     monkeypatch.setattr(remote, 'downloaded_package', changed)
     with pytest.raises(HTTPException) as error:
         asyncio.run(routes._install('proxmox', payload(selected), request(), principal, db))
     assert error.value.status_code == 409
+    if change == 'checkpoint-identity-omitted':
+        assert error.value.detail['code'] == 'checkpoint_inconsistent'
+    if change == 'lagging-checkpoint':
+        assert error.value.detail['code'] == 'remote_catalogue_confirmation_required'
     db.expire_all()
     active = db.get(InstalledConnectorPackage, 'proxmox')
     assert (active.version, active.bundle_digest, active.activated_at) == previous

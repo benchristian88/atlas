@@ -60,8 +60,8 @@ class BootstrapReleaseVerifier:
     """Exact allowlist inherited from a trusted packaged Atlas release snapshot.
 
     The allowlist is supplied by the fixed, release-packaged catalogue loader,
-    never by request data or the bundle's self-asserted provenance. No executable
-    entries are shipped in I1; the boundary is exercised with inert test bundles.
+    never by request data or the bundle's self-asserted provenance. Published
+    release evidence is verified before its exact package is added to the allowlist.
     """
 
     def __init__(self, approved: frozenset[tuple[str, str, str]], release_identity: str):

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "../lib/api";
 import { discoveryControls } from "../lib/discovery.mjs";
 import { formatIntegrationTime } from "../lib/integrations.mjs";
+import { onboardingPath } from "../lib/onboarding.mjs";
 import { continuationCandidate, mutationOutcomeUnknown, runAppearedSinceRead, runNeedsPolling } from "../lib/onboarding-integrations.mjs";
 import { useAuth } from "./auth-context";
 import { Button } from "./button";
@@ -297,7 +298,7 @@ export function OnboardingIntegrations({ customer, site, profile, canManage, blo
   }
 
   const configuration = {
-    forms: packages.forms, canConfigure,
+    forms: packages.forms, canConfigure, returnTo: onboardingPath(customer.id, site.id),
     open: selected => {
       if (!canConfigure || form || pending || working) return;
       focusReturn.current = document.activeElement;

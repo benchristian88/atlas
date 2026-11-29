@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "../lib/api";
 import { requestConnectorAction } from "../lib/connector-actions";
-import { connectorState, filterConnectors, officialCatalogueBlocked, officialCatalogueDiagnostic, officialCatalogueRequestError, orderConnectorCards, readOfficialCatalogueStatus, reconcileConnectorCatalogue } from "../lib/integrations.mjs";
+import { connectorInstallError, connectorMappingsHref, connectorState, filterConnectors, officialCatalogueBlocked, officialCatalogueDiagnostic, officialCatalogueRequestError, orderConnectorCards, readOfficialCatalogueStatus, reconcileConnectorCatalogue } from "../lib/integrations.mjs";
 import { resolveStatus } from "../lib/status.mjs";
 import { Button } from "./button";
 import { ConnectorCard, OfficialCataloguePanel } from "./integration-panels";
@@ -18,7 +18,7 @@ export function OfficialCatalogue({ canViewOfficial, canManage, styles, catalogu
   const [feedback, setFeedback] = useState(null);
   const [selection, setSelection] = useState(null);
   const [installing, setInstalling] = useState(false);
-  const [installError, setInstallError] = useState("");
+  const [installError, setInstallError] = useState(null);
   const dialog = useRef(null);
   const installedFocus = useRef(null);
   const cards = useRef(null);
@@ -112,16 +112,17 @@ export function OfficialCatalogue({ canViewOfficial, canManage, styles, catalogu
       path: `/integration-catalogue/${encodeURIComponent(entry.connector_id)}/install`,
       method: "POST", body: entry.installSelection,
     });
-    if (!canManage || installing || busy || !selected || (!action && (operation.current || error))) return;
-    setSelection({ entry, action: selected }); setInstallError(""); dialog.current.showModal();
+    if (!canManage || installing || busy || !selected || entry.required_unresolved_mappings?.length
+        || (!action && (operation.current || error))) return;
+    setSelection({ entry, action: selected }); setInstallError(null); dialog.current.showModal();
   }
 
   async function install(event) {
     event.preventDefault();
-    if (!canManage || installing || !selection || operation.current) return;
+    if (!canManage || installing || !selection || operation.current || installError?.needsMappings) return;
     const controller = new AbortController();
     operation.current = controller;
-    setInstalling(true); setInstallError("");
+    setInstalling(true); setInstallError(null);
     try {
       await requestConnectorAction(selection.action, controller.signal);
       if (controller.signal.aborted) return;
@@ -131,7 +132,10 @@ export function OfficialCatalogue({ canViewOfficial, canManage, styles, catalogu
       if (canViewOfficial) await reload();
       await onInstalled?.();
     } catch (failure) {
-      if (!controller.signal.aborted) setInstallError(failure.status === 403 ? "You do not have permission to install Connectors." : "Installation was unsuccessful. Reload the catalogue and review the selected package before trying again.");
+      if (!controller.signal.aborted) setInstallError({
+        message: connectorInstallError(failure),
+        needsMappings: failure.details?.detail?.code === "required_mappings_unresolved",
+      });
     } finally { operation.current = null; setInstalling(false); }
   }
 
@@ -155,7 +159,7 @@ export function OfficialCatalogue({ canViewOfficial, canManage, styles, catalogu
           ? local.message : "The installed connector has no available configuration form. Check package verification and mappings."
           : form && !form.capabilities?.test_connection ? "This installed connector does not support a connection test." : null;
         return <ConnectorCard key={entry.connector_id} entry={entry} className={styles.card} styles={styles} canManage={canManage}
-          configuration={configuration && { local, limitation, needsForm: !form, configure: form?.capabilities?.test_connection && configuration.canConfigure ? () => configuration.open(form) : undefined }}
+          configuration={configuration && { limitation, returnTo: configuration.returnTo, needsForm: !form, configure: form?.capabilities?.test_connection && configuration.canConfigure ? () => configuration.open(form) : undefined }}
           busy={busy || (installing ? "installation" : "")} onAction={configuration ? review : onAction}
           onInstall={entry => review(entry)} installBlocked={loading || refreshing || Boolean(error) || Boolean(status?.last_error_code || status?.source_conflict || status?.refresh_state === "failed")} />;
       })}</div> : !localError && <EmptyState title={configuration ? "No connectors available" : "No matching Connectors"} description={configuration ? undefined : "Clear your filters to view the catalogue."} />}
@@ -173,8 +177,12 @@ export function OfficialCatalogue({ canViewOfficial, canManage, styles, catalogu
           {reviewed?.installSelection && <><dt>Catalogue sequence</dt><dd>{reviewed.installSelection.catalogue_sequence}</dd><dt>Catalogue SHA-256</dt><dd className="mono">{reviewed.installSelection.catalogue_digest}</dd><dt>Release asset</dt><dd>{reviewed.installSelection.release_asset_id}</dd></>}
           <dt>Package SHA-256</dt><dd className="mono">{selection?.action.body.digest}</dd></dl>
         <label className="field checkbox-field"><input type="checkbox" required disabled={installing} key={selection?.action.body.digest} /><span>I confirm {configuration && packageUpdate ? "activation" : "installation"} of this package.</span></label>
-        {installError && <p role="alert" className="error-banner">{installError}</p>}
-        <div className="form-actions"><Button autoFocus type="button" disabled={installing} onClick={() => dialog.current.close()}>Cancel</Button><Button type="submit" variant="primary" loading={installing} disabled={installing}>Verify and install</Button></div>
+        {installError && <p role="alert" className="error-banner">{installError.message}</p>}
+        <div className="form-actions">
+          <Button autoFocus type="button" disabled={installing} onClick={() => dialog.current.close()}>Cancel</Button>
+          {installError?.needsMappings && <Button href={connectorMappingsHref(reviewed, configuration?.returnTo)}>Resolve mappings</Button>}
+          <Button type="submit" variant="primary" loading={installing} disabled={installing || installError?.needsMappings}>Verify and install</Button>
+        </div>
       </form>
     </dialog></>;
 }

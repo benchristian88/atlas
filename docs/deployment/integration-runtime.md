@@ -224,9 +224,10 @@ runs `python -m scripts.stage_integration_bootstrap` from the API image. It has
 `connector_store` volume mounted writable. UID/GID 10001 match the API/store owner,
 including its protected installation lock; native staging still requires root.
 The existing catalogue verifier and `PackageStore.install` authenticate the
-release-approved Proxmox 0.1.0 ID/version/digest and stage its immutable layout
-offline. No database activation occurs. A global administrator still activates
-the package through the Catalogue.
+release-approved Proxmox 0.2.2 ID/version/digest and stage its immutable layout
+offline. A global administrator still activates the package through the Catalogue.
+Staging preserves existing entries in the store, installed versions and accepted
+official Catalogue history. [Offline package evidence](official-catalogue.md#offline-connector-baseline)
 
 The runtime waits for successful staging and mounts the store read-only. Staging
 failure exits nonzero and prevents runtime startup; API/knowledge startup remains
@@ -234,8 +235,9 @@ independent. Repeated staging verifies existing bytes and preserves them. Tamper
 bundles or stored contents fail closed instead of being replaced silently. Avoid
 `--no-deps` when applying this packaging fix, because that skips both prerequisites.
 
-Catalogue content is release-packaged JSON; PostgreSQL records only the active
-installed identity and safe verification/baseline metadata. Packages are global,
+The offline index is release-packaged JSON. PostgreSQL records the active installed
+identity, safe verification and baseline metadata, and separately accepted
+official Catalogue history. Packages are global,
 with one active version per Connector. `integration_runtime.manage` must be held
 globally; scoped `integrations.manage` never authorizes executable installation.
 All live configured connections, including disabled connections, block removal.

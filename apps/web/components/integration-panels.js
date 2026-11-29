@@ -2,7 +2,7 @@ import { Button } from "./button";
 import { EntityIdentity } from "./entity-identity";
 import { Surface, EmptyState } from "./section";
 import { StatusIndicator } from "./status-indicator";
-import { connectorActions, connectorState, formatIntegrationTime, PACKAGING_LABELS, TRUST_LABELS, runtimeErrorMessage, runtimeOperations, formatOfficialCatalogueTime, officialCatalogueBlocked, officialCatalogueDiagnostic, officialCatalogueSummary } from "../lib/integrations.mjs";
+import { connectorActions, connectorMappingsHref, connectorState, formatIntegrationTime, PACKAGING_LABELS, TRUST_LABELS, runtimeErrorMessage, runtimeOperations, formatOfficialCatalogueTime, officialCatalogueBlocked, officialCatalogueDiagnostic, officialCatalogueSummary } from "../lib/integrations.mjs";
 
 export function OfficialCataloguePanel({ status, canManage, loading, refreshing, error, feedback, onRefresh, onReload, styles = {}, compact }) {
   const pending = loading || refreshing;
@@ -40,9 +40,16 @@ export function OfficialCataloguePanel({ status, canManage, loading, refreshing,
 }
 
 export function ConnectorCard({ entry, canManage, busy, onAction, onInstall, installBlocked, className = "", styles = {}, configuration }) {
-  const localEntry = configuration ? configuration.local : entry.localActionEntry || (entry.source === "official" ? null : entry);
-  const actions = connectorActions(localEntry, canManage).filter(action => !configuration || ["install", "update"].includes(action.action));
-  const mappings = entry.installed?.package_available ? entry.installed : entry.package_available ? entry : entry.installEntry;
+  const localEntry = entry.localActionEntry || (entry.source === "official" ? null : entry);
+  const localEntries = [localEntry, entry.bundledActionEntry].filter(Boolean);
+  const actions = localEntries.flatMap(local => connectorActions(local, canManage)
+    .filter(action => !configuration || ["install", "update"].includes(action.action))
+    .map(action => ({ action, local })));
+  const mappingEntries = [entry.installEntry, ...localEntries, entry.installed]
+    .filter(candidate => candidate?.version && (candidate.package_available || candidate.installSelection)
+      && (!configuration || candidate.required_unresolved_mappings?.length
+        || (candidate.version === entry.installed_version && configuration.needsForm)));
+  const mappings = mappingEntries.filter((candidate, index) => mappingEntries.findIndex(other => other.version === candidate.version) === index);
   const Heading = configuration ? "h4" : "h3";
   return <Surface className={className} data-connector-id={entry.connector_id}>
     <header className="catalogue-identity"><EntityIdentity type="connector" record={{ ...entry, id: entry.connector_id }} size={38} /><div className="catalogue-copy"><Heading tabIndex={configuration ? -1 : undefined}>{entry.name}</Heading>{entry.category && <span className="secondary-text">{entry.category}</span>}</div></header>
@@ -55,12 +62,19 @@ export function ConnectorCard({ entry, canManage, busy, onAction, onInstall, ins
     </p>}
     {configuration?.configure && <div className="form-actions"><Button data-configure variant="primary" disabled={Boolean(busy)} onClick={configuration.configure}>Configure</Button></div>}
     {configuration?.limitation && <p className="secondary-text">{configuration.limitation}</p>}
-    {canManage && (actions.length > 0 || entry.installEntry || mappings) && <div className={`form-actions ${styles.cardActions || ""}`}>
-      {entry.installEntry && <Button variant="primary" disabled={Boolean(busy) || installBlocked} onClick={() => onInstall({ ...entry.installEntry, installed_version: entry.installed_version })}>{entry.installed_version ? "Review package change" : configuration ? "Review & install" : "Review installation"}</Button>}
-      {mappings && (!configuration || (entry.installed_version && !configuration.configure && configuration.needsForm)) && <Button href={`/integrations/mappings/${encodeURIComponent(entry.connector_id)}?version=${encodeURIComponent(mappings.version)}`}>Resolve mappings</Button>}
-      {actions.map(action => <Button key={action.action} variant={action.action === "remove" ? "destructive" : "primary"} loading={busy === entry.connector_id} disabled={Boolean(busy)} onClick={() => onAction(localEntry || entry, action)}>{configuration ? action.action === "install" ? "Install" : "Review bundled update" : action.label}</Button>)}
+    {canManage && (actions.length > 0 || entry.installEntry || mappings.length > 0) && <div className={`form-actions ${styles.cardActions || ""}`}>
+      {entry.installEntry && <Button variant="primary" disabled={Boolean(busy) || installBlocked || Boolean(entry.installEntry.required_unresolved_mappings?.length)} onClick={() => onInstall({ ...entry.installEntry, installed_version: entry.installed_version })}>{entry.installed_version ? "Review package change" : configuration ? "Review & install" : "Review installation"}</Button>}
+      {mappings.map((candidate, index) => <Button key={candidate.version} disabled={Boolean(busy)}
+        href={connectorMappingsHref(candidate, configuration?.returnTo)}>{index === 0 ? "Resolve mappings" : `Resolve mappings for ${candidate.version}`}</Button>)}
+      {actions.map(({ action, local }) => <Button key={action.action} variant={action.action === "remove" ? "destructive" : "primary"} loading={busy === entry.connector_id}
+        disabled={Boolean(busy) || (action.action !== "remove" && Boolean(local.required_unresolved_mappings?.length))}
+        onClick={() => onAction(local, action)}>{entry.bundledActionEntry === local ? `${action.action === "install" ? "Install" : "Review update to"} bundled ${local.version}`
+          : configuration ? action.action === "install" ? "Install" : "Review bundled update" : action.label}</Button>)}
     </div>}
+    {canManage && mappings.filter(candidate => candidate.required_unresolved_mappings?.length).map(candidate =>
+      <p key={candidate.version} className="secondary-text">Required mappings for {candidate.version} must be resolved before installation. {candidate.required_unresolved_mappings.join(", ")}.</p>)}
     {entry.message && entry.message !== entry.description && entry.verification_status !== "metadata_only" && <p className="secondary-text">{entry.message}</p>}
+    {entry.bundledActionEntry?.state === "update_requires_configuration" && <p className="secondary-text">{entry.bundledActionEntry.message}</p>}
     {entry.verification_status === "metadata_only" && <small className="secondary-text">{entry.source === "official" ? "Accepted official metadata. Package eligibility is checked separately." : "Planned · Catalogue metadata verified. Executable bundle not released."}</small>}
     {!configuration && entry.history?.length > 0 && <details className={styles.technical}><summary>Release history and bundled packages ({entry.history.length})</summary><ul className={styles.releaseHistory}>{entry.history.map(release => <li key={`${release.source}/${release.version}/${release.digest || "metadata"}`}>
       <strong>{release.version || "Not released"}</strong> · {release.source === "bootstrap" ? "Included offline package" : release.withdrawn ? "Withdrawn official release" : "Official release"}

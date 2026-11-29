@@ -295,7 +295,12 @@ Capabilities, then open Add Integrations. Existing Site integrations and their
 discovery history appear automatically. Installed and applicable bundled
 connectors are available offline. Global connector administrators can
 explicitly refresh the official Connector Catalogue and approve instance-wide
-package activation. Use the shared configuration form to test the connection
+package activation. Both installation packages include the verified Proxmox
+0.2.2 bundle for connection testing and read-only inventory discovery. When
+installation requires mappings, choose **Resolve mappings**, select active Atlas
+types for the listed required classes, and use **Return to Guided setup** to
+resume. The same actions are available in **Integrations → Catalogue** when
+working outside setup. Use the shared configuration form to test the connection
 and select **Save & discover**. Atlas stores the integration and shows the
 discovery status. If dispatch fails after the save, retry discovery from the
 saved integration. **Save & exit** retains Site progress and **Resume** loads
@@ -332,4 +337,8 @@ Its exploration actions let you visit Atlas and return to setup. Use
 setup. You can finish with gaps or other outstanding work and address them
 later. After completion the Dashboard heading offers **Guided setup** to
 review the saved setup or revisit an earlier stage.
+
+The integration configuration form supports direct LAN HTTP and HTTPS.
+The Connector's own endpoint and certificate requirements still apply when it
+connects to the source. [Connector catalogue operations](official-catalogue.md#offline-connector-baseline)
 [Guided onboarding](../architecture/guided-onboarding.md).

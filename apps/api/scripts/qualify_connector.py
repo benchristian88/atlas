@@ -108,6 +108,8 @@ def prepare(db, manifest, args):
     from app.models import Integration
     from app.services.integration_connections import validate_scopes
     lifecycle.lock_connector(db, manifest["id"])
+    from app.services.connector_mappings import lock_taxonomy
+    lock_taxonomy(db)
     if lifecycle.active_connector_runs(db, manifest["id"]):
         raise lifecycle.ConnectorInUse("qualification_wait_for_active_runs")
     rows = list(db.scalars(select(Integration).where(
