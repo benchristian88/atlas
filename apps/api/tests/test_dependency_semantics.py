@@ -348,10 +348,10 @@ def test_routes_are_additive_and_reuse_existing_dependency_permissions():
         "/api/services/{service_id}/dependency-groups": {"GET", "POST"},
         "/api/dependency-groups/{group_id}": {"PATCH", "DELETE"},
     }
+    paths = app.openapi()["paths"]
     for path, methods in expected.items():
-        matches = [route.methods for route in app.routes if getattr(route, "path", None) == path]
-        assert matches, path
-        assert methods.issubset(set().union(*matches))
+        assert path in paths, path
+        assert methods.issubset({method.upper() for method in paths[path]})
 
 
 def test_group_routes_enforce_view_manage_and_non_disclosing_service_scope():

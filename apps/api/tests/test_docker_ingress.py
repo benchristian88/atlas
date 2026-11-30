@@ -177,10 +177,26 @@ def test_installer_passes_actual_url_without_printing_secrets(configuration, mon
     monkeypatch.setattr(configuration, "build_id", lambda: "test")
     monkeypatch.setattr(sys, "argv", ["compose.py", "--env-file", str(tmp_path / "atlas.env")])
     commands = []
-    monkeypatch.setattr(installer.subprocess, "run", lambda command, **kw: commands.append(command))
+    def run(command, **kw):
+        commands.append(command)
+        if command[-3:] == ["config", "--format", "json"]:
+            assert not (tmp_path / "atlas.env").exists()
+            return SimpleNamespace(stdout=json.dumps({
+                "services": {"postgres": {"volumes": [{
+                    "type": "volume",
+                    "source": "postgres_data",
+                    "target": "/var/lib/postgresql/data",
+                }]}},
+                "volumes": {"postgres_data": {"name": "atlas_postgres_data"}},
+            }))
+        if command == ["docker", "volume", "ls", "--format", "{{.Name}}"]:
+            assert not (tmp_path / "atlas.env").exists()
+        return SimpleNamespace(stdout="")
+
+    monkeypatch.setattr(installer.subprocess, "run", run)
     installer.main()
     assert commands[-1][-2:] == ["--access-url", "http://192.168.50.10:4300"]
-    assert "--wait" in commands[0]
+    assert "--wait" in commands[2]
     content = (tmp_path / "atlas.env").read_text()
     settings = dict(line.split("=", 1) for line in content.splitlines() if line and not line.startswith("#"))
     output = capsys.readouterr().out + repr(commands)
