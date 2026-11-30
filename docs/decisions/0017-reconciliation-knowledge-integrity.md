@@ -90,7 +90,7 @@ continue conflating observation freshness and canonical selection.
 
 Require production SessionLocal settings, real scoped HTTP decisions, independent
 post-commit sessions, synchronized multi-source races and migration refusal tests.
-The current [acceptance record](../testing/cross-source-reconciliation.md) reports
+The current [acceptance record](../history/validation/cross-source-reconciliation-r4-n1.md) reports
 implementation evidence and limitations; this ADR does not assert test success.
 These decisions refine the existing knowledge contract and ADR 0008's fact boundary;
 they do not change accepted source authority or make discovery authoritative.
@@ -180,4 +180,4 @@ implicit provenance/identity FK KEY SHARE. The authenticated ingestion request
 now shares expected-conflict rollback/409 behavior through commit, with no blanket
 retry and no masking of unknown database failures. The prior natural claim-row
 cycle must be absent in both transaction orders; rollback tests alone are not
-sufficient evidence. See the [latest verification](../testing/cross-source-reconciliation.md).
+sufficient evidence. See the [latest verification](../history/validation/cross-source-reconciliation-r4-n1.md).

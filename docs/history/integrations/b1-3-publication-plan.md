@@ -4,7 +4,7 @@ Status: **Historical producer prerequisite plan; sequence-one consumer acceptanc
 Original inspection: 21 October 2026.
 
 The producer subsequently implemented separate immutable publication and advancing
-selection. Atlas now implements [sequence-one ingestion](official-catalogue-selection.md)
+selection. Atlas now implements [sequence-one ingestion](../../architecture/integrations/official-catalogue-selection.md)
 under [Accepted ADR 0013](../../decisions/0013-sequence-one-consumer-bootstrap-approval.md).
 The first genuine live refresh accepted the immutable release; the next live
 unchanged attempt was rate limited. Future sequences remain blocked by the

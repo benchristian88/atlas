@@ -4,7 +4,7 @@ Date: **5 November 2026 (Pacific/Auckland)**.
 
 ## A. Executive assessment and decision scope
 
-The owner explicitly accepted [ADR 0018](decisions/0018-catalogue-durable-publication-evidence.md)'s
+The owner explicitly accepted [ADR 0018](../../decisions/0018-catalogue-durable-publication-evidence.md)'s
 architectural decisions, subject to native/systemd forward compatibility. This
 change records that acceptance and prepares the next engineering increment. It
 does not approve executable pins, adopt workflows, sign, publish, install or deploy.
@@ -22,7 +22,7 @@ Architecture acceptance resolves the seven-asset contract, 900/300-second
 historical bounds, supported witnesses, implementation-enforced selection
 correlation, disabled cross-job recovery and separate installation authority.
 It does not supply genuine successor signing evidence or continuous-protection
-assurance. [ADR 0012](decisions/0012-official-catalogue-publication-authorization.md)
+assurance. [ADR 0012](../../decisions/0012-official-catalogue-publication-authorization.md)
 remains Proposed overall. Accepted ADRs 0006/0011/0013/0015/0016 are preserved.
 
 ## B. Verified repository state and security baselines
@@ -88,7 +88,7 @@ four-asset exception remains confined to ADR 0013. Original bytes, independent
 Atlas authority, source C, signer S, first-attempt run, immutable identities and
 authenticated contiguous history remain mandatory.
 
-The [historical-authorization decision](decisions/0018-catalogue-durable-publication-evidence.md#historical-authorization)
+The [historical-authorization decision](../../decisions/0018-catalogue-durable-publication-evidence.md#historical-authorization)
 accepts at most 900 seconds from original observation start through expiry,
 selection within 900 seconds of original issuance and publication within 300
 seconds of the latest authenticated selection witness. Preserve the 30-second
@@ -98,14 +98,14 @@ verified Tlog witnesses under existing roots and allowlisted logs, without a
 two-log quorum claim. GitHub transport timestamps remain unsigned; authenticated
 log evidence does not prove continuous GitHub protection.
 
-The [selection-binding decision](decisions/0018-catalogue-durable-publication-evidence.md#selection-binding)
+The [selection-binding decision](../../decisions/0018-catalogue-durable-publication-evidence.md#selection-binding)
 accepts identical original C/run/attempt, separately authenticated preflight and
 selection, exact build-source agreement, identical retained selection bytes/bundle,
 immutable seven-asset co-location, reviewed one-selection-per-source code and
 consumer rejection of source reuse. This is implementation-enforced correlation.
 The preflight does not directly sign later pointer or numeric asset identities.
 
-The [recovery decision](decisions/0018-catalogue-durable-publication-evidence.md#recovery)
+The [recovery decision](../../decisions/0018-catalogue-durable-publication-evidence.md#recovery)
 keeps cross-job recovery disabled with the exact existing disposition
 `disabled-pending-permanent-archive-decision`. Stranded immutable releases grant no
 retry, expired-evidence reuse or pointer advance. Future recovery requires its own
@@ -131,9 +131,9 @@ feature ledger now reflect this scope. The feature remains Partially implemented
 | Native staging | Root-operated installer stages approved packages; root-owned store, unprivileged API and dedicated runtime. Remote privileged handoff is absent. |
 
 The current local-only restrictions are explicit in
-[`RemoteInstallationPolicy`](../apps/api/app/services/remote_connector_packages.py):
+[`RemoteInstallationPolicy`](../../../apps/api/app/services/remote_connector_packages.py):
 `packaging_mode` defaults to and is checked against `docker_compose`.
-[`_install`](../apps/api/app/routes/integrations.py) checks healthy runtime and
+[`_install`](../../../apps/api/app/routes/integrations.py) checks healthy runtime and
 compatibility, then rejects non-Compose remote selection with HTTP 409
 `remote_install_requires_docker` before entering `downloaded_package()` or
 PackageStore. These are application capability/approval checks, not fields in a
@@ -147,20 +147,20 @@ implementation changed in this task.
 
 Reusable current capabilities:
 
-- [`native.py`](../infra/install/native.py) installs the vendored SDK with hashes,
+- [`native.py`](../../../infra/install/native.py) installs the vendored SDK with hashes,
   prepares the pinned offline verifier in the application installation boundary,
   builds a separate runtime environment and root-stages fixed approved bundles
   through `scripts.stage_integration_bootstrap`. Staging does not activate DB state.
-- [`runtime.configure`](../infra/install/runtime.py) enforces dedicated unprivileged
+- [`runtime.configure`](../../../infra/install/runtime.py) enforces dedicated unprivileged
   runtime identity and root-owned protected store/control directories, rejecting
   symlinks or group/world-writable paths. Store mode is 0750, root-owned with the
   control group; this gives service read/traverse access without store write.
-- [`atlas-api.service`](../infra/systemd/atlas-api.service) runs as `atlas`, with
+- [`atlas-api.service`](../../../infra/systemd/atlas-api.service) runs as `atlas`, with
   `NoNewPrivileges`, `PrivateTmp` and `ProtectSystem=strict`.
-  [`atlas-runtime.service`](../infra/systemd/atlas-runtime.service) runs as
+  [`atlas-runtime.service`](../../../infra/systemd/atlas-runtime.service) runs as
   `atlas-runtime`, with read-only store/control paths, no capabilities and no
   Atlas database/auth environment. The worker's environment is filtered.
-- [`PackageStore.install`](../apps/api/app/services/connector_store.py) verifies
+- [`PackageStore.install`](../../../apps/api/app/services/connector_store.py) verifies
   digest, provenance, manifest and archive safety, then publishes immutable
   contents by locked atomic rename/fsync. An already staged exact tuple takes the
   integrity-verification path without acquiring a write lock. Runtime verification

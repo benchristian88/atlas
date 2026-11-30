@@ -1,109 +1,71 @@
 # Atlas Impact
 
-Atlas Impact is a self-hosted operational knowledge platform. Record your
-infrastructure, connect it to the Services you rely on, and explore what a
-dependency failure could mean using the knowledge you have accepted.
+**Understand what keeps your services running.**
 
-For a homelab or small IT environment, Atlas brings inventory, diagrams,
-dependency explanations and missing documentation into one place. Manually
-curated knowledge is first-class; you can start without a discovery integration.
+Atlas Impact is a self-hosted operational knowledge platform for homelab
+operators and small IT teams. It connects the things you run to the
+capabilities they provide and the work those capabilities make possible.
+Use it to prepare for maintenance, explain an unfamiliar environment, and
+find the gaps in what your team knows.
 
-[![CI](https://github.com/benchristian88/atlas/actions/workflows/ci.yml/badge.svg)](https://github.com/benchristian88/atlas/actions/workflows/ci.yml)
+Start with one question. If the reverse proxy is unavailable, how can people
+reach the photo library? Record the proxy, the photo service and the machines
+that provide them. Describe whether there is an alternate provider and what
+losing the dependency would change. Atlas shows the recorded path and explains
+the consequences it can derive. Unknowns stay visible.
 
-## What Atlas does
+- **Build a useful inventory.** Document Assets, Networks and Interfaces. Link
+  them to Services such as DNS and to Business Functions such as preserving
+  family photos. Start manually or review read-only Proxmox discovery proposals.
+- **Understand dependencies.** Explore relationships in the Knowledge Graph,
+  inspect network and hosting structure in Infrastructure Topology, and preview
+  the hypothetical loss of one Asset or Service using the rules you recorded.
+- **Improve the model over time.** Use Knowledge Gaps to find incomplete
+  documentation and Reconciliation to review discoveries before accepting
+  changes. Review history to see where accepted knowledge came from.
+- **Operate it yourself.** Use local accounts, scoped permissions, optional
+  authenticator MFA and passphrase-encrypted backup and restore. Guided setup
+  helps you build a first Site, with or without discovery.
 
-- **Inventory and context:** Assets, Interfaces, Networks, customers and sites,
-  with managed types and custom fields.
-- **Services and Business Functions:** describe operational capabilities and
-  the infrastructure and other Services that support them.
-- **Knowledge Graph and Infrastructure Topology:** explore recorded connections,
-  hosting, network membership and technical connectivity.
-- **Dependency impact analysis:** preview an unavailable Asset or Service and
-  inspect bounded, explainable consequences from recorded dependency rules.
-  Unknown effects stay unknown; a connected node alone is not proof of failure.
-- **Knowledge completeness:** configurable requirements and gaps show where
-  accepted knowledge is missing, stale or incomplete.
-- **Provenance and review:** assertions, history, Changes, discovery simulation
-  and reconciliation keep observations separate from accepted knowledge.
-- **Local administration:** scoped permissions, secure first-run setup, local
-  authentication, optional TOTP MFA and audit history.
-- **Guided setup:** optional Dashboard entry for authorized operators, with
-  Homelab and Blank profiles, saved Site progress and explicit completion.
-  [First-run and guided setup](docs/deployment/installation.md#first-run-browser-experience).
-- **Recovery and updates:** passphrase-encrypted portable backups, packaged
-  installation and upgrades, and informational release checks.
+Atlas uses recorded, accepted knowledge. Availability previews are hypothetical,
+and monitoring and recovery verification remain separate operational tasks.
 
-Atlas helps answer what exists, what supports it and what your recorded
-dependencies imply. It complements monitoring with curated operational context.
-Analysis describes a hypothetical scenario; it does not measure live availability
-or certify recovery readiness.
+## Install Atlas
 
-## Current status
+The first public **0.9.0 beta** is being prepared. The [draft release notes](docs/releases/0.9.0-beta.md)
+describe the intended scope and open qualification items. Use the following
+commands from a verified, extracted package once one is published. Source
+development has its own [setup guide](docs/development/from-source.md).
 
-Atlas is an actively developed **beta** focused on homelab and self-hosted use.
-The core platform, secure deployment, backup/restore, dependency and knowledge
-capabilities, and release/update infrastructure are implemented. First-party
-integration workflows remain product work toward **1.0.0**, alongside final UX,
-documentation, screenshots and security/release qualification. Guided onboarding
-is implemented and enabled by default in this source tree. Independent acceptance,
-PR CI and release publication are separate gates. There is no promised release date.
-
-Atlas bundles Proxmox 0.2.2 for Test Connection and read-only discovery. Guided
-setup and Integrations share package activation, exact-version mappings and
-configuration. Live source and native/systemd qualification remain open.
-See the [project status](docs/product/status.md) and
-[feature reference](docs/product/feature-ledger.md) for current boundaries.
-
-## Installation
-
-Use a verified package from the [official releases](https://github.com/benchristian88/atlas/releases).
-If no release asset is published yet, wait for a packaged beta or use the
-explicitly separate [development workflow](docs/development/from-source.md).
-
-| Method | Start from the verified, extracted package | Guide |
+| Installation | Command | Guide |
 | --- | --- | --- |
-| Docker Compose | `python3 infra/install/compose.py` | [Docker installation](docs/deployment/installation.md#docker-compose) |
-| Native/systemd | `sudo python3 infra/install/native.py` | [Host prerequisites and installation](docs/deployment/installation.md#nativesystemd) |
+| Docker Compose on Linux | `python3 infra/install/compose.py` | [Docker prerequisites and setup](docs/deployment/installation.md#docker-compose) |
+| Native on Debian/Ubuntu with systemd | `sudo python3 infra/install/native.py` | [Native prerequisites and setup](docs/deployment/installation.md#nativesystemd) |
 
-Both methods generate protected configuration and print one usable Atlas URL
-and a one-time setup code. Open that URL to create the first administrator or
-restore an encrypted backup. Atlas provides a single browser endpoint, including
-`/api`; an optional HTTPS proxy forwards to that one endpoint.
-
-Read [package verification](docs/deployment/releases.md#assets-and-validation)
-before installation and [packaged upgrades](docs/deployment/upgrades.md) before
-updating an existing deployment. Git is not required for production installation.
-
-## Security and recovery
-
-The API enforces permissions and customer/site scope. Production installers
-generate independent database, session and data-encryption secrets. MFA is
-optional per account; backups are encrypted with an operator-held passphrase.
-Use HTTPS for access beyond a trusted local environment and keep host access
-and deployment configuration protected.
-
-See [security reporting and policy](SECURITY.md),
-[MFA and local recovery](docs/deployment/mfa.md),
-[encrypted backup/restore](docs/deployment/backup-restore.md) and
-[reverse-proxy guidance](docs/deployment/reverse-proxy-examples.md).
+PostgreSQL 17 is the minimum. Docker Compose includes it. Both installers
+print an Atlas address and a one-time setup code for creating the first
+administrator or restoring an existing backup. Start with [official releases](https://github.com/benchristian88/atlas/releases)
+and [verify the package](docs/deployment/releases.md#assets-and-validation)
+before extraction.
 
 ## Documentation
 
-Start at the [documentation index](docs/README.md) for installation, first run,
-operations and administration. Deeper references cover the
-[architecture](docs/architecture/architecture-v0.md),
-[dependency model](docs/architecture/service-dependencies.md),
-[authentication](docs/architecture/authentication-and-access-control.md),
-[UI standards](docs/architecture/ui-architecture.md) and
-[development checks](docs/testing/continuous-integration.md).
+- [Documentation index](docs/README.md) for users, administrators and developers.
+- [Model your first homelab](docs/user/operational-model.md) with worked DNS,
+  reverse proxy and photo-management examples.
+- [Installation and secure first run](docs/deployment/installation.md) and
+  [guided setup](docs/user/guided-setup.md).
+- [Upgrades](docs/deployment/upgrades.md) and
+  [encrypted backup and restore](docs/deployment/backup-restore.md).
+- [Administration](docs/admin/administration.md) and
+  [implemented architecture](docs/architecture/architecture-v0.md).
 
-## Licence, contributions and support
+## Licence, security and support
 
-Atlas Impact is licensed **AGPL-3.0-only**. See [LICENSE](LICENSE).
-Alternative commercial licensing may be available separately; the repository
-grants only the AGPL licence. See [commercial licensing](COMMERCIAL-LICENSING.md).
-Third-party software retains its [respective licences](THIRD-PARTY-NOTICES.md).
+Atlas Impact is licensed **AGPL-3.0-only**. Third-party components retain their
+own licences. See [LICENSE](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md)
+and [commercial licensing](COMMERCIAL-LICENSING.md).
 
-Bug reports, feedback and feature discussion are welcome. Discuss external code
-contributions with the maintainer before submission. See
-[contribution guidance](CONTRIBUTING.md) and [support](SUPPORT.md).
+For help or feedback, see [Support](SUPPORT.md). Report vulnerabilities using the
+[security policy](SECURITY.md). Discuss external code contributions with the
+maintainer before submission. See [Contributing](CONTRIBUTING.md).

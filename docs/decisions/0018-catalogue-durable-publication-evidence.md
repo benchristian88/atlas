@@ -132,7 +132,7 @@ mode once its independent release/security approvals are satisfied. Native/syste
 remote installation is **unsupported** pending separate implementation and security
 acceptance. Native operator-staged/bundled workflows remain supported under their
 existing contracts. No privileged native staging service is implemented here.
-See the [engineering assessment](../catalogue2-adr0018-approval-report.md) for the
+See the [engineering assessment](../history/integrations/catalogue2-adr0018-approval-report.md) for the
 current code boundaries, parity path and required acceptance.
 
 ## Authority and persistence
@@ -157,7 +157,7 @@ not an unbounded or indefinitely scalable consumer.
 
 ## Inactive security remediation
 
-The [remediation report](../catalogue2-security-remediation-report.md) records the
+The [remediation report](../history/integrations/catalogue2-security-remediation-report.md) records the
 fresh 1→2 refresh and genuine-package activation regression: 34 + 6 = 40 anonymous
 REST requests, plus fourteen official release downloads and fourteen CDN GETs.
 Numeric release/asset identity remains API-bound. Only byte transfer uses strict,
@@ -181,5 +181,5 @@ genuine successor signing/isolation review; anonymous published seven-asset and
 interrupted-provider acceptance; and separately authorized new-LXC qualification.
 Remote executable eligibility requires its own release-owned approval and audit.
 Synthetic tests and existing genuine bootstrap/package artifacts cannot establish
-these live facts. See the [engineering report](../catalogue2-engineering-report.md)
+these live facts. See the [engineering report](../history/integrations/catalogue2-engineering-report.md)
 and [operator sequence](../deployment/catalogue2.md).

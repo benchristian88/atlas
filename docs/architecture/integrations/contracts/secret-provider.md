@@ -5,7 +5,7 @@ provider and `encrypted_data.py` registers its rewrap adapter using the existing
 Atlas application-key lifecycle and maintained `cryptography` AESGCM. No second
 master key exists. Discovery uses the same required-field lease, private transport
 and workspace cleanup with bounded runtime cancellation. See [implementation](../i3-implementation.md).
-See the [audit](../integration-alignment-matrix.md) and [contract ownership](README.md).
+See the [audit](../../../history/integrations/integration-alignment-matrix.md) and [contract ownership](README.md).
 
 ## Interface and authority
 

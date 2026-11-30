@@ -44,12 +44,12 @@ Every material changed/new file is listed below. No migrations were required.
 | [apps/api/tests/test_connector_lifecycle_api.py](../../../apps/api/tests/test_connector_lifecycle_api.py) | Prove genuine provenance cannot bypass catalogue registration or installation authority. |
 | [apps/api/tests/test_connector_packages.py](../../../apps/api/tests/test_connector_packages.py) | Update fail-closed missing-attestation expectation. |
 | [apps/api/tests/test_official_catalogue.py](../../../apps/api/tests/test_official_catalogue.py) | Update only the legacy install error expectation; structural coverage unchanged. |
-| [docs/architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md](../../../docs/architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md) | Add current evidence and clarify mutable publication versus target architecture. |
-| [docs/architecture/integrations/official-catalogue-v1.md](../../../docs/architecture/integrations/official-catalogue-v1.md) | Keep B1.1 separate and describe the new B1.2 boundary accurately. |
-| [docs/decisions/README.md](../../../docs/decisions/README.md) | Link ADR 0011. |
-| [docs/deployment/installation.md](../../../docs/deployment/installation.md) | Link the added build/install dependency and offline procedure. |
-| [docs/product/feature-ledger.md](../../../docs/product/feature-ledger.md) | Mark the internal verifier implemented, preserve incomplete remote journeys and native limits. |
-| [docs/testing/continuous-integration.md](../../../docs/testing/continuous-integration.md) | Document mandatory real-verifier CI provisioning and offline tests. |
+| [docs/architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md](../../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md) | Add current evidence and clarify mutable publication versus target architecture. |
+| [docs/architecture/integrations/official-catalogue-v1.md](../../architecture/integrations/official-catalogue-v1.md) | Keep B1.1 separate and describe the new B1.2 boundary accurately. |
+| [docs/decisions/README.md](../../decisions/README.md) | Link ADR 0011. |
+| [docs/deployment/installation.md](../../deployment/installation.md) | Link the added build/install dependency and offline procedure. |
+| [docs/product/feature-ledger.md](../../product/feature-ledger.md) | Mark the internal verifier implemented, preserve incomplete remote journeys and native limits. |
+| [docs/testing/continuous-integration.md](../../testing/continuous-integration.md) | Document mandatory real-verifier CI provisioning and offline tests. |
 | [infra/ci/release-critical.sh](../../../infra/ci/release-critical.sh) | Include security/distribution suites in the shared release-critical selector. |
 | [infra/install/native.py](../../../infra/install/native.py) | Prepare the verifier as root in shared fresh-install/upgrade build logic. |
 | [infra/release/package-manifest.json](../../../infra/release/package-manifest.json) | Require verifier source, lock, roots, licence and upstream evidence in both release packages. |
@@ -63,9 +63,9 @@ Every material changed/new file is listed below. No migrations were required.
 | [apps/api/tests/fixtures/official_catalogue/package.sigstore.json](../../../apps/api/tests/fixtures/official_catalogue/package.sigstore.json) | Freeze genuine package evidence without executable package bytes. |
 | [apps/api/tests/test_attestation_distribution.py](../../../apps/api/tests/test_attestation_distribution.py) | 19 distribution integrity, malformed-config, platform and packaging tests. |
 | [apps/api/tests/test_official_provenance.py](../../../apps/api/tests/test_official_provenance.py) | 81 real-crypto, rejection, identity and subprocess tests. |
-| [docs/architecture/integrations/b1-2-completion-report.md](../../../docs/architecture/integrations/b1-2-completion-report.md) | This implementation, validation and handoff record. |
-| [docs/decisions/0011-offline-official-provenance.md](../../../docs/decisions/0011-offline-official-provenance.md) | Record the approved pinned offline verifier decision without rewriting accepted history. |
-| [docs/deployment/attestation-verification.md](../../../docs/deployment/attestation-verification.md) | Full interface, bootstrap, policy, deployment, rotation and publication prerequisites. |
+| [docs/architecture/integrations/b1-2-completion-report.md](b1-2-completion-report.md) | This implementation, validation and handoff record. |
+| [docs/decisions/0011-offline-official-provenance.md](../../decisions/0011-offline-official-provenance.md) | Record the approved pinned offline verifier decision without rewriting accepted history. |
+| [docs/deployment/attestation-verification.md](../../deployment/attestation-verification.md) | Full interface, bootstrap, policy, deployment, rotation and publication prerequisites. |
 | [infra/ci/verify-official-fixtures.py](../../../infra/ci/verify-official-fixtures.py) | Opt-in real package/catalogue acceptance and profile-swap checks without download/install/execution. |
 | [vendor/attestation/README.md](../../../vendor/attestation/README.md) | Document independent upstream authentication and frozen TUF evidence. |
 | [vendor/attestation/gh-2.102.1-checksums.txt](../../../vendor/attestation/gh-2.102.1-checksums.txt) | Retain upstream checksum asset. |
@@ -75,9 +75,9 @@ Every material changed/new file is listed below. No migrations were required.
 | [vendor/attestation/tuf-bootstrap/targets.json](../../../vendor/attestation/tuf-bootstrap/targets.json) | Retain the original authenticated TUF capture: targets.json. Historical evidence, not an update service. |
 | [vendor/attestation/tuf-bootstrap/timestamp.json](../../../vendor/attestation/tuf-bootstrap/timestamp.json) | Retain the original authenticated TUF capture: timestamp.json. Historical evidence, not an update service. |
 | [vendor/attestation/tuf-bootstrap/trusted_root.json](../../../vendor/attestation/tuf-bootstrap/trusted_root.json) | Retain the original authenticated TUF capture: trusted_root.json. Historical evidence, not an update service. |
-| [docs/deployment/releases.md](../../../docs/deployment/releases.md) | Replace the obsolete verifier-placeholder statement with the B1.2/remote-install boundary. |
-| [docs/deployment/discovery-runs.md](../../../docs/deployment/discovery-runs.md) | Clarify that B1.2 provenance does not change the historical I3 discovery checkpoint. |
-| [docs/architecture/integrations/integration-roadmap.md](../../../docs/architecture/integrations/integration-roadmap.md) | Close the verifier research item while retaining remote acceptance and native follow-ups. |
+| [docs/deployment/releases.md](../../deployment/releases.md) | Replace the obsolete verifier-placeholder statement with the B1.2/remote-install boundary. |
+| [docs/deployment/discovery-runs.md](../../deployment/discovery-runs.md) | Clarify that B1.2 provenance does not change the historical I3 discovery checkpoint. |
+| [docs/architecture/integrations/integration-roadmap.md](integration-roadmap.md) | Close the verifier research item while retaining remote acceptance and native follow-ups. |
 
 ## D. Trust implementation
 

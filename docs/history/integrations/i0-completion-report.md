@@ -53,10 +53,10 @@ implementation into an Apache project. No silent relicensing was performed.
 
 ## Files and architecture baseline
 
-- [Active v1.3](Atlas_Integration_Architecture_and_Design_Specification_v1.3.md):
+- [Active v1.3](../../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md):
   repository-grounded ownership, staging/extraction, explicit callback sealing,
   safe runtime/store and coverage authority; retained useful source/security/UI detail.
-- [Historical v1.2](../../history/integrations/atlas-integration-architecture-v1.2.md):
+- [Historical v1.2](atlas-integration-architecture-v1.2.md):
   explicit superseded status, preserved historical policy, repaired links to the
   five existing mockups and labels for missing original diagram artifacts.
 - [Matrix](integration-alignment-matrix.md), [roadmap](integration-roadmap.md)
@@ -88,7 +88,7 @@ Existing accepted ADRs 0001/0002 are unchanged; no historical decision was rewri
 
 ## Contracts
 
-[Contract README](contracts/README.md) defines staging/sole SDK ownership,
+[Contract README](../../architecture/integrations/contracts/README.md) defines staging/sole SDK ownership,
 [Draft 2020-12](https://json-schema.org/draft/2020-12) validation, replay/finalisation,
 coverage mapping, bounds, source identity, secret exclusion and detached distribution
 metadata (no self-referential bundle hash). Artifacts:

@@ -16,7 +16,7 @@ object and rule; administrators can arm debug for one next run, retained at most
 48 hours. No raw source logging, SDK/AIP change, source call, live acceptance or
 automatic reconciliation decision occurs here. `.1`/`.2` remain immutable failed
 qualification evidence and production bootstrap stays `0.1.0`. See the
-[contract](discovery-diagnostics.md) and [validation report](i4c-diagnostics-report.md).
+[contract](../../architecture/integrations/discovery-diagnostics.md) and [validation report](i4c-diagnostics-report.md).
 
 The remainder preserves the earlier fix-pass evidence.
 

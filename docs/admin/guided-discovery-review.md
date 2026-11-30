@@ -30,7 +30,7 @@ A newer review is needed for changed proposals and failed prerequisites.
 You can continue setup with open work and return later from the setup stages or
 finish those decisions in Reconciliation.
 
-Guided inventory acceptance requires PostgreSQL 17 or later. On PostgreSQL 16,
-use the individual decisions in Reconciliation.
+Use PostgreSQL 17 or later for a supported Atlas installation, including
+guided inventory acceptance.
 
 [Guided onboarding architecture](../architecture/guided-onboarding.md#discovery-review-e1-e)

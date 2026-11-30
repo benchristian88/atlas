@@ -9,7 +9,7 @@ remains **Proposed** for the stronger future-publication evidence contract.
 
 The first genuine live refresh accepted sequence one. The following live unchanged
 attempt was rate limited; deterministic unchanged/API tests pass. Restart and
-last-known-good checks succeeded. See the [operator record](../../deployment/official-catalogue.md#live-acceptance-record).
+last-known-good checks succeeded. See the [operator record](../../deployment/official-catalogue.md#historical-sequence-one-live-acceptance-record).
 No package installation authority or new API/UI is introduced.
 
 ## Pointer structure

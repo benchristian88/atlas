@@ -1,313 +1,139 @@
 # Atlas Impact architecture
 
-Current architecture of the checked-in beta platform.
-
-## Purpose
-
-Atlas is a customer/site-scoped infrastructure knowledge, documentation, and
-topology platform. The same ownership and authorization model supports a
-single-site homelab and a multi-customer MSP installation.
-
-This document describes the implemented architecture baseline. Detailed
-operational graph architecture and extension boundaries are documented separately in
-[`operational-graph.md`](operational-graph.md).
+Atlas runs as a single self-hosted installation. The web UI and API share a
+browser origin. PostgreSQL holds the durable operational model. An isolated
+runtime and worker handle configured discovery while the same model remains
+usable for manually maintained infrastructure.
 
 ## Runtime architecture
 
 ```mermaid
 flowchart LR
-    Browser[Browser] -->|HTTPS, HttpOnly cookie and same-origin /api JSON| Proxy[Operator reverse proxy]
-    Proxy -->|all other paths| Web[Next.js web UI]
-    Proxy -->|/api preserved| API[FastAPI API]
+    Browser -->|one browser origin| Gateway[nginx gateway]
+    Gateway -->|pages| Web[Next.js web UI]
+    Gateway -->|/api| API[FastAPI]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis)]
-    Redis --> Worker[Python worker boundary]
-    Worker --> SDK[Plugin SDK]
-    SDK --> Proxmox[Proxmox plugin]
-    Proxmox -->|read-only HTTPS API| PVE[Proxmox]
+    API --> Redis[(Redis hints)]
+    Redis --> Worker[Discovery worker]
     Worker --> DB
+    API -->|private control| Runtime[Isolated Ansible runtime]
+    Worker -->|private control| Runtime
+    Runtime -->|run-scoped callbacks| API
+    Runtime -->|read-only HTTPS| Source[Proxmox VE]
 ```
 
-PostgreSQL is the durable system of record. Redis is reserved for operational job
-state; it is not an authorization, inventory, or knowledge authority. The API
-owns all interactive authentication, policy, validation, accepted knowledge,
-and scoped persistence. The browser is untrusted, including customer/site IDs
-selected in the UI.
+The optional external HTTPS proxy forwards to the same gateway. Containers
+or native services use the same application and data model.
 
-The worker and plugin components exist, but configured Integration management,
-secret resolution, queued dispatch, retry/cancellation, and end-to-end live
-plugin execution remain partial. The usable discovery product currently includes
-simulation, evidence, assertions, reconciliation, and independently tested plugin
-and sync components.
+| Component | Responsibility |
+| --- | --- |
+| nginx and Next.js | The gateway routes browser requests and preserves the API prefix. Next.js renders the authenticated workspace, forms and operational views. Browser state and navigation have no authorization authority. |
+| FastAPI | Validates sessions, permissions and target scope. Owns the public API, setup, canonical writes, reconciliation, graph projection and bounded analysis. |
+| PostgreSQL | Stores users, grants, inventory, Services, evidence, decisions, run intent, package and Catalogue state, workflow progress and audit. Alembic manages the schema. |
+| Discovery worker and Redis | The worker schedules, dispatches and recovers discovery from durable PostgreSQL state. Redis provides disposable work hints. Pending intent and run history survive loss of Redis. |
+| Isolated Ansible runtime | Executes a verified, compatible Connector in a bounded per-run workspace. Uses private authenticated control and short-lived run ingestion authority. It has no database, Redis or browser-session credentials. |
 
-Atlas deliberately validates the knowledge, Service, relationship, and graph
-models with manually curated accepted knowledge. Live Proxmox integration
-work must preserve the observed-versus-accepted boundary.
+See [single-origin deployment](../deployment/single-origin.md),
+[deployment and upgrades](deployment-and-upgrades.md) and
+[runtime deployment](../deployment/integration-runtime.md).
 
-## Ownership hierarchy
+## Ownership and operational knowledge
 
-```text
-Atlas instance / workspace
-└── Customer
-    ├── Site
-    │   ├── Assets and interfaces
-    │   ├── Networks
-    │   └── Relationships between same-context Assets
-    ├── Services
-    │   ├── customer-wide or Site-scoped
-    │   ├── Service-to-Asset dependencies
-    │   └── Service-to-Service dependencies
-    └── Business Functions
-        └── customer-wide or Site-scoped links from Services
-```
+A Customer owns its Sites. Assets belong to a Site. Networks, Services and
+Business Functions can be defined for a Site or at Customer scope where permitted.
+The API checks both relationship endpoints. Asset-to-Asset links normally stay
+within one Site. Legacy data and current modelling rules are detailed in the
+[data model reference](data-model-v0.md).
 
-Every Asset has a customer and site. New Asset relationships require source and
-target Assets in the same customer/site. This gives a homelab a simple
-`Home / Homelab` context while allowing an MSP operator to switch among many
-authorized customers and sites.
+Business Functions represent purpose. Services describe operational capabilities.
+Assets describe the physical or deployed implementation and own their Interfaces.
+Networks describe logical connectivity. Managed reference data supplies
+classification and relationship applicability without hard-wiring display names
+into the model. Service dependencies and selected knowledge history retain
+validity intervals. See [Service modelling](service-model.md) and
+[dependency semantics](service-dependencies.md).
 
-Services and Business Functions belong to a customer and may be customer-wide or
-site-scoped according to their model rules. Their links must remain compatible
-with the Service and target scope and are independently authorized by the API.
+Manual declarations can become accepted knowledge directly under the applicable
+permissions. Discovery preserves immutable evidence and derives source-current
+assertions. Operator decisions govern what enters or replaces accepted knowledge.
+Changes describe meaningful knowledge transitions. Knowledge Gaps record
+insufficient information against configured Asset or Service requirements.
+See [knowledge and reconciliation](knowledge-changes-and-reconciliation.md) and
+[completeness](knowledge-completeness.md).
 
-## Main components
+## Views and analysis
 
-### Next.js web UI
+The operational graph is an authorized projection of PostgreSQL records.
+It uses durable node and edge identities, current-valid links, explicit
+direction and bounded cycle-safe traversal. Focused Service and Business
+Function graph endpoints use the shared builder with their existing contracts.
+Infrastructure Topology and Showcase present technical structure and Network
+membership. Their display options and exports leave the underlying records intact.
+See [operational graph](operational-graph.md), [topology](infrastructure-topology.md)
+and [Showcase](showcase.md).
 
-The web UI provides:
+Dependency analysis uses the current Service-to-Asset and Service-to-Service
+dependencies and recorded group semantics. It previews one unavailable Asset or
+Service and derives bounded, explainable consequences. A structural edge can
+appear in a graph without carrying failure semantics. Unknown effects stay
+unknown. See [dependency analysis](dependency-analysis.md).
 
-- login, profile, password management, and logout;
-- a protected application shell;
-- customer/site context selection;
-- inventory, networks, Services, Business Functions, and topology;
-- discovery simulation, run history, reconciliation, changes, and knowledge
-  gaps;
-- focused Service and Business Function graphs;
-- permission-aware administration; and
-- user appearance preferences.
+## Security boundaries
 
-The browser does not persist authentication tokens in browser storage.
-Navigation hiding improves usability but is not a security control.
+- The API checks the permission key and object scope for reads and writes.
+  Global, Customer and Site role assignments govern access. UI workspace
+  selection narrows the view. Graphs, counts, search and history follow the same
+  authorization boundaries.
+- Setup uses a one-time code and a separate short-lived authorization. Normal
+  login uses cookie sessions and optional TOTP MFA. Production deployment
+  secrets, runtime control credentials and run ingestion signing material have
+  separate purposes and lifecycles.
+- Connector packages are global and require explicit activation by a global
+  package administrator. Configuration, source credentials and runs are
+  scoped to a Customer and Site. Source credentials are write-only and stored
+  encrypted. Connector execution receives only the credentials needed for the
+  job. PostgreSQL retains accepted state and the audit trail.
+- Backup archives protect application state with a passphrase. Restore rewraps
+  active MFA and Integration credentials under the destination key and
+  invalidates sessions and imported run authority. The target retains its
+  deployment-local configuration and must revalidate executable packages.
 
-The sidebar uses stable Overview, Knowledge, Operations, Connections, and System
-domains, with Profile kept separate. Knowledge Graph (`/knowledge-graph`) and
-Infrastructure Topology (`/topology`) are separate destinations; discovery-run
-activity is labelled Discovery. Roadmap entries remain
-disabled in the declarative navigation model until a usable route exists.
+See [authentication and access control](authentication-and-access-control.md),
+[encrypted backup architecture](encrypted-backup-restore.md) and
+[release distribution](release-distribution.md).
 
-The browser API base defaults to `/api`; `NEXT_PUBLIC_API_URL` is an optional
-split-origin development override. Only browser-public configuration enters the
-web container. Database, session-signing, bootstrap, and Integration secrets
-remain API/worker-side.
+## Integration lifecycle
 
-### FastAPI API
+1. Atlas verifies the exact package and Manifest against its release-pinned
+   offline bundle or independently accepted official Catalogue history.
+   Activation checks the runtime baseline, taxonomy mappings and package
+   authority. Eligible official downloads can be installed on Docker Compose.
+2. An authorized operator creates a scoped Integration and selects credentials
+   and source scope. Test Connection checks access without writing inventory.
+3. The worker claims durable run intent. The isolated runtime collects bounded
+   read-only observations and submits canonical AIP batches through private,
+   run-scoped callbacks. Atlas stores receipts, evidence and coverage.
+4. Reconciliation proposes change from eligible evidence. The operator
+   explicitly accepts, links, defers or rejects. Only qualifying complete runs
+   can propose absence, and source omission does not automatically retire or
+   delete an Asset.
+5. Disabling or removing a connection stops future collection. Evidence,
+   accepted knowledge and history remain. The Atlas API owns identity,
+   reconciliation and all canonical writes.
 
-The API owns:
+See [Connector operations](../deployment/connectors.md),
+[official Catalogue trust](../deployment/official-catalogue.md),
+[diagnostic contracts](integrations/discovery-diagnostics.md) and the
+[Integration design specification](integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
+for detailed design and future contracts.
 
-- database-backed authentication and session-version invalidation;
-- explicit permissions plus global/customer/site role assignments;
-- central scope policies for lists, individual objects, search, totals, graphs,
-  and topology;
-- customer, site, network, Asset, interface, and relationship validation;
-- managed Asset/Relationship Types and safe lifecycle behavior;
-- typed custom-field definitions, applicability, options, and values;
-- HTTPS icon URL validation and icon-resolution metadata;
-- user, role, assignment, profile, and read-only audit APIs;
-- redacted, global-permission-only system settings;
-- data sources, discovery simulation, assertions, reconciliation, and changes;
-- completeness requirements, summaries, and knowledge-gap workflows;
-- first-class Services, Service reference data, temporal dependencies, Business
-  Functions, provenance, and focused graphs; and
-- Integration, worker, plugin, and generated-document boundaries.
+## Current scope
 
-Application-data requests follow this order: authenticate, enforce
-forced-password-change state, require a permission, resolve accessible contexts,
-validate object ownership, then query or mutate. Authentication and profile
-operations plus the slim, scope-filtered `/api/context` shell bootstrap are the
-documented exceptions. FastAPI response models exclude password and session
-material.
-
-### PostgreSQL
-
-PostgreSQL stores:
-
-- users, roles, permissions, and scoped assignments;
-- Customers, Sites, Assets, interfaces, Networks, and Asset relationships;
-- managed reference data and typed enrichment values;
-- data sources, discovery runs, evidence, assertions, entity-source links,
-  reconciliation items, observation coverage, and knowledge changes;
-- knowledge requirement definitions, gaps, and current summaries;
-- Services, Service Types, Criticality Levels, temporal Service dependencies,
-  Business Functions, and Service-to-Business Function links;
-- Integration metadata;
-- generated documents; and
-- audit history.
-
-Foreign keys use restrictive lifecycle behavior for customer/site/reference data
-so administration cannot silently cascade-delete infrastructure or knowledge
-history.
-
-Schema changes use Alembic. Container startup migrates to `head` and runs
-idempotent system seeding before the API accepts traffic. Upgrade and rollback
-procedures are in [`deployment-and-upgrades.md`](deployment-and-upgrades.md).
-
-### Worker and Redis
-
-The worker boundary exists for discovery runs and document generation so remote
-I/O does not execute in the API request lifecycle. A queued job must carry a
-validated Integration and customer/site context; a plugin must not choose its
-own tenant or bypass core authorization.
-
-The current worker orchestration remains intentionally limited. Operators must
-not infer completed asynchronous scheduling merely because Redis and a
-long-running worker container are present.
-
-Future worker completion must add explicit service identity, secret-reference
-resolution, API-authorized job envelopes, dispatch, status, retries,
-cancellation, and freshness without changing the accepted-knowledge and
-reconciliation boundaries.
-
-### Plugin SDK and Proxmox plugin
-
-Plugins validate connections, collect raw vendor data, and normalize it into
-vendor-neutral Assets, facts, and relationships. Atlas core owns idempotent sync,
-stable external identity, customer/site ownership, lifecycle, permissions,
-reconciliation, and persistence. Plugins do not import Atlas database internals.
-
-The Proxmox plugin uses read-only API-token authentication over HTTPS. TLS
-verification is enabled by default. Secrets and authorization headers are not
-returned in validation results or written to generated documentation.
-
-### Knowledge and reconciliation services
-
-Atlas keeps related knowledge concepts separate:
-
-- immutable evidence records;
-- sourced assertions with source-current and accepted states;
-- reconciliation items requiring human decisions;
-- accepted operational records used by inventory and graphs;
-- meaningful Knowledge Changes for product history; and
-- Knowledge Gaps for absent, stale, or insufficient knowledge.
-
-The evidence/assertion/reconciliation path separates source-current observations
-from accepted knowledge. The legacy plugin `AtlasDiscoverySync` compatibility
-path still updates records directly and has different taxonomy/absence behavior;
-the [Integration alignment audit](integrations/integration-alignment-matrix.md)
-records this discrepancy. New Integration ingestion must extend the existing
-evidence/reconciliation owners rather than use direct sync. Manual
-accepted edits create declared assertions and meaningful changes. Complete
-snapshot absence detection creates reviewable lifecycle items rather than
-deleting Assets.
-
-See
-[`knowledge-changes-and-reconciliation.md`](knowledge-changes-and-reconciliation.md).
-
-### Knowledge completeness
-
-The deterministic completeness evaluator uses database-defined structured rules,
-opens or resolves lifecycle-preserving gaps, and maintains current summary rows.
-Evaluator failure must not roll back a valid operational edit or create false
-completeness.
-
-The implemented evaluators support Assets and Services. The generic boundary
-prepares for later Business Function, ownership, recovery, and Knowledge Object
-coverage.
-
-See [`knowledge-completeness.md`](knowledge-completeness.md).
-
-### Services and Business Functions
-
-A Service is an operational capability; an Asset is a technical implementation,
-host, connection, or protection component. Atlas keeps these concepts separate.
-
-Services include purpose, criticality, lifecycle and operational status,
-plain-text owner/contact/support labels, documentation and runbook links, exact
-minute RTO/RPO values, backup/recovery notes, assertions, changes, and
-completeness.
-
-Temporal links model:
-
-- Service to Asset;
-- Service to Service; and
-- Service to Business Function.
-
-Legitimate cycles between different Services are allowed. Ending a link records
-`valid_to`, retracts the active assertion as appropriate, and preserves history.
-
-Current focused graph endpoints are useful bounded projections, not recursive
-impact analysis.
-
-See [`service-model.md`](service-model.md) and
-[`service-dependencies.md`](service-dependencies.md).
-
-## Managed reference and enrichment data
-
-Asset and Relationship Types are global managed records in the current beta.
-Stable keys preserve existing inventory when labels change. System-defined or
-referenced types cannot be deleted; inactive types remain readable but are
-excluded from new-record choices.
-
-Relationship Type applicability includes typed endpoint pairs used by Asset and
-Service dependency APIs. The API validates applicable active types rather than
-allowing the UI to invent relationship meaning.
-
-Custom fields are structured definitions and typed value rows. Global and
-Asset-Type applicability share a maximum of 10 active rendered fields for any
-Asset Type. Used definitions and options are deactivated rather than removed.
-
-Asset icon URLs are bounded external sources, downloaded and cached by the
-API after safe HTTPS validation. Display uses the cached Asset image, then type
-default and generic fallback. See [icon caching](asset-icon-cache.md).
-
-## Graph architecture
-
-Atlas has three related graph surfaces:
-
-1. **Infrastructure Topology** over scoped Assets, interfaces, Networks and Asset
-   relationships, with Overview, Platform, Network & VLAN and Connectivity views.
-   See [the current projection and category design](infrastructure-topology.md).
-2. **Focused Service/Business Function projections** adapted from the shared
-   operational graph builder.
-3. **Generic operational graph projection** focused on an authorized Asset,
-   Service, or Business Function with typed identity, explicit direction,
-   bounded depth, deterministic ordering, cycle safety, current-valid temporal
-   filtering, edge-family filters, and safe truncation.
-
-The public focused graph schemas retain their existing UUID contracts, while the
-shared graph contract uses namespaced node and edge identity. The API applies
-endpoint-by-endpoint authorization and non-disclosure. These graphs remain
-structural: they intentionally avoid dependency-effect evaluation, outage
-simulation, recovery selection, and planned-change overlays.
-
-The graph remains independent of live integration operation and document
-browsing. Interface-owned IPs and legacy Service Asset compatibility keep their
-existing domain boundaries. See
-[`operational-graph.md`](operational-graph.md) and
-[`../decisions/0001-shared-operational-graph.md`](../decisions/0001-shared-operational-graph.md).
-
-## Audit and operational boundaries
-
-The API appends Audit Events for authentication and administrative/security
-changes, with safe summaries and optional request context. Audit access is
-permission-gated and read-only through the application. Database administrators
-remain inside the trust boundary; external append-only export is needed for
-tamper-evident retention.
-
-Knowledge Changes are separate product events and must not be used as a security
-audit substitute.
-
-See
-[`authentication-and-access-control.md`](authentication-and-access-control.md)
-for the detailed security design and [`data-model-v0.md`](data-model-v0.md) for
-the detailed entity model.
-
-## Additive evolution
-
-First-party integrations and guided onboarding build on the existing API,
-accepted knowledge and scoped authorization. The
-[Integration target architecture](integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
-defines the isolated runtime/catalogue programme without claiming it is already
-implemented. See [project status](../product/status.md)
-for current product priorities. Structured ownership, formal knowledge objects,
-recovery evidence and intended-state simulation remain later additions; they
-must preserve existing identity, history and domain boundaries.
+The active connector path uses the published Proxmox package. The legacy local
+plugin compatibility path remains in the tree and has different direct-sync
+semantics. Packaged discovery uses the verified runtime and evidence pipeline.
+Docker + Compose and UniFi Network remain catalogue metadata. Structured people
+and team ownership, formal Knowledge Objects, recovery evidence, intended-state
+simulation and broader Impact Analysis are future capabilities. See the
+[feature ledger](../product/feature-ledger.md) and [draft beta notes](../releases/0.9.0-beta.md)
+for implementation and qualification boundaries.

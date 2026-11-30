@@ -37,7 +37,7 @@ I3 adds callback issuance/revocation. Preserve destination-local control/auth
 secrets, invalidate restored leases/tokens and authenticate every encrypted field
 before releasing restore maintenance. Existing MFA context/behaviour is unchanged.
 
-See the [Integration alignment audit](../architecture/integrations/integration-alignment-matrix.md),
+See the [Integration alignment audit](../history/integrations/integration-alignment-matrix.md),
 [active v1.3 design](../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 and [staged contracts](../architecture/integrations/contracts/README.md).
 Implementation status remains in the feature ledger; acceptance of this decision

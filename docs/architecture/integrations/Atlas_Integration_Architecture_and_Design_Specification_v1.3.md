@@ -12,7 +12,7 @@ Atlas Impact
 **Status: Accepted target architecture; I0 specification baseline.**
 This is the **single active Integration design**. [v1.2](../../history/integrations/atlas-integration-architecture-v1.2.md)
 is historical; its supplied UI mockups remain the implementation baseline.
-The [alignment matrix](integration-alignment-matrix.md) records the inspected
+The [alignment matrix](../../history/integrations/integration-alignment-matrix.md) records the inspected
 repository at `90e04a76982c314fff2191e84ca6bd1a8cabcb07`, including material
 legacy-policy differences. The [canonical contract references](contracts/README.md) define
 normative wire shapes and validation. Accepted architecture does not imply
@@ -21,8 +21,8 @@ runtime, catalogue, ingestion or vendor functionality is implemented.
 **Implementation evidence through I2 (12 October 2026):** the separate
 Apache-2.0 SDK is now the sole canonical schema source; AIP/Manifest v1 bytes
 are unchanged and Atlas consumes its exact pinned artifact. The documentation
-schema files are references. The [I1 record](i1-completion-report.md) preserves
-its historical staging fallback; the [I2 record](i2-completion-report.md)
+schema files are references. The [I1 record](../../history/integrations/i1-completion-report.md) preserves
+its historical staging fallback; the [I2 record](../../history/integrations/i2-completion-report.md)
 describes its removal, generic configuration, write-only credentials, mappings
 and bounded probes. User-approved Manifest 1.1 adds truthful probe-only capability
 and unqualified/untested source state without weakening verification. Example
@@ -41,7 +41,7 @@ prerequisite, not an already demonstrated guarantee.
 **B1.3 evidence (21 October 2026):** the [official catalogue consumer](../../deployment/official-catalogue.md)
 adds bounded fixed-source retrieval, genuine provenance integration, durable
 sequence/history storage, leases and globally authorized status/manual refresh.
-The [publication prerequisite](b1-3-publication-plan.md) remains unsatisfied;
+The [publication prerequisite](../../history/integrations/b1-3-publication-plan.md) remains unsatisfied;
 live verified bytes are deliberately not promoted. No B2 scheduling/freshness
 enforcement, B3 remote installation or frontend change is included.
 
@@ -208,7 +208,7 @@ creating a parallel product.
 
 ## 2.1 Repository-grounded ownership
 
-The [alignment matrix](integration-alignment-matrix.md) is the durable audit:
+The [alignment matrix](../../history/integrations/integration-alignment-matrix.md) is the durable audit:
 33 responsibilities, classified exactly once (10 reuse, 13 extend, 10 new).
 Its code paths and test names supersede earlier speculative current-state tables.
 
@@ -250,7 +250,7 @@ Core H1–H5 hardening is the existing foundation, not repeated integration work
 The integration programme deliberately extends the manual-first platform with
 three reference sources, while manual-only installation/use remains supported.
 It does not reopen accepted graph/knowledge decisions or broaden into business
-meaning/recovery. See [the active roadmap](integration-roadmap.md) for I0–I8.
+meaning/recovery. See [the active roadmap](../../history/integrations/integration-roadmap.md) for I0–I8.
 
 # 3. Architecture decisions
 
@@ -1251,7 +1251,7 @@ repository-native diagrams below rather than broken attachment paths.
 
 ## 11.1 Integrations overview
 
-![Configured Integrations baseline](assets/integrations-overview.png)
+![Configured Integrations baseline](../../history/integrations/assets/integrations-overview.png)
 
 Retain the proposed `Configured`, `Catalogue` and `Runtime` organisation plus
 `Add integration`. Configured rows/cards show scoped name, Connector, health,
@@ -1274,7 +1274,7 @@ Use stable operator-facing states such as:
 
 ## 11.2 Catalogue
 
-![Connector catalogue baseline](assets/connector-catalogue.png)
+![Connector catalogue baseline](../../history/integrations/assets/connector-catalogue.png)
 
 Catalogue cards are generic and manifest-driven. Show publisher/trust tier,
 installed/available version, compatibility, source systems/capabilities,
@@ -1285,7 +1285,7 @@ manual playbook installation.
 
 ## 11.3 Add Integration wizard
 
-![Proxmox setup wizard baseline](assets/add-proxmox-wizard.png)
+![Proxmox setup wizard baseline](../../history/integrations/assets/add-proxmox-wizard.png)
 
 Use the existing design sequence with the v1.3 refinements:
 
@@ -1309,7 +1309,7 @@ not supply JavaScript, HTML or CSS.
 
 ## 11.4 Integration detail
 
-![Integration detail baseline](assets/integration-detail.png)
+![Integration detail baseline](../../history/integrations/assets/integration-detail.png)
 
 Retain Health/Test/Run Now plus Overview, Configuration, Discovery, Runs and Data
 coverage. Configuration shows secrets as configured/not configured and allows
@@ -1319,7 +1319,7 @@ views.
 
 ## 11.5 Runtime settings
 
-![Runtime settings baseline](assets/runtime-settings.png)
+![Runtime settings baseline](../../history/integrations/assets/runtime-settings.png)
 
 Runtime is an instance-level/global-admin surface. Show runtime health/version,
 packaging mode, approved baseline/dependency lock identity and last validation.

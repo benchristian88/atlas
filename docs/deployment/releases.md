@@ -7,10 +7,10 @@ development workflow or wait for the packaged beta.
 
 ## Version and source
 
-`apps/api/app/release.json` is the application version/channel authority. The
-checked-in version is `0.1.0` in the `beta` channel. Packages also carry their
-commit/build identity and installation method. View installed identity in
-System Settings → Updates. Tooling package versions are not a separate Atlas release.
+`apps/api/app/release.json` is the application version/channel authority. Each
+package also carries its commit/build identity and installation method. View
+installed identity in **System Settings → Updates**. Connector and runtime
+versions are tracked separately.
 
 Stable installations consider stable releases; beta installations consider beta
 and stable versions using semantic version ordering. Build identifiers do not
@@ -34,7 +34,7 @@ The unrelated archive is not required.
 Set the exact downloaded version and package type:
 
 ```bash
-ATLAS_VERSION=0.1.0
+ATLAS_VERSION='<version in the downloaded package filename>'
 ATLAS_PACKAGE=docker-compose
 ```
 
@@ -115,14 +115,13 @@ and [distribution architecture](../architecture/release-distribution.md).
 
 ## Integration artifact packaging
 
-Both distributions carry the exact Apache-2.0 SDK 1.1.0 wheel/mandatory hash lock,
-its licence/notice, the isolated runtime baseline/SBOM and the digest-pinned Proxmox
-Test Connection-only archive/catalogue descriptor. SDK version is tooling metadata,
-not the Atlas release version. Native install and upgrade copy the vendor artifact;
-Docker API/runtime install it offline with hash verification. Canonical schemas
-are wheel resources; documentation fixtures are excluded from production runtime
-consumption. [B1.2](attestation-verification.md) now packages a pinned verifier
-and roots for genuine offline provenance checks. Remote Connector installation
-remains disabled pending catalogue acceptance, publication hardening and package
-eligibility work. See [I2 evidence](../architecture/integrations/i2-completion-report.md)
-for the historical bootstrap boundary.
+Both distributions include the hash-locked Apache-2.0 SDK 1.1.0 wheel and
+notices, isolated runtime baseline 1.3.0 and its software inventory, and the
+verified Proxmox 0.2.2 package for Test Connection and read-only discovery.
+Catalogue sequence 2 is bundled as original provenance evidence. The separate
+official channel check and eligible Docker Compose remote installation follow
+the [Catalogue operator guide](catalogue2.md). See
+[runtime deployment](integration-runtime.md) for matching runtime and source
+requirements.
+
+Use the included [operator documentation index](README.md) after extraction.

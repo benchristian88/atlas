@@ -40,7 +40,7 @@ I1 adds global shell state, I2 adds mapping/config/update validation, I3 guards
 in-flight jobs and retirement. Existing authorization service and run lifecycle
 remain authoritative; I0 adds no permissions/migrations or user flow.
 
-See the [Integration alignment audit](../architecture/integrations/integration-alignment-matrix.md),
+See the [Integration alignment audit](../history/integrations/integration-alignment-matrix.md),
 [active v1.3 design](../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 and [staged contracts](../architecture/integrations/contracts/README.md).
 Implementation status remains in the feature ledger; acceptance of this decision

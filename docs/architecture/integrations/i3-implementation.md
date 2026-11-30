@@ -1,4 +1,4 @@
-# I3 orchestration and AIP implementation
+# Discovery orchestration and AIP ingestion
 
 The additive [Discovery diagnostics facility](discovery-diagnostics.md) adds
 permanent bounded normal provenance and administrator-only, next-run debug traces.
@@ -6,11 +6,10 @@ It uses the existing private workspace/control channel, without changing AIP/SDK
 or source/completeness semantics. Debug expires within 48 hours and is excluded
 from portable backups. Migration: `20261018_0030`.
 
-I3 extends the existing Integration, worker, DiscoveryRun and knowledge lifecycle.
-The canonical SDK remains 1.1.0; Manifest discovery capability is `read_only`
-(or `false`), and AIP remains 1.0. Official Proxmox 0.1.0 remains probe-only.
-No production discovery Connector is shipped. See the [completion record](i3-completion-report.md)
-for actual validation and deployment acceptance limits.
+Atlas dispatches discovery through the worker and records run state and evidence
+in PostgreSQL. The canonical SDK is 1.1.0 and AIP is 1.0. Both distributions
+stage the read-only Proxmox 0.2.2 Connector. See [discovery operations](../../deployment/discovery-runs.md)
+and the [historical orchestration validation](../../history/integrations/i3-completion-report.md).
 
 ## Durable intent and execution
 
@@ -128,7 +127,7 @@ complete host-user separation from the pre-existing shared Atlas account.
 The runtime has its own account/environment and fixed loopback listener/callback.
 Both methods bound runtime memory/tasks. Actual Docker/LXC build/deployment,
 migration, retained I2 probes, signing-state restart preservation and inspected
-isolation/hardening are operator-confirmed in the [completion report](i3-completion-report.md).
+isolation/hardening are operator-confirmed in the [completion report](../../history/integrations/i3-completion-report.md).
 Native Debian/systemd LIVE acceptance has not been performed and remains outstanding.
 
 Restore refuses replacement while the destination has unsettled generic runs.
