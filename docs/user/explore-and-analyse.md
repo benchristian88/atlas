@@ -13,17 +13,20 @@ Open **Knowledge → Knowledge Graph** and start with **Overview**, or select
 **Focus** to follow relationships around one record. Inspect a node, follow its
 detail link and check which relationship filters are active. Focus depth counts
 relationship hops. Structural Asset relationships are hidden by default.
-See [graph navigation and filters](../admin/knowledge-graph.md).
+See [graph navigation and filters](../admin/knowledge-graph.md) and
+the [Knowledge Graph screenshot](../screenshots.md#knowledge-graph).
 
 Use **Knowledge → Topology** for hosting, VLANs, Network membership and technical
 paths. Choose the Site and use the available view, search and filters to locate
 an Asset. Inspect the recorded Interfaces before drawing conclusions about a
-displayed connection. See [Infrastructure Topology controls](../admin/infrastructure-topology.md).
+displayed connection. See [Infrastructure Topology controls](../admin/infrastructure-topology.md)
+and the [Topology Overview screenshot](../screenshots.md#infrastructure-topology).
 
 For a shareable picture, select a Site and open **Topology → Showcase**. Check
 the poster and use **Export PNG** when available. If the Site cannot be composed
 readably, Atlas reports an incomplete Showcase and withholds export. Check the
-visible names and relationships before sharing. See [Showcase](../admin/showcase.md).
+visible names and relationships before sharing. See [Showcase](../admin/showcase.md)
+and the [example Showcase export](../screenshots.md#showcase).
 
 ## Preview one unavailable provider
 
@@ -44,5 +47,6 @@ and workspace. Unconfirmed effects stay unknown. Limits on graph acquisition or
 explanations can make results incomplete, which Atlas indicates. The preview
 leaves accepted knowledge unchanged. It does not evaluate Business Function
 outages, propagate Asset-to-Asset failures, prove recovery, or measure live
-health. See the [worked examples](operational-model.md#worked-examples) and
-[analysis rules and limits](../architecture/dependency-analysis.md).
+health. See the [worked examples](operational-model.md#worked-examples),
+[analysis rules and limits](../architecture/dependency-analysis.md) and the
+[Impact Analysis screenshot](../screenshots.md#impact-analysis).

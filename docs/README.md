@@ -2,7 +2,7 @@
 
 Atlas connects infrastructure inventory to the operational capabilities and
 business outcomes it supports. Choose a starting point based on what you
-need to do.
+need to do, or take a [visual tour of Atlas Impact](screenshots.md).
 
 ## Users
 

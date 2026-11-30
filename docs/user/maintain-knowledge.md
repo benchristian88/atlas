@@ -37,6 +37,8 @@ missing Service-to-Asset dependency or an incomplete Asset detail. Review its
 reason and follow the link to the record. Enter the verified information or
 relationship there, then check the updated result. Use the supported gap
 dispositions where appropriate and before treating work as resolved.
+The [Knowledge Gaps screenshot](../screenshots.md#knowledge-gaps) shows
+examples of missing Network Interfaces.
 
 An administrator can configure [Knowledge Profiles](../admin/knowledge-profiles.md)
 for Assets and Services. Requirements should tell operators what information
