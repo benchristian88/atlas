@@ -55,10 +55,11 @@ Explore the [full screenshot gallery](docs/screenshots.md).
 
 ## Install Atlas
 
-The first public **0.9.0 beta** is being prepared. The [draft release notes](docs/releases/0.9.0-beta.md)
-describe the intended scope and open qualification items. Use the following
-commands from a verified, extracted package once one is published. Source
-development has its own [setup guide](docs/development/from-source.md).
+**0.9.0 beta** is Atlas Impact’s first public beta, with release tag `v0.9.0`.
+The [release notes](docs/releases/0.9.0-beta.md) cover compatibility and release
+qualification. Once the release appears on GitHub, verify and extract the
+package for your installation method, then run the corresponding command below.
+Source development has its own [setup guide](docs/development/from-source.md).
 
 | Installation | Command | Guide |
 | --- | --- | --- |

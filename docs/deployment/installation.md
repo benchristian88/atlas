@@ -1,8 +1,10 @@
 # Installation and first-run setup
 
-Install using a verified published package for **Docker Compose** or
-**native/systemd**. PostgreSQL 17 is the minimum on both paths. For local
-source development, use the [developer workflow](../development/from-source.md).
+Install Atlas Impact 0.9.0 beta (`v0.9.0`) from a verified published package for
+**Docker Compose** or **native/systemd**. PostgreSQL 17 is the minimum on both
+paths. See the [release notes](../releases/0.9.0-beta.md) for compatibility and
+qualification status. For local source development, use the
+[developer workflow](../development/from-source.md).
 Both installers provide direct single-origin LAN access and support an optional HTTPS
 reverse proxy as described in [single-origin deployment](single-origin.md).
 The installer works in an SSH/LXC terminal and does not open a browser.

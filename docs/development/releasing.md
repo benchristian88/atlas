@@ -7,16 +7,17 @@ Release tooling is a maintainer workflow, separate from installation.
 From a clean committed release checkout:
 
 ```bash
-python3 infra/release/release.py metadata --tag v0.1.0
-python3 infra/release/release.py build --dry-run --tag v0.1.0 --output /tmp/atlas-release-check
-python3 infra/release/release.py verify --tag v0.1.0 --output /tmp/atlas-release-check
+python3 infra/release/release.py metadata --tag v0.9.0
+python3 infra/release/release.py build --dry-run --tag v0.9.0 --output /tmp/atlas-release-check
+python3 infra/release/release.py verify --require-committed --tag v0.9.0 --output /tmp/atlas-release-check
 cd /tmp/atlas-release-check
 sha256sum -c SHA256SUMS
 ```
 
 Use the actual metadata version instead of the example. Output must be an empty
 or new directory. For implementation acceptance before committing, add
-`--worktree` to `build --dry-run`. This includes reviewed paths from tracked and
+`--worktree` to `build --dry-run` and omit `--require-committed` when verifying
+that rehearsal. This includes reviewed paths from tracked and
 unignored pending source files, records `source_state: working_tree` and a
 source digest, and is rejected by publication verification. It does not pretend
 that the working tree is the recorded base commit. No command above can publish.
@@ -54,8 +55,10 @@ are external inputs.
 5. Only the final job receives `contents: write`, on an official repository
    tag push with successful qualification and build results. It downloads the
    exact artifact ID from the build in the same run, reverifies provenance and
-   checksums, and uses native `gh release create --verify-tag` with generated
-   notes and the metadata-derived prerelease flag. Existing releases are refused.
+   checksums, and uses native `gh release create --verify-tag` with the
+   metadata-derived prerelease flag. For `v0.9.0`, GitHub uses the reviewed
+   [beta release notes](../releases/0.9.0-beta.md) from that exact checkout.
+   Existing releases are refused.
 
 The workflow uses immutable official Action SHA pins, read-only/default-empty
 permissions, no persisted checkout credentials and no PR publication trigger.

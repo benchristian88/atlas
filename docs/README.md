@@ -37,5 +37,5 @@ need to do, or take a [visual tour of Atlas Impact](screenshots.md).
 
 ## Beta readiness
 
-- [Draft 0.9.0 beta release notes](releases/0.9.0-beta.md).
+- [0.9.0 beta release notes](releases/0.9.0-beta.md).
 - [Product status](product/status.md) and [feature ledger](product/feature-ledger.md).

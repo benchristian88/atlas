@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 import subprocess
 
-from release import ROOT, git, verify
+from release import ROOT, git, package_document_links, verify
 from app.release import OFFICIAL_REPOSITORY
 
 
@@ -21,7 +21,14 @@ def main():
     assets = [str(args.output / artifact["filename"]) for artifact in release["artifacts"]]
     assets += [str(args.output / f"atlas-release-{release['version']}.json"), str(args.output / "SHA256SUMS")]
     command = ["gh", "release", "create", args.tag, *assets, "--repo", OFFICIAL_REPOSITORY,
-               "--verify-tag", "--draft", "--generate-notes", "--title", f"Atlas {release['version']}"]
+               "--verify-tag", "--draft", "--title", f"Atlas {release['version']}"]
+    if args.tag == "v0.9.0":
+        notes_path = "docs/releases/0.9.0-beta.md"
+        notes = {notes_path: (git("show", f"{commit}:{notes_path}"), 0o644)}
+        package_document_links(notes, commit)
+        command += ["--notes", notes[notes_path][0].decode()]
+    else:
+        command += ["--generate-notes"]
     if release["release_channel"] == "beta":
         command += ["--prerelease", "--latest=false"]
     subprocess.run(command, check=True)

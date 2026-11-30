@@ -73,8 +73,10 @@ def test_package_contents_identity_modes_and_installer_paths(packages, tmp_path)
         tree = tmp_path / method / artifact["filename"].removesuffix(".tar.gz")
         for name in ("LICENSE", "COMMERCIAL-LICENSING.md", "SECURITY.md", "SUPPORT.md", "THIRD-PARTY-NOTICES.md",
                      "docs/deployment/installation.md", "docs/deployment/mfa.md",
-                     "docs/deployment/backup-restore.md", "docs/deployment/releases.md", "docs/deployment/upgrades.md"):
+                     "docs/deployment/backup-restore.md", "docs/deployment/releases.md", "docs/deployment/upgrades.md",
+                     "docs/releases/0.9.0-beta.md"):
             assert (tree / name).is_file(), name
+        assert "../releases/0.9.0-beta.md" in (tree / "docs/deployment/installation.md").read_text()
         assert (tree / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes()
         fixture = "apps/api/app/onboarding_data/homelab-v1.json"
         assert (tree / fixture).read_bytes() == (ROOT / fixture).read_bytes()
@@ -362,6 +364,45 @@ def test_release_upload_and_publication_require_successful_exact_sha_qualificati
     download = publish["steps"][1]
     assert download["uses"] == "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
     assert download["with"] == {"artifact-ids": "${{ needs.build.outputs.artifact-id }}", "path": "dist/release"}
+
+
+def test_beta_publisher_uses_reviewed_notes_and_exact_assets(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(ROOT / "infra/release"))
+    import publish
+
+    output = tmp_path / "release"
+    commit = "a" * 40
+    archives = ["atlas-docker-compose-0.9.0.tar.gz", "atlas-systemd-0.9.0.tar.gz"]
+    release = {"version": "0.9.0", "release_channel": "beta", "commit_sha": commit,
+               "artifacts": [{"filename": name} for name in archives]}
+    monkeypatch.setattr(sys, "argv", ["publish.py", "--tag", "v0.9.0", "--output", str(output)])
+
+    def verify(path, *, tag, require_committed):
+        assert (path, tag, require_committed) == (output, "v0.9.0", True)
+        return release
+
+    def git(*args):
+        if args[0] == "show":
+            assert args[1] == f"{commit}:docs/releases/0.9.0-beta.md"
+            return (ROOT / "docs/releases/0.9.0-beta.md").read_bytes()
+        assert args in (("rev-parse", "HEAD"), ("rev-parse", "--verify", "refs/tags/v0.9.0^{commit}"))
+        return commit.encode()
+
+    commands = []
+    monkeypatch.setattr(publish, "verify", verify)
+    monkeypatch.setattr(publish, "git", git)
+    monkeypatch.setattr(publish.subprocess, "run", lambda command, **kwargs: commands.append(command))
+    publish.main()
+
+    ancestry, create, edit = commands
+    assert ancestry == ["git", "merge-base", "--is-ancestor", commit, "origin/dev"]
+    assets = [str(output / name) for name in [*archives, "atlas-release-0.9.0.json", "SHA256SUMS"]]
+    assert create[:8] == ["gh", "release", "create", "v0.9.0", *assets]
+    assert {"--verify-tag", "--draft", "--prerelease", "--latest=false"} <= set(create)
+    assert "--generate-notes" not in create
+    notes = create[create.index("--notes") + 1]
+    assert f"https://github.com/benchristian88/atlas/blob/{commit}/docs/deployment/releases.md#assets-and-validation" in notes
+    assert edit == ["gh", "release", "edit", "v0.9.0", "--repo", "benchristian88/atlas", "--draft=false"]
 
 
 def test_manual_release_metadata_step_uses_exact_checkout_without_a_release_tag():
