@@ -72,6 +72,7 @@ currently part of the release contract.
 After successful verification, extract the chosen package. For Docker Compose:
 
 ```bash
+umask 022
 tar -xzf "atlas-docker-compose-${ATLAS_VERSION}.tar.gz"
 cd "atlas-docker-compose-${ATLAS_VERSION}"
 python3 infra/install/compose.py
@@ -80,6 +81,7 @@ python3 infra/install/compose.py
 For native/systemd, after preparing the [host prerequisites](installation.md#nativesystemd):
 
 ```bash
+umask 022
 tar -xzf "atlas-systemd-${ATLAS_VERSION}.tar.gz"
 cd "atlas-systemd-${ATLAS_VERSION}"
 sudo python3 infra/install/native.py

@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parents[3]
 # Reviewed official release commits whose action.yml declares runs.using=node24.
 NODE24_ACTION_PINS = {
     "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",  # v7.0.1
-    "actions/setup-node": "820762786026740c76f36085b0efc47a31fe5020",  # v7.0.0
-    "actions/setup-python": "5fda3b95a4ea91299a34e894583c3862153e4b97",  # v7.0.0
+    "actions/setup-node": "949feb2413d6458794dcd2491c4babbbce0c15c1",  # v7.1.0
+    "actions/setup-python": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",  # v7.1.0
 }
 
 
@@ -141,7 +141,7 @@ def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     for name, url in redis_urls.items():
         assert job["env"][name] == url
     redis = job["services"]["redis"]
-    assert redis["image"] == "redis:7.4.6-alpine"
+    assert re.fullmatch(r"redis:7\.4\.\d+-alpine@sha256:[a-f0-9]{64}", redis["image"])
     assert redis["ports"] == ["127.0.0.1:6379:6379"]
     assert '--health-cmd "redis-cli ping"' in redis["options"]
     source = (ROOT / "infra/ci/prepare-postgres.py").read_text()
@@ -158,7 +158,8 @@ def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     assert "NOSUPERUSER NOCREATEDB NOCREATEROLE" in source
     shell = runs(job)
     assert 'echo "REDIS_URL=redis://127.0.0.1:6379/0" >> "$GITHUB_ENV"' in shell
-    assert "postgres:17-alpine" in shell and "--publish 127.0.0.1:5432:5432" in shell
+    assert re.search(r"postgres:17\.\d+-alpine@sha256:[a-f0-9]{64}", shell)
+    assert "--publish 127.0.0.1:5432:5432" in shell
     assert "POSTGRES_HOST_AUTH_METHOD" not in shell
     assert "--env-file" in shell and "configuration.py --method docker_compose" in shell
     assert 'run-backend-shard.py "$ATLAS_CI_SHARD" --junitxml' in shell
@@ -169,7 +170,7 @@ def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     assert [step["if"] for step in job["steps"] if "if" in step] == ["inputs.shard == 'identity'", "always()"]
     assert "pip install -e" not in shell and "requirements-dev.txt" not in shell
     dependencies = (ROOT / "infra/ci/install-linux-dependencies.sh").read_text()
-    assert "postgresql-client-17" in dependencies and "nginx-1.28.3.tar.gz" in dependencies
+    assert "postgresql-client-17" in dependencies and re.search(r"nginx-1\.\d+\.\d+\.tar\.gz", dependencies)
     assert "sha256sum -c -" in dependencies and "signed-by=" in dependencies
 
 
@@ -651,13 +652,13 @@ def test_release_integrity_reuses_h4_and_builds_without_publication():
     shell = runs(job)
     for command in ("release.py metadata", "build --dry-run", "verify --require-committed",
                     "sha256sum -c SHA256SUMS", "compose.py --help", "native.py --help",
-                    "upgrade.py", "protected_configuration", "config --quiet", "build api web worker runtime runtime-init connector-bootstrap",
-                    "docker-compose.dev.yml", "git diff --check", "actionlint@v1.7.7"):
+                    "upgrade.py", "protected_configuration", "config --quiet", "build gateway api web worker postgres redis runtime runtime-init connector-bootstrap",
+                    "docker-compose.dev.yml", "git diff --check", "actionlint@v1.7.12"):
         assert command in shell
     assert "--worktree" not in shell
     assert all(" up " not in step.get("run", "") for step in job["steps"])
     for configured_job in (job, release["build"]):
-        assert "build api web worker runtime runtime-init connector-bootstrap" in runs(configured_job)
+        assert "build gateway api web worker postgres redis runtime runtime-init connector-bootstrap" in runs(configured_job)
     assert "python -m pytest docs/architecture/integrations/contracts/tests" in shell
 
 
@@ -739,6 +740,8 @@ def test_frontend_uses_node22_lockfile_tests_and_build():
     job = ci["jobs"]["frontend"]
     assert job["defaults"]["run"]["working-directory"] == "apps/web"
     setup = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/setup-node@"))
-    assert setup["with"] == {"node-version": "22", "cache": "npm", "cache-dependency-path": "apps/web/package-lock.json"}
+    assert re.fullmatch(r"22\.\d+\.\d+", setup["with"]["node-version"])
+    assert setup["with"]["cache"] == "npm"
+    assert setup["with"]["cache-dependency-path"] == "apps/web/package-lock.json"
     commands = [step["run"] for step in job["steps"] if "run" in step]
     assert commands == ["npm ci", "npm test", "npm run build"]

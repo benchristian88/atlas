@@ -4,13 +4,28 @@ import importlib.util
 import ipaddress
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import secrets
 import subprocess
 import fcntl
 import re
 
 ROOT = Path(__file__).resolve().parents[2]
+POSTGRES_DATA = "/var/lib/postgresql/data"
+
+
+def compose_postgres_storage(config):
+    """Resolve the named volume and PGDATA from normalized Compose settings."""
+    postgres = config["services"]["postgres"]
+    mounts = postgres["volumes"]
+    mount, = (mount for mount in mounts if mount["target"] == POSTGRES_DATA)
+    if (mount["type"] != "volume" or mount.get("read_only") or (mount.get("volume") or {}).get("subpath")
+            or any(other is not mount and PurePosixPath(other["target"]).is_relative_to(POSTGRES_DATA) for other in mounts)):
+        raise ValueError("Expected one writable PostgreSQL data volume without nested mounts")
+    path = PurePosixPath(postgres.get("environment", {}).get("PGDATA", POSTGRES_DATA))
+    if not path.is_relative_to(POSTGRES_DATA) or ".." in path.parts:
+        raise ValueError("Expected PGDATA inside the PostgreSQL data volume")
+    return config["volumes"][mount["source"]]["name"], str(path)
 
 
 def _network_json(*arguments):

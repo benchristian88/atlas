@@ -1,4 +1,4 @@
-FROM python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 LABEL org.opencontainers.image.title="Atlas Ansible Runtime" \
       org.opencontainers.image.source="https://github.com/benchristian88/atlas" \
@@ -6,6 +6,9 @@ LABEL org.opencontainers.image.title="Atlas Ansible Runtime" \
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        'libzstd1=1.5.7+dfsg-1+deb13u1' 'login.defs=1:4.17.4-2+deb13u1' 'passwd=1:4.17.4-2+deb13u1' \
+    && rm -rf /var/lib/apt/lists/*
 COPY vendor/sdk /vendor/sdk
 RUN pip install --no-index --no-deps --require-hashes --find-links /vendor/sdk -r /vendor/sdk/requirements.txt
 COPY apps/runtime/ansible/requirements.lock .

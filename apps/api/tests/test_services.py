@@ -119,10 +119,10 @@ def test_c1_routes_permissions_and_slug_contract_are_registered():
         "/api/service-types": {"GET", "POST"},
         "/api/criticality-levels": {"GET", "POST"},
     }
+    paths = app.openapi()["paths"]
     for path, methods in expected.items():
-        matches = [route.methods for route in app.routes if getattr(route, "path", None) == path]
-        assert matches, path
-        assert methods.issubset(set().union(*matches))
+        assert path in paths, path
+        assert methods.issubset({method.upper() for method in paths[path]})
     for key in ("services.view", "services.create", "service_dependencies.manage", "business_functions.view", "service_types.manage", "criticality_levels.manage", "service_completeness.evaluate"):
         assert key in PERMISSIONS
     assert "services.view" in ROLE_PERMISSION_KEYS[VIEWER]

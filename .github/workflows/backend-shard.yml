@@ -30,7 +30,7 @@ jobs:
       ATLAS_TEST_CP2_REDIS_URL: redis://127.0.0.1:6379/1
     services:
       redis:
-        image: redis:7.4.6-alpine
+        image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
         ports: ['127.0.0.1:6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
@@ -40,9 +40,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
           cache: pip
           cache-dependency-path: |
             apps/api/requirements*.txt
@@ -50,7 +50,7 @@ jobs:
       - name: Install regression dependencies
         run: |
           python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
-          python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
+          python -m pip install --require-hashes -r apps/api/requirements.txt -r apps/api/requirements-test.txt
           PYTHONPATH=apps/api python -m scripts.prepare_attestation_verifier
       - name: Install PostgreSQL 17 clients and test nginx
         run: bash infra/ci/install-linux-dependencies.sh
@@ -77,7 +77,7 @@ jobs:
             --publish 127.0.0.1:5432:5432 \
             --health-cmd 'pg_isready -U atlas_ci_bootstrap -d postgres' \
             --health-interval 5s --health-timeout 5s --health-retries 12 \
-            postgres:17-alpine
+            postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
           python infra/ci/prepare-postgres.py --config "$RUNNER_TEMP/atlas-ci-postgres.env" --github-env "$GITHUB_ENV"
           python -c 'import os; from redis import Redis; assert Redis.from_url(os.environ["ATLAS_TEST_H3_REDIS_URL"]).ping()'
       - name: Require exactly one Alembic head

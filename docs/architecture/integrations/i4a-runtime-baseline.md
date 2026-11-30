@@ -1,5 +1,8 @@
 # I4A — reviewed Proxmox runtime dependency baseline
 
+This records the original 1.2.0 review. The [runtime deployment guide](../../deployment/integration-runtime.md)
+describes the approved 1.3.0 baseline and signed Proxmox 0.2.2 package.
+
 Review date: **12 October 2026**. I4A establishes dependencies and generic
 collection health/compatibility. **I4 is not complete. Proxmox 9.2.11 remains
 UNQUALIFIED; production Proxmox 0.1.0 remains probe-only**, with discovery,

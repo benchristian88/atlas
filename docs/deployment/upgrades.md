@@ -118,6 +118,57 @@ An initialized database without a bootstrap invitation marker continues to open
 the ordinary Dashboard. Site managers can open Guided setup voluntarily.
 A failed upgrade does not require discarding the backup or creating new keys.
 
+## Migrate an existing PostgreSQL 16 installation
+
+Atlas requires PostgreSQL 17 or later for its guided inventory transaction
+deadline. Migrate the database before upgrading Atlas. Use a separate
+PostgreSQL 17 data directory or volume. Preserve the old cluster, protected
+Atlas configuration, keys, and a verified encrypted backup made with the
+matching older Atlas release.
+
+1. Rehearse with a disposable target. Check Atlas database ownership,
+   extensions, locale/collation, and data and index validation using the
+   PostgreSQL 17 tools. Plan the outage and keep the old application package
+   available.
+2. During the outage, stop Atlas writers and take the final backup. Use a
+   PostgreSQL 17 logical dump and restore to the new cluster, preserving the
+   required Atlas role and ownership. On native installations, the
+   distribution's cluster upgrade procedure or PostgreSQL's `pg_upgrade`
+   in copy mode can also migrate a compatible cluster after `pg_upgrade --check`.
+   The distribution procedure must leave the old data directory available.
+3. For Compose, keep the existing project and state volumes. Explicitly
+   configure the `postgres_data` volume to use the populated PostgreSQL 17
+   volume via an operator-managed override and use that selection consistently.
+   For native, make the migrated cluster available at the configured Atlas
+   connection and make matching client tools available. Keep the old cluster
+   stopped and preserve it for recovery.
+4. Verify the target reports a PostgreSQL 17 server and that the Atlas role can
+   read its data. Bring the original application up on the migrated database
+   with traffic restricted, then run the candidate installer with
+   `--validate-only`. Proceed with the Atlas upgrade after it passes.
+5. Confirm login, inventory, encrypted backup and lease/approval behavior on
+   the migrated installation before reopening traffic. Keep the old cluster
+   according to your recovery and retention policy.
+
+For a Compose migration that uses a separate volume, expose its exact name
+through a Compose override. The external declaration makes a typo fail rather
+than create an empty volume.
+
+```yaml
+volumes:
+  postgres_data:
+    external: true
+    name: atlas_migrated_pg17
+```
+
+Use the original project name and include the override in every direct
+Compose command. Pass the same file to the packaged upgrade helper with
+`--compose-override /srv/atlas/postgres-17.yml`. The helper checks that the
+running PostgreSQL service and candidate select the same volume and `PGDATA`
+directory, and verifies the directory contains a PostgreSQL 17 cluster before
+cutting over. Preserve any `PGDATA` override used by the migrated service.
+See PostgreSQL's [major-version upgrade guide](https://www.postgresql.org/docs/17/upgrading.html).
+
 ## Docker Compose upgrade
 
 Extract the verified new Docker package into a **new directory**. From its root,
@@ -145,7 +196,9 @@ the new matching stack and waits for health. It preserves the control credential
 and all existing volumes. The existing project name `atlas` (or an
 existing `COMPOSE_PROJECT_NAME` override) preserves PostgreSQL, Redis and protected
 `atlas_state` named volumes across directories. API startup applies migrations
-and managed definitions before serving. Gateway configuration is loaded from the
+and managed definitions before serving. Manual Alembic migrations require a
+live PostgreSQL 17 or later connection. Offline `--sql` output is disabled so
+the server version can be checked before schema changes. Gateway configuration is loaded from the
 new package. No `down -v`, setup-code reset, secret rotation or restore is part
 of a normal upgrade. Do not override project identity between old/new commands.
 Do not run two application stacks against the same database during migration.

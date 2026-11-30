@@ -5,11 +5,22 @@ from sqlalchemy.orm import Session, sessionmaker, with_loader_criteria
 
 from app.models import Asset, BusinessFunction, KnowledgeAssertion, KnowledgeCompletenessSummary, KnowledgeGap, Service
 from app.config import database_url
+from app.postgres import UnsupportedPostgres, require_supported_postgres
 
 DATABASE_URL = database_url()
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True, hide_parameters=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+
+@event.listens_for(engine, "engine_connect")
+def _check_postgres_version(connection):
+    # Direct API/worker invocations must also refuse unsupported databases.
+    try:
+        require_supported_postgres(connection)
+    except UnsupportedPostgres:
+        connection.invalidate()
+        connection.close()
+        raise
 
 
 def get_db() -> Generator[Session, None, None]:

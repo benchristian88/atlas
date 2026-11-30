@@ -2,6 +2,7 @@
 import builtins
 from dataclasses import replace
 import hashlib
+import json
 import os
 from pathlib import Path
 import runpy
@@ -12,7 +13,7 @@ import secrets
 
 import pytest
 
-from app.services.connector_catalogue import catalogue
+from app.services.connector_catalogue import catalogue, compatibility
 from app.services.connector_store import PackageStore
 from scripts import stage_integration_bootstrap as staging
 
@@ -92,6 +93,12 @@ def test_packaged_baseline_matches_authenticated_catalogue_and_package():
         (evidence / "proxmox-v0.2.2/package.sigstore.json").read_bytes(),
         PackageArtifactContext("proxmox", "0.2.2", package_digest, "e58788a667c0c0006477ac149e8ad28aedda0745"))
     assert "sha256:" + provenance.artifact_sha256 == package.bundle_digest
+
+
+def test_signed_manifest_accepts_atlas_public_beta_with_the_approved_runtime():
+    baseline = json.loads((ROOT / "apps/runtime/ansible/baseline.json").read_text())
+    package = catalogue.get("proxmox", "0.2.2")
+    assert compatibility(package.manifest, {**baseline, "state": "healthy"}, atlas_version="0.9.0")["state"] == "compatible"
 
 
 def snapshot(directory):

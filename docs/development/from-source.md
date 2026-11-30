@@ -52,23 +52,37 @@ database/cache ports. Keep it out of production. See
 
 ## Direct processes and checks
 
-Direct development needs Python 3.12+, Node 22+, PostgreSQL and Redis. API
-requirements are in `apps/api/requirements.txt`; use a virtual environment.
+Direct development needs Python 3.12+, Node 22+, PostgreSQL 17 or later and Redis.
+Use Python 3.12 or 3.13 for the approved connector runtime. Use a virtual
+environment and the hash-locked API requirements.
 Install the release-pinned canonical SDK from the repository root before the API
 requirements, so development uses the same exact artifact as both production
 packaging methods:
 
 ```bash
 python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
-python -m pip install -r apps/api/requirements.txt
+python -m pip install --require-hashes -r apps/api/requirements.txt
 ```
 
 The SDK source and its tests/build live in the separate `atlas-connector-sdk`
 repository. Canonical schemas are package resources, not documentation JSON.
-Source plugin imports use `PYTHONPATH` pointing at `plugins/sdk` and
-`plugins/proxmox`. Configure protected environment values for your disposable
+For tests, install `apps/api/requirements-dev.txt` in place of
+`apps/api/requirements.txt`. Source plugin imports use `PYTHONPATH` pointing at
+`plugins/sdk` and `plugins/proxmox`. Configure protected environment values for your disposable
 local database, apply `alembic upgrade head`, run `python -m scripts.seed_system`,
 then `python -m uvicorn app.main:app --reload` from `apps/api`.
+
+Regenerate both dependency locks from the repository root with uv 0.13.10,
+using the vendored SDK wheel for resolution and the separate vendor lock for
+installation.
+
+```bash
+uv pip compile --universal --python-version 3.12 --generate-hashes \
+  --no-strip-extras --no-emit-package atlas-connector-sdk --find-links vendor/sdk \
+  apps/api/requirements.in -o apps/api/requirements.txt
+uv pip compile --universal --python-version 3.12 --generate-hashes \
+  -c apps/api/requirements.txt apps/api/requirements-test.in -o apps/api/requirements-test.txt
+```
 
 From `apps/web`, run `npm ci` and `npm run dev`. Host-run Next uses port 3000;
 configure an absolute `http://localhost:8000/api` base and exact

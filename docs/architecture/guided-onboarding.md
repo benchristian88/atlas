@@ -468,9 +468,9 @@ earlier configured transaction limit after accounting for transaction time
 already elapsed. The timer is armed outside the item savepoints. Commit or
 rollback restores the previous setting on a healthy pooled connection.
 PostgreSQL terminates a timed-out backend and Atlas discards that connection.
-The guided inventory write path requires PostgreSQL 17 or later. Standard
-individual reconciliation and read-only receipt recovery remain available
-on PostgreSQL 16. [PostgreSQL transaction timeout](https://www.postgresql.org/docs/17/runtime-config-client.html#GUC-TRANSACTION-TIMEOUT)
+Atlas requires PostgreSQL 17 or later at deployment and startup. The guided
+inventory write path retains its capability check as a safeguard.
+[PostgreSQL transaction timeout](https://www.postgresql.org/docs/17/runtime-config-client.html#GUC-TRANSACTION-TIMEOUT)
 
 The server-side boundary is PostgreSQL's transition into its
 non-interruptible commit section. The timeout can abort the transaction while

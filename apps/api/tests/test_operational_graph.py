@@ -592,10 +592,7 @@ def test_compatibility_adapter_retains_existing_shape_and_route_registration():
     assert set(legacy) == {"nodes", "edges"}
     assert set(legacy["nodes"][0]) == {"id", "entity_type", "name", "subtitle", "href"}
     assert set(legacy["edges"][0]) == {"id", "source_id", "target_id", "label", "edge_type"}
-    assert any(
-        route.path == "/api/operational-graph" and "GET" in route.methods
-        for route in app.routes
-    )
+    assert "get" in app.openapi()["paths"]["/api/operational-graph"]
     operation = app.openapi()["paths"]["/api/operational-graph"]["get"]
     assert "as_of" not in {parameter["name"] for parameter in operation["parameters"]}
 

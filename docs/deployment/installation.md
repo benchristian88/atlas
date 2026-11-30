@@ -22,7 +22,10 @@ python3 infra/install/compose.py
 
 Git is not required for a packaged installation. See [packaged upgrades](upgrades.md)
 for existing deployments; run the fresh installer only for a new installation.
-The fresh installer requires no existing `.env`; it refuses existing files.
+The fresh installer checks that the selected Compose project has no existing
+PostgreSQL volume before writing `.env` or starting services. Use the original
+configuration and [upgrade procedure](upgrades.md) for an existing deployment,
+or choose a different `COMPOSE_PROJECT_NAME` for a separate installation.
 
 The helper creates package-root `.env` with mode `0600`, independently
 generates a 256-bit PostgreSQL password, 384-bit session-signing key and independent
@@ -88,9 +91,11 @@ force flag. It is not a password-reset tool.
 ## Native/systemd
 
 The supported helper targets Debian/Ubuntu Linux booted with systemd. Prepare
-Python >=3.12 with working venv/ensurepip (`python3-venv` for that interpreter),
-Node.js >=22 at `/usr/bin/node`, npm, matching PostgreSQL 16/17 server/client tools
-(`psql`, `pg_dump`, `pg_restore`), and Redis. PostgreSQL (`postgresql.service`)
+Python 3.12 or 3.13 with working venv/ensurepip (`python3-venv` for that interpreter),
+an upstream-maintained Node.js LTS release (22 or later) at `/usr/bin/node`,
+its compatible npm, PostgreSQL 17 or later with matching
+`psql`, `pg_dump` and `pg_restore`, and Redis. A manual-only installation
+can use a later supported Python. PostgreSQL (`postgresql.service`)
 and Redis (`redis-server.service`) must already be running; local postgres peer
 administration and Atlas password host authentication are required. `runuser`
 and `useradd` must be available. These remain explicit host prerequisites; Atlas

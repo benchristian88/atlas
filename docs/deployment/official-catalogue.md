@@ -279,9 +279,10 @@ recovery handoff. [Recovery workflow](local-release-acceptance.md)
 The release assets were compared against GitHub's immutable asset digests. Atlas's
 pinned GitHub CLI 2.102.1 and Sigstore trust root authenticated the package, Catalogue,
 selection and original preflight evidence. Both installers use the release-pinned
-offline verification path. Proxmox 0.2.2 matches SDK 1.1.0, AIP 1.0 and the approved
-Ansible runtime baseline 1.2.0 with `community.proxmox` 2.0.0. Native/systemd
-deployment and live-source qualification are separate acceptance steps.
+offline verification path. Proxmox 0.2.2 matches SDK 1.1.0 and AIP 1.0. Its
+signed Manifest permits runtime baselines `>=1.2.0,<2.0.0` with
+`community.proxmox` 2.0.0. See the [runtime deployment guide](integration-runtime.md)
+for the approved baseline.
 [Published Connector](https://github.com/benchristian88/atlas-connectors/releases/tag/proxmox-v0.2.2)
 [Published Catalogue](https://github.com/benchristian88/atlas-connectors/releases/tag/catalogue-000002)
 

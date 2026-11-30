@@ -1,6 +1,2 @@
 -r requirements.txt
--e ../../plugins/sdk
--e ../../plugins/proxmox
-httpx==0.28.1
-pytest==8.4.1
-psutil==7.2.2
+-r requirements-test.txt

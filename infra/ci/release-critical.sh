@@ -2,7 +2,7 @@
 # Shared release/runtime selector. Run from apps/api with SDK/Proxmox source PYTHONPATH.
 set -euo pipefail
 python -m pytest tests/test_release_foundation.py tests/test_docker_ingress.py \
-  tests/test_native_install.py tests/test_backups.py tests/test_mfa.py \
+  tests/test_native_install.py tests/test_postgres_compatibility.py tests/test_backups.py tests/test_mfa.py \
   tests/test_release_distribution.py tests/test_updates.py \
   tests/test_integration_runtime.py tests/test_runtime_packaging.py \
   tests/test_official_provenance.py tests/test_attestation_distribution.py \

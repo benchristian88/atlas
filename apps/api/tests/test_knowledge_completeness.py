@@ -197,7 +197,7 @@ def test_knowledge_completeness_api_surface_is_registered_under_single_origin_ap
         "/api/knowledge-gaps": {"GET"},
         "/api/knowledge-gaps/summary": {"GET"},
     }
+    paths = app.openapi()["paths"]
     for path, methods in expected.items():
-        matching = [route.methods for route in app.routes if getattr(route, "path", None) == path]
-        assert matching, path
-        assert methods.issubset(set().union(*matching))
+        assert path in paths, path
+        assert methods.issubset({method.upper() for method in paths[path]})

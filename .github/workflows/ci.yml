@@ -94,9 +94,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
       - name: Build private root security test images with generated configuration
         env:
           ATLAS_BIND_ADDRESS: 127.0.0.1
@@ -156,7 +156,7 @@ jobs:
         if: needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation'
         run: |
           python3 -m venv "$RUNNER_TEMP/atlas-ci-docs"
-          "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pip install pytest==8.4.1 PyYAML==6.0.3
+          "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pip install --require-hashes -r apps/api/requirements-test.txt
           "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pytest apps/api/tests/test_repository_docs.py -q --tb=short
       - name: Record the exact commit after full qualification
         id: qualification
@@ -182,9 +182,9 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.5'
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - name: Install locked dependencies
@@ -210,9 +210,9 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 2
           persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12'
+          python-version: '3.12.16'
           cache: pip
           cache-dependency-path: |
             apps/api/requirements*.txt
@@ -220,7 +220,7 @@ jobs:
       - name: Install release regression dependencies
         run: |
           python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
-          python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
+          python -m pip install --require-hashes -r apps/api/requirements.txt -r apps/api/requirements-test.txt
           PYTHONPATH=apps/api python -m scripts.prepare_attestation_verifier
       - name: Validate canonical release metadata
         run: python infra/release/release.py metadata
@@ -233,7 +233,7 @@ jobs:
         run: python -m pytest docs/architecture/integrations/contracts/tests -q --tb=short
       - name: Workflow lint and repository whitespace
         run: |
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/ci.yml .github/workflows/backend-shard.yml .github/workflows/release.yml
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/backend-shard.yml .github/workflows/release.yml
           git diff-tree --check --root -m HEAD
           git diff --check
       - name: Construct and verify committed dry-run packages
@@ -269,7 +269,7 @@ jobs:
           docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f infra/docker/docker-compose.yml config --quiet
           docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml config --quiet
           docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/docker/docker-compose.yml config --quiet
-          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/docker/docker-compose.yml build api web worker runtime runtime-init connector-bootstrap
+          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/docker/docker-compose.yml build gateway api web worker postgres redis runtime runtime-init connector-bootstrap
       - name: Remove protected package configuration
         if: always()
         run: rm -f "$RUNNER_TEMP/atlas-ci-package.env"

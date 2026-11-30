@@ -163,6 +163,26 @@ def test_unapproved_dependency_map_cannot_claim_healthy(monkeypatch):
     assert "unapproved" not in json.dumps(result)
 
 
+def test_previous_baseline_is_incompatible_with_current_api(monkeypatch):
+    health, capabilities = raw_runtime()
+    previous = {
+        "baseline_version": "1.2.0",
+        "baseline_digest": "2b35fc3b4a2a3d8d90844693242a4ceeb5a914e2be5278f7f7092c4e1a7ba28f",
+        "dependency_lock_digest": "31993a863d6faf8887925b36626002efc327f0f2ce38bb9dbb3f3eac4974e326",
+        "dependencies": {**health["dependencies"], "ansible-core": "2.19.7", "certifi": "2026.7.22"},
+        "ansible_core_version": "2.19.7",
+    }
+    health.update(previous)
+    capabilities.update(previous)
+
+    async def request(operation, *_):
+        return health if operation == "health" else capabilities
+
+    monkeypatch.setattr(transport, "control_request", request)
+    result = asyncio.run(transport.LocalIntegrationRuntime().health())
+    assert result["status"] == "incompatible"
+
+
 def test_private_runtime_response_is_never_forwarded_unvalidated(monkeypatch):
     private = secrets.token_hex(32)
     health, capabilities = raw_runtime()
