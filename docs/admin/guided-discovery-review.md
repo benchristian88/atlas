@@ -3,6 +3,8 @@
 Open **Discovery review** after configuring your integrations. Atlas shows
 completed discovery work for the confirmed Site while other runs continue.
 Review the counts for new Assets, associated technical facts, and exceptions.
+The [Discovery Review screenshot](../screenshots.md#discovery-review) shows
+a completed run with inventory groups selected for review.
 
 1. Expand an Asset or shared Network group to inspect its proposed actions and
    observed values. An association shows the name and ID of its existing

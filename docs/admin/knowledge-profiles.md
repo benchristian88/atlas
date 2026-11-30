@@ -34,6 +34,9 @@ Gap actions live on Asset detail and the Operations **Knowledge Gaps** page:
 - Exception records a justified decision and optional expiry.
 - Reopen removes the active waiver and evaluates again.
 
+See the [Knowledge Gaps screenshot](../screenshots.md#knowledge-gaps) for
+examples of how Interface requirements appear to operators.
+
 Exceptions should document reality, not conceal unknowns. Prefer providing the missing field, interface, relationship, or sourced assertion when it is available.
 
 IP addresses belong to Asset Interfaces. For IP completeness, choose **Interface

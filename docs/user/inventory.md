@@ -4,6 +4,9 @@ Inventory should let another operator identify an object and understand where
 it runs or connects. Start with the records that support a Service or matter
 during troubleshooting.
 
+The [Asset detail screenshot](../screenshots.md#asset-detail) shows where
+to find completeness, recorded details and network assignments.
+
 1. Select the correct Customer and Site. In **Knowledge → Assets**, choose
    **Add asset**, select an active Asset Type and enter a recognisable name.
    Add known operational details and applicable custom fields. Use the Asset

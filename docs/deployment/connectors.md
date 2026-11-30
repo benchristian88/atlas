@@ -7,6 +7,9 @@ Connector operators do not need to install Python packages or Ansible collection
 
 ## Activate a package
 
+The [Connector Catalogue screenshot](../screenshots.md#connector-catalogue)
+shows the installed Proxmox package and its **Resolve mappings** action.
+
 1. Open **Connections → Integrations → Runtime** and check that the service is
    healthy. This view requires a global runtime viewing grant.
 2. In **Integrations → Catalogue** or **Guided setup → Add Integrations**, open
@@ -31,6 +34,9 @@ can both block package removal. Removing a package does not remove accepted
 knowledge or run history.
 
 ## Configure and test the connection
+
+The [Integrations screenshot](../screenshots.md#integrations) shows a saved
+Proxmox connection on the **Configured** tab.
 
 1. Choose **Add integration**, then select the installed Connector and
    authorized Customer and Site. A scoped `integrations.manage` grant is

@@ -1,4 +1,10 @@
-# Atlas Impact
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/branding/lockups/atlas-impact-lockup-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="apps/web/public/branding/lockups/atlas-impact-lockup-light.svg">
+    <img alt="Atlas Impact" src="apps/web/public/branding/lockups/atlas-impact-lockup-light.svg" width="480">
+  </picture>
+</h1>
 
 **Understand what keeps your services running.**
 
@@ -13,6 +19,14 @@ reach the photo library? Record the proxy, the photo service and the machines
 that provide them. Describe whether there is an alternate provider and what
 losing the dependency would change. Atlas shows the recorded path and explains
 the consequences it can derive. Unknowns stay visible.
+
+<p align="center">
+  <a href="docs/screenshots.md#knowledge-graph">
+    <img src="docs/assets/screenshots/02-knowledge-graph.png"
+         alt="Knowledge Graph connecting Business Functions, Services such as DNS, and their supporting Assets"
+         width="800">
+  </a>
+</p>
 
 - **Build a useful inventory.** Document Assets, Networks and Interfaces. Link
   them to Services such as DNS and to Business Functions such as preserving
@@ -29,6 +43,15 @@ the consequences it can derive. Unknowns stay visible.
 
 Atlas uses recorded, accepted knowledge. Availability previews are hypothetical,
 and monitoring and recovery verification remain separate operational tasks.
+
+## Impact Analysis and Showcase
+
+| [Impact Analysis](docs/screenshots.md#impact-analysis) | [Showcase](docs/screenshots.md#showcase) |
+| --- | --- |
+| <img src="docs/assets/screenshots/03-impact-analysis.png" alt="Availability preview marking one AdGuard Home instance unavailable while the DNS Service remains unaffected" width="400"> | <img src="docs/assets/screenshots/05-showcase.png" alt="Exported homelab topology poster showing network devices, hosts and grouped applications" width="400"> |
+| Preview how losing one provider would affect Services according to the dependencies you recorded. | Export a shareable topology poster showing how your infrastructure and workloads fit together. |
+
+Explore the [full screenshot gallery](docs/screenshots.md).
 
 ## Install Atlas
 

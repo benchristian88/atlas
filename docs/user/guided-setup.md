@@ -8,6 +8,10 @@ Sites can start voluntarily from the Dashboard. Atlas must enable Guided setup
 and your account needs Site management access. Each action also checks the
 permissions for the records it reads or changes.
 
+See the [Dashboard screenshot](../screenshots.md#dashboard) for the setup entry
+point and the [guided setup screenshot](../screenshots.md#guided-setup) for the
+Site summary at the final stage.
+
 | Stage | What to do and what Atlas saves |
 | --- | --- |
 | **1. Environment** | Choose or create an authorized Customer and Site. Pick **Homelab** for a suggested starter catalogue or **Blank** for manual modelling. Confirm the environment before continuing. |
