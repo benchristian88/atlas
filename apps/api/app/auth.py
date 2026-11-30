@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 import jwt
-from fastapi import Cookie, Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt.exceptions import InvalidTokenError
 from pwdlib import PasswordHash
@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
+from app.services.system_settings import DEFAULT_SESSION_MINUTES, session_minutes
 
 ALGORITHM = "HS256"
 COOKIE_NAME = "atlas_session"
@@ -34,6 +35,14 @@ class SessionClaims:
     user_id: uuid.UUID
     session_version: int
     token_id: uuid.UUID
+    expires_at: int
+    restore_epoch: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedSession:
+    user: User
+    claims: SessionClaims
 
 
 def validate_password_strength(password: str) -> None:
@@ -63,22 +72,24 @@ def _secret_key() -> str:
     return secret
 
 
-def session_duration() -> timedelta:
-    raw_minutes = os.getenv("AUTH_SESSION_MINUTES", "480")
-    try:
-        minutes = int(raw_minutes)
-    except ValueError as exc:
-        raise RuntimeError("AUTH_SESSION_MINUTES must be an integer") from exc
-    if not 1 <= minutes <= 10080:
-        raise RuntimeError("AUTH_SESSION_MINUTES must be between 1 and 10080")
+def session_duration(db: Session | None = None) -> timedelta:
+    minutes = session_minutes(db) if db is not None else DEFAULT_SESSION_MINUTES
     return timedelta(minutes=minutes)
 
 
-def cookie_secure() -> bool:
-    return os.getenv("AUTH_COOKIE_SECURE", "true").lower() in {"1", "true", "yes"}
+def cookie_secure(request: Request) -> bool:
+    policy = os.getenv("AUTH_COOKIE_SECURE", "true").strip().lower()
+    if policy == "auto":
+        # The ASGI server applies proxy trust; never read raw forwarded headers.
+        return request.url.scheme == "https"
+    if policy in {"1", "true", "yes"}:
+        return True
+    if policy in {"0", "false", "no"}:
+        return False
+    raise RuntimeError("AUTH_COOKIE_SECURE must be auto, true, or false")
 
 
-def create_session_token(user: User | uuid.UUID, session_version: int = 0) -> str:
+def create_session_token(user: User | uuid.UUID, session_version: int = 0, *, duration: timedelta | None = None, restore_epoch: str = "") -> str:
     now = datetime.now(timezone.utc)
     user_id = user.id if isinstance(user, User) else user
     version = int(getattr(user, "session_version", session_version) or 0)
@@ -86,15 +97,16 @@ def create_session_token(user: User | uuid.UUID, session_version: int = 0) -> st
         "sub": str(user_id),
         "ver": version,
         "iat": now,
-        "exp": now + session_duration(),
+        "exp": now + (duration or session_duration()),
         "iss": TOKEN_ISSUER,
         "aud": TOKEN_AUDIENCE,
         "jti": str(uuid.uuid4()),
+        "restore_epoch": restore_epoch,
     }
     return jwt.encode(payload, _secret_key(), algorithm=ALGORITHM)
 
 
-def decode_session_token(token: str) -> SessionClaims:
+def _verified_session_claims(token: str) -> SessionClaims:
     try:
         payload = jwt.decode(
             token,
@@ -103,7 +115,9 @@ def decode_session_token(token: str) -> SessionClaims:
             audience=TOKEN_AUDIENCE,
             issuer=TOKEN_ISSUER,
             options={
-                "require": ["sub", "ver", "iat", "exp", "iss", "aud", "jti"]
+                "require": ["sub", "ver", "iat", "exp", "iss", "aud", "jti"],
+                # Check expiry through the same function at entry and at write checkpoints.
+                "verify_exp": False,
             },
         )
         version = payload["ver"]
@@ -113,8 +127,10 @@ def decode_session_token(token: str) -> SessionClaims:
             user_id=uuid.UUID(payload["sub"]),
             session_version=version,
             token_id=uuid.UUID(payload["jti"]),
+            expires_at=int(payload["exp"]),
+            restore_epoch=payload.get("restore_epoch", ""),
         )
-    except (InvalidTokenError, KeyError, TypeError, ValueError) as exc:
+    except (InvalidTokenError, KeyError, OverflowError, TypeError, ValueError) as exc:
         raise unauthorized() from exc
 
 
@@ -126,12 +142,24 @@ def unauthorized() -> HTTPException:
     )
 
 
+def _require_unexpired_session(claims: SessionClaims) -> None:
+    if claims.expires_at <= datetime.now(timezone.utc).timestamp():
+        raise unauthorized()
+
+
+def decode_session_token(token: str) -> SessionClaims:
+    claims = _verified_session_claims(token)
+    _require_unexpired_session(claims)
+    return claims
+
+
 def authenticate_user(db: Session, email: str, password: str) -> User | None:
     normalized_email = email.strip().lower()
     user = db.scalar(
         select(User)
         .where(func.lower(User.email) == normalized_email)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     stored_hash = user.password_hash if user is not None else DUMMY_PASSWORD_HASH
     valid_password = verify_password(password, stored_hash)
@@ -150,22 +178,19 @@ def authenticate_user(db: Session, email: str, password: str) -> User | None:
         return None
     user.failed_login_count = 0
     user.locked_until = None
-    user.last_login_at = now
+    if not user.mfa_enabled:
+        user.last_login_at = now
     return user
 
 
-def get_current_user(
-    bearer: Annotated[
-        HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
-    ] = None,
-    session_token: Annotated[str | None, Cookie(alias=COOKIE_NAME)] = None,
-    db: Session = Depends(get_db),
-) -> User:
-    token = bearer.credentials if bearer is not None else session_token
-    if token is None:
+def authenticate_session(claims: SessionClaims, db: Session) -> User:
+    """Validate previously verified claims against the current time and database."""
+    from app.services.backups import restore_epoch
+
+    _require_unexpired_session(claims)
+    if claims.restore_epoch != restore_epoch(db):
         raise unauthorized()
-    claims = decode_session_token(token)
-    user = db.scalar(select(User).where(User.id == claims.user_id))
+    user = db.scalar(select(User).where(User.id == claims.user_id).execution_options(populate_existing=True))
     if (
         user is None
         or getattr(user, "is_active", True) is False
@@ -173,6 +198,27 @@ def get_current_user(
     ):
         raise unauthorized()
     return user
+
+
+def get_authenticated_session(
+    bearer: Annotated[
+        HTTPAuthorizationCredentials | None, Depends(bearer_scheme)
+    ] = None,
+    session_token: Annotated[str | None, Cookie(alias=COOKIE_NAME)] = None,
+    db: Session = Depends(get_db),
+) -> AuthenticatedSession:
+    token = bearer.credentials if bearer is not None else session_token
+    if token is None:
+        raise unauthorized()
+    claims = _verified_session_claims(token)
+    return AuthenticatedSession(user=authenticate_session(claims, db), claims=claims)
+
+
+CurrentSession = Annotated[AuthenticatedSession, Depends(get_authenticated_session)]
+
+
+def get_current_user(session: CurrentSession) -> User:
+    return session.user
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

@@ -121,7 +121,7 @@ class AdminDatabase:
         self.added = []
         self.deleted = []
 
-    def get(self, model, record_id):
+    def get(self, model, record_id, **kwargs):
         return self.item if self.item is not None and self.item.id == record_id else None
 
     def scalar(self, statement):
@@ -132,7 +132,7 @@ class AdminDatabase:
     def scalars(self, statement):
         return []
 
-    def execute(self, statement):
+    def execute(self, statement, parameters=None):
         return Rows()
 
     def add(self, record):

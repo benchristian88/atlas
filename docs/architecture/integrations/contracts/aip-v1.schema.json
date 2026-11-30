@@ -1,0 +1,4 @@
+{
+  "$comment": "Non-authoritative reference; canonical bytes are package data in the pinned atlas-connector-sdk artifact.",
+  "$ref": "urn:atlas-connector-sdk:aip:1.0"
+}

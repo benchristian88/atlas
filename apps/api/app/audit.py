@@ -22,6 +22,14 @@ _SENSITIVE_FRAGMENTS = (
     "authorization",
     "hash",
     "credential",
+    "setup_code",
+    "otp",
+    "recovery_code",
+    "manual_key",
+    "encryption_key",
+    "passphrase",
+    "data_key",
+    "derived_key",
 )
 
 

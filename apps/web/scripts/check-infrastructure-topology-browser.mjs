@@ -50,6 +50,126 @@ print(json.dumps(connectivity(**payload)))
 `], { cwd: api, encoding: "utf8", input: JSON.stringify({ topology: data, topology_classes: params.has("topology_classes") ? params.get("topology_classes").split(",").filter(Boolean) : null, focus_id: params.get("focus_asset_id"), focus_network_id: params.get("focus_network_id"), hops: Number(params.get("hops")), show_networks: params.get("show_networks") === "true", category_ids: params.getAll("category_ids") }) }));
 }
 
+function addHopContinuationFixture(data) {
+  const branch = [
+    [1600, "USW-Aggregation", "aggregation_network"], [1601, "Rack switch", "access_network"],
+    [1602, "Office switch", "access_network"], [1603, "Proxmox", "platform"],
+    [1604, "Atlas VM", "workload"], [1605, "Dead end", "routing"],
+  ];
+  for (const [n, name, positionKey] of branch) {
+    const key = `hop_fixture_${n}`;
+    data.asset_types.push({ id: id(n + 20), key, name: "Fixture Asset", category_id: id(3),
+      topology_position_id: position(positionKey).id, active: true });
+    data.assets.push({ id: id(n), name, asset_type: key, customer_id: customer.id, site_id: site.id, status: "operational" });
+  }
+  for (const [i, [source, target, relationship_type]] of [
+    [1600, 1601, "connects_to"], [1601, 1602, "connects_to"], [1602, 1603, "connects_to"],
+    [1604, 1603, "runs_on"], [1600, 1605, "connects_to"],
+  ].entries()) {
+    data.relationships.push({ id: id(1650 + i), source_asset_id: id(source), target_asset_id: id(target), relationship_type });
+  }
+  data.platform_links.push({ relationship_id: id(1653), parent_id: id(1603), child_id: id(1604) });
+}
+
+const filtersButton = page => page.getByRole("button", { name: /^Filters(?: · \d+)?$/ });
+const filterCheckbox = (page, name) => page.locator(".topology-filter-popover").getByRole("checkbox", { name, exact: true });
+async function setNetworks(page, checked) {
+  await filtersButton(page).click();
+  await filterCheckbox(page, "Networks").setChecked(checked);
+  await page.keyboard.press("Escape");
+}
+
+async function checkHopContinuation(page, requests, theme, width) {
+  const button = name => page.getByRole("button", { name, exact: true });
+  const card = n => page.locator(`[data-node-key="asset:${id(n)}"]`);
+  const cues = page.locator(".topology-hop-chevron");
+  const cue = name => button(`Focus ${name} to see more downstream connections`);
+  const focus = page.getByLabel("Focus", { exact: true });
+  const back = button("Back to USW-Aggregation");
+  const query = () => new URL(requests.findLast(url => url.startsWith("/api/topology/connectivity?")), base).searchParams;
+
+  await page.goto(`${base}/topology`);
+  await button("Connectivity").click();
+  await button("Filters").click();
+  const panel = page.locator(".topology-filter-popover");
+  const panelBox = await panel.boundingBox();
+  assert.ok(panelBox.x >= 0 && panelBox.x + panelBox.width <= width);
+  const networks = filterCheckbox(page, "Networks");
+  assert.equal(await networks.isChecked(), false);
+  await networks.scrollIntoViewIfNeeded();
+  assert.equal(await networks.evaluate(input => {
+    const box = input.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) === input;
+  }), true, "The Networks checkbox remains reachable in the scrollable popover");
+  await page.screenshot({ path: `${output}/connectivity-filters-${theme}-${width}.png` });
+  await page.getByLabel("Logical / operational", { exact: true }).check();
+  await page.getByLabel("Uncategorized", { exact: true }).check();
+  await page.keyboard.press("Escape");
+  await focus.selectOption(id(1600));
+  await cue("Rack switch").waitFor();
+  await card(1605).waitFor();
+  assert.equal(await cues.count(), 1, "The other branch is a dead end");
+  await button("2 hops").click();
+  await cue("Office switch").waitFor();
+  assert.equal(await cues.count(), 1);
+  await button("Expand Infrastructure Topology").click();
+  await button("3 hops").click();
+  const more = cue("Proxmox");
+  await more.waitFor();
+  assert.equal(await cues.count(), 1);
+  assert.equal(await card(1604).count(), 0);
+  assert.equal(await page.locator("[data-disclosure-parent]").count(), 0, "The hidden child is outside the graph response");
+  assert.equal(await card(1603).getByText("1 child Asset", { exact: true }).count(), 1);
+  assert.equal(await more.getAttribute("title"), "Focus Proxmox to see more downstream connections");
+  const initialQuery = query();
+  await card(1603).click();
+  assert.equal(await focus.inputValue(), id(1600));
+  assert.equal(await card(1603).getAttribute("aria-pressed"), "true");
+  assert.deepEqual([...query()], [...initialQuery]);
+  await card(1600).click();
+  await more.scrollIntoViewIfNeeded();
+  const { x, y, width: targetWidth, height: targetHeight } = await more.boundingBox();
+  const host = await card(1603).boundingBox();
+  const icon = await more.locator("svg").boundingBox();
+  const canvasCard = await page.locator(".topology-connectivity").boundingBox();
+  assert.ok(Math.abs(x + targetWidth / 2 - (host.x + host.width / 2)) < 1, "Centred under Proxmox");
+  assert.ok(Math.abs(y - (host.y + host.height)) < 1, "The target starts at the card's bottom edge");
+  assert.ok(targetWidth > icon.width * 3 && targetHeight > icon.height * 1.7, "The button extends beyond the icon within the gap");
+  assert.ok(targetWidth >= 36 && targetHeight >= (width === 390 ? 22 : 30), `Fitted target is ${targetWidth}×${targetHeight}`);
+  assert.ok(y + targetHeight <= canvasCard.y + canvasCard.height, "The entire cue stays inside the graph panel");
+  await page.screenshot({ path: `${output}/hop-chevron-${theme}-${width}.png` });
+
+  const verifyRefocusAndBack = async () => {
+    await card(1604).waitFor();
+    assert.equal(await focus.inputValue(), id(1603));
+    assert.equal(await card(1603).getAttribute("aria-pressed"), "true");
+    assert.equal(await button("3 hops").getAttribute("aria-pressed"), "true");
+    for (const param of ["hops", "show_networks", "topology_classes", "category_ids", "include_retired"]) {
+      assert.deepEqual(query().getAll(param), initialQuery.getAll(param), `${param} survives refocus`);
+    }
+    assert.equal(await back.evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Enter");
+    await more.waitFor();
+    assert.equal(await focus.inputValue(), id(1600));
+    assert.equal(await focus.evaluate(el => el === document.activeElement), true);
+    assert.equal(await card(1604).count(), 0);
+    assert.equal(await back.count(), 0);
+    assert.deepEqual([...query()], [...initialQuery]);
+  };
+
+  const position = { x: 3, y: targetHeight - 3 };
+  if (width === 390) await more.tap({ position });
+  else await more.click({ position });
+  await verifyRefocusAndBack();
+  for (const key of ["Space", "Enter"]) {
+    await card(1603).focus();
+    await page.keyboard.press("Tab");
+    assert.equal(await more.evaluate(el => el === document.activeElement && el.matches(":focus-visible")), true);
+    await page.keyboard.press(key);
+    await verifyRefocusAndBack();
+  }
+}
+
 async function checkIdentityContrast(page, selector = ".infrastructure-topology .presentation-icon") {
   const colours = await page.locator(selector).evaluateAll(els=>els.map(el=>{
     const style=getComputedStyle(el);
@@ -62,10 +182,11 @@ async function checkIdentityContrast(page, selector = ".infrastructure-topology 
 
 async function checkConnectivityContrast(page) {
   const networkCount = await page.locator('[data-node-key^="network:"]').count();
-  const selector = ".topology-connectivity-world .presentation-icon";
+  const selector = ".topology-connectivity-world [data-node-key^=\"network:\"] .presentation-icon";
   assert.equal(await page.locator(selector).count(), networkCount);
-  // Asset-only graphs use AssetIcon; the temporary filter icons are now closed.
+  // Network tiles are counted separately; Asset fallbacks now also use bounded identity tiles.
   if (networkCount) await checkIdentityContrast(page, selector);
+  if (await page.locator(".topology-connectivity-world .presentation-icon").count()) await checkIdentityContrast(page, ".topology-connectivity-world .presentation-icon");
 }
 
 const accentLabel = key => key[0].toUpperCase() + key.slice(1);
@@ -86,7 +207,7 @@ async function checkPreview(page, icon, accent, name) {
 async function checkCompactPicker(page, theme, width, surface) {
   assert.equal(await page.locator('.presentation-picker input[type="radio"]').count(), 0);
   assert.equal(await page.getByRole("menu").count(), 0);
-  assert.equal(await page.getByText("Used for topology presentation only.", { exact: true }).count(), 1);
+  assert.equal(await page.getByText("Used for entity recognition; independent of operational status.", { exact: true }).count(), 1);
   const triggers = page.locator(".presentation-choice-trigger");
   const boxes = await triggers.evaluateAll(els => els.map(el => el.getBoundingClientRect().toJSON()));
   assert.equal(boxes[0].top, boxes[1].top, "Selectors share the existing desktop form grid");
@@ -151,6 +272,7 @@ async function checkCompactPicker(page, theme, width, surface) {
 async function checkCategoryPointerInput(page, data, theme, width) {
   const filters = page.getByRole("button", { name: /^Filters(?: · \d+)?$/ });
   const panel = page.locator(".topology-filter-popover");
+  const categories = panel.getByRole("group", { name: "Asset categories" });
   const checkbox = name => panel.getByRole("checkbox", { name, exact: true });
   const row = name => panel.locator("label").filter({ has: page.getByRole("checkbox", { name, exact: true }) });
   const card = n => page.locator(`[data-platform-id="${id(n)}"]`);
@@ -167,7 +289,7 @@ async function checkCategoryPointerInput(page, data, theme, width) {
         pointerEvents: style.pointerEvents, zIndex: style.zIndex,
         before: getComputedStyle(element, "::before").content, after: getComputedStyle(element, "::after").content };
     };
-    return { panel: inspect(panel), options: [...panel.querySelectorAll("label")].map(label => ({
+    return { panel: inspect(panel), options: [...panel.querySelectorAll("label:has(.presentation-identity)")].map(label => ({
       name: label.textContent, row: inspect(label), checkbox: inspect(label.querySelector("input")),
       text: inspect(label.querySelector(".presentation-identity > span:last-child")), icon: inspect(label.querySelector(".presentation-icon")),
     })) };
@@ -189,7 +311,7 @@ async function checkCategoryPointerInput(page, data, theme, width) {
   };
   // Start with the label/row, the path missed by the original acceptance.
   await row("Backup").click(); await backupState(!initial);
-  const inputIds = await panel.getByRole("checkbox").evaluateAll(inputs => inputs.map(input => input.id));
+  const inputIds = await categories.getByRole("checkbox").evaluateAll(inputs => inputs.map(input => input.id));
   assert.equal(new Set(inputIds).size, data.categories.length);
   assert.ok(inputIds.every(Boolean));
   assert.equal(await row("Backup").getAttribute("for"), await checkbox("Backup").getAttribute("id"));
@@ -252,6 +374,8 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
     assert.equal(await filters.getAttribute("aria-expanded"), "false");
     await filters.click();
     for (const category of data.categories) assert.equal(await panel.getByLabel(category.name, { exact: true }).isChecked(), category.show_in_topology);
+    assert.equal(await filterCheckbox(page, "Include retired").isChecked(), false);
+    if (await filterCheckbox(page, "Networks").count()) assert.equal(await filterCheckbox(page, "Networks").isChecked(), false);
     await page.keyboard.press("Escape");
   };
   const overrides = async () => {
@@ -266,12 +390,12 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
   await filters.focus(); await page.keyboard.press("Enter");
   assert.equal(await filters.getAttribute("aria-expanded"), "true");
   assert.equal(await filters.getAttribute("aria-controls"), await panel.getAttribute("id"));
-  assert.equal(await panel.getByRole("checkbox").count(), data.categories.length);
+  assert.equal(await panel.getByRole("checkbox").count(), data.categories.length + 1);
   assert.equal(await page.locator(".topology-category-filters").count(), 0);
   assert.equal(await panel.getByRole("checkbox").first().evaluate(el => el === document.activeElement), true);
   const box = await panel.boundingBox();
   assert.ok(box.width >= 320 && box.width <= 420 && box.x >= 0 && box.x + box.width <= width);
-  assert.equal(await panel.locator(".topology-filter-options").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 2);
+  assert.equal(await panel.getByRole("group", { name: "Asset categories" }).locator(".topology-filter-options").evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length), 2);
   assert.equal((await page.locator(".topology-platform-grid").first().boundingBox()).y, before.y, "Opening filters does not move topology");
   const compute = panel.locator("label").filter({ has: page.getByLabel("Compute", { exact: true }) });
   assert.equal(await compute.locator('[data-presentation-icon="server"]').getAttribute("data-presentation-accent"), "blue");
@@ -303,9 +427,9 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
   await pve.locator(".topology-asset-identity").first().click();
   await search.fill("AdGuard"); await overrides();
   for (const action of [async () => {
-    const count = requests.filter(r => r === "/api/topology").length;
+    const count = requests.filter(r => r.startsWith("/api/topology?")).length;
     await Promise.all([page.waitForResponse(response => new URL(response.url()).pathname === "/api/topology"), button("Refresh").click()]);
-    assert.ok(requests.filter(r => r === "/api/topology").length > count);
+    assert.ok(requests.filter(r => r.startsWith("/api/topology?")).length > count);
   }]) {
     await action();
     assert.equal(await search.inputValue(), "AdGuard");
@@ -346,7 +470,6 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
   await overrides(); await search.fill("PVE"); await page.keyboard.press("Escape");
   await page.locator(`[data-node-key="asset:${id(36)}"]`).waitFor();
   await page.locator(`[data-node-key="asset:${id(36)}"]`).click();
-  await page.getByLabel("Networks", { exact: true }).uncheck();
   await world.waitFor();
   const fitTransform = await world.evaluate(el => el.style.transform);
   await button("Zoom in").click();
@@ -367,7 +490,9 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
   assert.equal(await focus.inputValue(), id(31));
   assert.equal(await search.inputValue(), "PVE");
   assert.equal(await button("2 hops").getAttribute("aria-pressed"), "true");
-  assert.equal(await page.getByLabel("Networks", { exact: true }).isChecked(), false);
+  await filters.click();
+  assert.equal(await filterCheckbox(page, "Networks").isChecked(), false);
+  await page.keyboard.press("Escape");
   assert.equal(await filters.innerText(), "Filters · 2");
   assert.equal(await world.evaluate(el => el.style.transform), zoomTransform, "Refresh preserves zoom");
   assert.deepEqual(await page.locator(".topology-connectivity-viewport").evaluate(el => [el.scrollLeft, el.scrollTop]), restoredPan, "Refresh preserves pan");
@@ -376,7 +501,6 @@ async function checkTopologyInteractions(page, data, requests, theme, width) {
   assert.equal(await focus.inputValue(), defaultFocus);
   assert.equal(await search.inputValue(), "");
   assert.equal(await button("1 hop").getAttribute("aria-pressed"), "true");
-  assert.equal(await page.getByLabel("Networks", { exact: true }).isChecked(), true);
   assert.equal(await page.locator(".topology-graph-node.is-selected:not(.is-focus)").count(), 0);
   const resetTransform = await world.evaluate(el => el.style.transform);
   await button("Fit").click(); assert.equal(await world.evaluate(el => el.style.transform), resetTransform);
@@ -512,7 +636,7 @@ async function checkConnectivityRefocus(page, requests, theme, width) {
   await refocus(pve, () => node(pve).dblclick());
   assert.equal(await inspector.locator("h2").innerText(), "PVE1");
   assert.equal(await button("2 hops").getAttribute("aria-pressed"), "true");
-  assert.equal(await button("Filters").innerText(), "Filters · 1");
+  assert.equal(await button("Filters").innerText(), "Filters · 2");
   assert.equal(await page.getByLabel(/^Search assets$/i, { exact: true }).inputValue(), "AdGuard");
   assert.equal(await node(`asset:${id(101)}`).count(), 1, "Explicit host focus admits hosted siblings");
   assert.equal(await node(`asset:${id(36)}`).count(), 1, "Switch path remains visible");
@@ -531,15 +655,22 @@ async function checkConnectivityRefocus(page, requests, theme, width) {
   await node(management).dblclick();
   await page.waitForTimeout(100);
   assert.equal(queryRequests().length, beforeRepeat, "Double-click current focus is idempotent");
-  await focus.selectOption(id(100)); await waitFocus(adguard);
-  await page.getByLabel("Networks", { exact: true }).uncheck(); await world.waitFor();
+  const fallbackRequest = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/topology/connectivity" &&
+      url.searchParams.get("focus_asset_id") === id(100) &&
+      url.searchParams.get("show_networks") === "false" && !url.searchParams.has("focus_network_id");
+  });
+  await setNetworks(page, false);
+  await fallbackRequest;
+  await waitFocus(adguard);
+  assert.equal(await focus.locator('option[value^="network:"]').count(), 0);
   await refocus(pve, () => node(pve).dblclick());
-  assert.equal(await page.getByLabel("Networks", { exact: true }).isChecked(), false);
   assert.equal(await page.locator('[data-node-key^="network:"]').count(), 0);
   // Restore initial settings for the existing presentation/geometry acceptance.
   await button("Filters").click(); await button("Reset to defaults").click(); await page.keyboard.press("Escape");
   await page.getByLabel(/^Search assets$/i, { exact: true }).fill("");
-  await page.getByLabel("Networks", { exact: true }).check();
+  await setNetworks(page, true);
   await button("1 hop").click(); await focus.selectOption(id(100)); await waitFocus(adguard);
 }
 
@@ -595,29 +726,31 @@ async function checkTopologyClasss(page, data, theme, width) {
   assert.equal(await node(1304).count(),0);
   await filters.click();
   for (const [name,checked] of [["Platform / containment",true],["Physical / network",true],["Data / resilience",false],["Logical / operational",false],["Other",false]]) assert.equal(await layer(name).isChecked(),checked);
+  await layer("Networks").check();
+  await page.locator(`[data-node-key="network:${id(300)}"]`).waitFor();
   await layer("Logical / operational").check();
   await node(1302).waitFor();
   await layer("Physical / network").uncheck();
   await node(1301).waitFor({state:"detached"});
   assert.equal(await page.locator('[data-node-key^="network:"]').count(),0);
-  assert.equal(await filters.innerText(),"Filters · 2");
+  assert.equal(await filters.innerText(),"Filters · 3");
   await layer("Other").check(); await node(1303).waitFor();
   await layer("Data / resilience").check(); await node(1304).waitFor();
-  assert.equal(await filters.innerText(),"Filters · 4");
+  assert.equal(await filters.innerText(),"Filters · 5");
   await page.keyboard.press("Escape");
   await button("Refresh").click(); await waitGraph();
-  assert.equal(await filters.innerText(),"Filters · 4");
+  assert.equal(await filters.innerText(),"Filters · 5");
   await button("Expand Infrastructure Topology").click();
-  assert.equal(await filters.innerText(),"Filters · 4");
+  assert.equal(await filters.innerText(),"Filters · 5");
   await filters.click();
   await layer("Other").uncheck(); await node(1303).waitFor({state:"detached"});
   await layer("Other").check(); await node(1303).waitFor();
   await page.screenshot({path:`${output}/relationship-classes-${theme}-${width}.png`});
   await page.keyboard.press("Escape");
   await button("Close expanded Infrastructure Topology").click();
-  assert.equal(await filters.innerText(),"Filters · 4");
+  assert.equal(await filters.innerText(),"Filters · 5");
   await node(1302).dblclick(); await waitGraph();
-  assert.equal(await filters.innerText(),"Filters · 4");
+  assert.equal(await filters.innerText(),"Filters · 5");
   await filters.click(); await button("Reset to defaults").click();
   assert.equal(await filters.innerText(),"Filters");
   assert.equal(await layer("Physical / network").isChecked(),true);
@@ -631,6 +764,7 @@ async function checkTopologyClasss(page, data, theme, width) {
   assert.equal(await layer("Other").isChecked(),false);
   assert.equal(await filters.innerText(),"Filters");
   // Empty enabled layers must reach the API explicitly, not fall back to defaults.
+  await layer("Networks").check();
   await layer("Platform / containment").uncheck();
   await layer("Physical / network").uncheck();
   await page.keyboard.press("Escape"); await waitGraph();
@@ -655,6 +789,7 @@ async function checkBranchDisclosure(page, data, requests, theme, width) {
   assert.equal(await card(6003).locator(".topology-platform-facts").innerText(),"1 interface");
   assert.equal(await card(6004).locator(".topology-platform-facts").count(),0);
   await button("Connectivity").click();
+  await setNetworks(page, true);
   await page.getByLabel("Focus",{exact:true}).selectOption(id(6000));
   await button("2 hops").click();
   const more = button("Show 10 more child Assets for Primary");
@@ -1092,8 +1227,8 @@ async function checkConnectivitySearch(page, data, requests, theme, width) {
   await button("Filters").click();
   await page.getByLabel("Backup", {exact:true}).click();
   await page.getByLabel("Logical / operational", {exact:true}).click();
+  await filterCheckbox(page, "Networks").check();
   await page.keyboard.press("Escape"); await focused(100).waitFor();
-  await page.getByLabel("Networks",{exact:true}).click(); await focused(100).waitFor();
   const settings = new URL(graphRequests().at(-1), base).searchParams;
   const type = async query => { await search.click(); await page.keyboard.press("ControlOrMeta+A"); await page.keyboard.type(query); };
   const selectPointer = async name => {
@@ -1138,7 +1273,7 @@ async function checkConnectivitySearch(page, data, requests, theme, width) {
   await type("Uncategorized"); await selectPointer("Uncategorized Asset");
   assert.equal(await focus.inputValue(),id(150));
   await page.getByText("The focused Asset’s category is hidden.",{exact:false}).waitFor();
-  assert.equal(await button("Filters · 2").count(),1);
+  assert.equal(await button("Filters · 3").count(),1);
   await type("adg"); await selectPointer("AdGuard Home"); await focused(100).waitFor();
   await button("Expand Infrastructure Topology").click();
   await button("Hide details panel").click();
@@ -1151,34 +1286,59 @@ async function checkConnectivitySearch(page, data, requests, theme, width) {
   assert.equal(await page.locator('[aria-label="Topology inspector"] h2').innerText(),"PVE1");
   await button("Fit").click();
   await type("adg");
-  await Promise.all([page.waitForResponse(r=>r.url().includes('/api/topology/connectivity?')),button("Refresh").click()]);
+  await Promise.all([page.waitForResponse(r=>r.url().includes('/api/topology/connectivity?') && new URL(r.url()).searchParams.get("show_networks") === "true"),button("Refresh").click()]);
   assert.equal(await search.inputValue(),"adg"); assert.equal(await focus.inputValue(),id(30));
   await search.click(); await page.keyboard.press("ArrowDown"); await page.keyboard.press("Enter"); await focused(100).waitFor();
   await page.screenshot({path:`${output}/search-expanded-${theme}-${width}.png`,fullPage:true});
   await search.click(); await page.keyboard.press("Escape");
   assert.equal(await button("Close expanded Infrastructure Topology").count(),0,"Empty search does not swallow modal Escape");
   const failTopology = route => route.fulfill({status:503,json:{detail:"Topology temporarily unavailable"}});
-  await page.route("**/api/topology", failTopology);
+  const topologyRequest = url => url.pathname === "/api/topology";
+  await page.route(topologyRequest, failTopology);
   await button("Refresh").click();
   await page.getByRole("alert").filter({hasText:"Topology temporarily unavailable"}).waitFor();
   assert.equal(await search.isDisabled(),true);
   assert.equal(await focus.inputValue(),id(100));
-  await page.unroute("**/api/topology", failTopology);
+  await page.unroute(topologyRequest, failTopology);
   await Promise.all([page.waitForResponse(r=>r.url().includes('/api/topology/connectivity?')),button("Refresh").click()]);
   assert.equal(await search.isDisabled(),false);
   await button("Platform").click(); await button("Connectivity").click(); await focused(100).waitFor();
   assert.equal(await search.inputValue(),""); assert.equal(await button("1 hop").getAttribute("aria-pressed"),"true");
-  assert.equal(await page.getByLabel("Networks",{exact:true}).isChecked(),true);
   assert.equal(await button("Filters").count(),1);
   // No categories enabled must not turn a selected hidden focus into an endless loading state.
+  const networkOptions = focus.locator('option[value^="network:"]');
+  const connectivityResponse = (focusParam, focusId, showNetworks) => page.waitForResponse(response => {
+    const url = new URL(response.url());
+    const otherFocusParam = focusParam === "focus_asset_id" ? "focus_network_id" : "focus_asset_id";
+    return url.pathname === "/api/topology/connectivity" && url.searchParams.get(focusParam) === focusId &&
+      !url.searchParams.has(otherFocusParam) && url.searchParams.get("show_networks") === String(showNetworks);
+  });
+  assert.equal(await networkOptions.count(), 0);
   await button("Filters").click();
+  assert.equal(await filterCheckbox(page, "Networks").isChecked(), false);
+  await Promise.all([connectivityResponse("focus_asset_id", id(100), true), filterCheckbox(page, "Networks").check()]);
+  assert.ok(await networkOptions.count() > 0);
   const categoryOptions = page.getByRole("group", {name:"Asset categories"}).getByRole("checkbox");
   for (const option of await categoryOptions.all()) if (await option.isChecked()) await option.click();
+  await page.getByText("Enable a category with Assets to explore connectivity.", {exact:true}).waitFor();
+  assert.equal(await networkOptions.count(), 0);
   await page.keyboard.press("Escape");
   await type("pve"); await selectPointer("PVE1");
   assert.equal(await focus.inputValue(),id(30));
   await page.getByText("The focused Asset’s category is hidden.",{exact:false}).waitFor();
   assert.equal(await page.getByText("Loading recorded connectivity…",{exact:true}).count(),0);
+  assert.equal(await networkOptions.count(), 0);
+  await filtersButton(page).click();
+  await filterCheckbox(page, "Workload").check();
+  await page.keyboard.press("Escape");
+  const networkId = id(305);
+  await focus.locator(`option[value="network:${networkId}"]`).waitFor({state:"attached"});
+  await Promise.all([connectivityResponse("focus_network_id", networkId, true), focus.selectOption(`network:${networkId}`)]);
+  await page.locator(`[data-node-key="network:${networkId}"].is-focus`).waitFor();
+  await Promise.all([connectivityResponse("focus_asset_id", id(100), false), setNetworks(page, false)]);
+  await focused(100).waitFor();
+  assert.equal(await focus.inputValue(), id(100));
+  assert.equal(await networkOptions.count(), 0);
   await button("Platform").click(); await button("Connectivity").click(); await focused(100).waitFor();
   data.asset_interfaces[0].ip_address = originalIp;
 }
@@ -1186,14 +1346,16 @@ async function checkConnectivitySearch(page, data, requests, theme, width) {
 const browser = await chromium.launch({ executablePath: process.env.ATLAS_CHROME_PATH, headless: true });
 let checks = 0;
 try {
-  for (const theme of ["light", "dark"]) for (const width of [1440, 1100, 800]) {
+  const hopChevronOnly = Boolean(process.env.ATLAS_HOP_CHEVRON_ONLY);
+  for (const theme of ["light", "dark"]) for (const width of hopChevronOnly ? [1440, 390] : [1440, 1100, 800]) {
     const data = fixture();
+    if (hopChevronOnly) addHopContinuationFixture(data);
     data.topology_positions = positionSeeds.map(position);
     resolvePositions(data);
     const serviceType = { id: id(880), key: "application_service", name: "Application Service", active: true, requires_asset_dependency: true, sort_order: 10, in_use_count: 1, system_defined: true };
     data.categories.slice(0,2).forEach(c=>{ c.icon_key="infrastructure"; c.accent_key="slate"; });
     data.networks.slice(0,6).forEach(n=>{ n.accent_key="blue"; });
-    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: "reduce" });
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme, reducedMotion: "reduce", hasTouch: width === 390 });
     const page = await context.newPage(), errors = [], requests = [];
     page.setDefaultTimeout(10000);
     page.on("pageerror",e=>{ errors.push(e.message); console.error(e.message); });
@@ -1276,7 +1438,8 @@ try {
       data.topology_positions.forEach(p=>p.asset_types_count=data.asset_types.filter(t=>t.topology_position_id===p.id).length);
       resolvePositions(data);
       let body = [];
-      if (url.pathname === "/api/auth/me") body = { id: id(999), display_name: "Topology fixture", email: "fixture@example.test", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
+      if (url.pathname === "/api/setup/status") body = { state: "INITIALISED" };
+      else if (url.pathname === "/api/auth/me") body = { id: id(999), display_name: "Topology fixture", email: "fixture@example.test", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
       else if (url.pathname === "/api/context") body = { customers: [customer], sites: [site], global_access: true, selected_customer_id: customer.id, selected_site_id: site.id };
       else if (url.pathname === "/api/relationship-types") body = data.relationship_types;
       else if (url.pathname === "/api/service-types") body = [serviceType];
@@ -1292,6 +1455,12 @@ try {
       else if (url.pathname === "/api/assets") body = data.assets.filter(a=> !url.searchParams.get("category_id") || data.asset_types.find(t=>t.key===a.asset_type)?.category_id === url.searchParams.get("category_id")).slice(0,31);
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
     });
+    if (hopChevronOnly) {
+      await checkHopContinuation(page, requests, theme, width);
+      assert.deepEqual(errors, []);
+      console.log(`Passed hop continuation: ${theme} ${width}px`);
+      checks++; await context.close(); continue;
+    }
     if (process.env.ATLAS_POSITIONS_ONLY) {
       await checkLocalPositions(page, data, requests, theme, width);
       assert.deepEqual(errors,[]);
@@ -1350,8 +1519,8 @@ try {
         await page.reload();
         await row.getByRole("button", {name:"Edit", exact:true}).click();
         await checkPreview(page, "application", "rose", name);
-        assert.equal(await pickerTrigger(page, "Icon").innerText(), "Application\n⌄");
-        assert.equal(await pickerTrigger(page, "Accent").innerText(), "Rose\n⌄");
+        assert.equal(await pickerTrigger(page, "Icon").innerText(), "Application");
+        assert.equal(await pickerTrigger(page, "Accent").innerText(), "Rose");
       }
       await choosePresentation(page, "Icon", icon);
       await choosePresentation(page, "Accent", accent);
@@ -1387,7 +1556,7 @@ try {
     const workloadSummary = page.locator(".topology-summary-row").filter({ has: page.getByRole("link", {name:"View all Workload Assets", exact:true}) });
     assert.match(await workloadSummary.innerText(), /25 Assets/);
     assert.equal(await workloadSummary.getAttribute("data-presentation-accent"), "green");
-    assert.equal(await workloadSummary.locator("[data-presentation-icon]").getAttribute("data-presentation-icon"), "cube");
+    assert.equal(await workloadSummary.locator("[data-presentation-icon]").first().getAttribute("data-presentation-icon"), "cube");
     assert.deepEqual(await page.locator(".topology-metrics [data-presentation-accent]").evaluateAll(els=>els.map(el=>el.dataset.presentationAccent)), ["blue","cyan","teal","purple"]);
     await checkIdentityContrast(page);
     await page.screenshot({path:`${output}/overview-${theme}-${width}.png`,fullPage:true});
@@ -1498,7 +1667,32 @@ try {
     assert.match(await page.locator(".topology-network-detail").innerText(),/10.0.3.5/);
     assert.equal(await expand.count(), 0);
     assert.equal(await close.count(), 0);
-    await page.getByRole("button",{name:"Connectivity",exact:true}).click();
+    const connectivityResponse = (networks, retired) => page.waitForResponse(response => {
+      const url = new URL(response.url());
+      return url.pathname === "/api/topology/connectivity" &&
+        url.searchParams.get("show_networks") === String(networks) &&
+        url.searchParams.get("include_retired") === String(retired);
+    });
+    await Promise.all([connectivityResponse(false, false), page.getByRole("button",{name:"Connectivity",exact:true}).click()]);
+    const focusOptions = page.getByLabel("Focus", { exact: true }).locator('option[value^="network:"]');
+    await page.locator(".topology-connectivity-world").waitFor();
+    assert.equal(await focusOptions.count(), 0);
+    assert.equal(await page.locator('[data-node-key^="network:"]').count(), 0);
+    assert.equal(await page.getByRole("checkbox", { name: "Networks", exact: true }).count(), 0);
+    await filtersButton(page).click();
+    assert.equal(await filterCheckbox(page, "Networks").isChecked(), false);
+    assert.equal(await filterCheckbox(page, "Include retired").isChecked(), false);
+    await Promise.all([connectivityResponse(false, true), filterCheckbox(page, "Include retired").check()]);
+    await Promise.all([connectivityResponse(true, true), filterCheckbox(page, "Networks").check()]);
+    assert.equal(await filtersButton(page).innerText(), "Filters · 2");
+    await Promise.all([connectivityResponse(false, false), page.getByRole("button", { name: "Reset to defaults", exact: true }).click()]);
+    assert.equal(await filterCheckbox(page, "Networks").isChecked(), false);
+    assert.equal(await filterCheckbox(page, "Include retired").isChecked(), false);
+    assert.equal(await filtersButton(page).innerText(), "Filters");
+    await page.keyboard.press("Escape");
+    await Promise.all([connectivityResponse(true, false), setNetworks(page, true)]);
+    await page.locator(`[data-node-key="network:${id(305)}"]`).waitFor();
+    assert.ok(await focusOptions.count() > 0);
     await page.getByLabel("Focus",{exact:true}).selectOption(id(100)).catch(async e => { await page.screenshot({ path: `${output}/failure.png` }); console.error(await page.locator("body").innerText()); throw e; });
     await page.locator(`[data-node-key="asset:${id(100)}"]`).waitFor();
     assert.equal(await page.locator("[data-node-key]").count(),4);
@@ -1577,7 +1771,7 @@ try {
     await close.click();
     await page.getByLabel("Focus",{exact:true}).selectOption(id(100));
     await page.waitForFunction(()=>document.querySelectorAll("[data-node-key]").length===5);
-    await page.getByRole("button",{name:"Filters",exact:true}).click();
+    await filtersButton(page).click();
     await page.getByLabel("Compute",{exact:true}).click();
     await page.locator(`[data-node-key="asset:${id(30)}"]`).waitFor({state:"detached"});
     await page.getByLabel("Compute",{exact:true}).click();
@@ -1623,11 +1817,13 @@ try {
     assert.equal(await page.locator('select[name="category_id"] option:checked').innerText(),"Workload");
     assert.equal(await page.locator('select[name="topology_position_id"]').inputValue(), position("workload").id);
     await page.goto(`${base}/assets`);
+    await page.locator(".catalogue-more-filters > summary").click();
     await page.getByLabel("Asset Category",{exact:true}).selectOption(id(4));
     await page.waitForURL(/category_id=/);
     assert.equal(await page.getByLabel("Asset Category",{exact:true}).inputValue(),id(4));
-    assert.doesNotMatch(await page.locator("table").innerText(), /192.0.2.254|Hostname \/ IP/);
-    assert.equal(await page.getByRole("columnheader", {name:"Hostname",exact:true}).count(),1);
+    assert.doesNotMatch(await page.locator(".entity-catalogue").innerText(), /192.0.2.254|Hostname \/ IP/);
+    assert.equal(await page.locator(".entity-catalogue table").count(),0);
+    assert.ok(await page.locator(".catalogue-row").count()>0);
     assert.deepEqual(errors,[]);
     // Exercise category and type form submissions; API invariants are separately
     // covered against PostgreSQL rather than being entrusted to this fixture.
@@ -1698,7 +1894,7 @@ try {
     const homeSummary = page.locator(".topology-summary-row").filter({hasText:"Home Automation"});
     await homeSummary.waitFor();
     assert.equal(await homeSummary.getAttribute("data-presentation-accent"),"teal");
-    assert.equal(await homeSummary.locator('[data-presentation-icon="home"]').count(),1);
+    assert.equal(await homeSummary.locator('.presentation-identity [data-presentation-icon="home"]').count(),1);
     assert.equal(await homeSummary.locator(".asset-icon").count(),1);
     await page.getByRole("button",{name:"Platform",exact:true}).click();
     assert.equal(await page.locator(`[data-platform-id="${id(851)}"]`).getAttribute("data-presentation-accent"),"teal");
@@ -1706,6 +1902,7 @@ try {
     await page.locator(".topology-network-list button").filter({hasText:"Custom Network"}).click();
     assert.equal(await page.locator(".topology-network-heading").getAttribute("data-presentation-accent"),"rose");
     await page.getByRole("button",{name:"Connectivity",exact:true}).click();
+    await setNetworks(page, true);
     await page.getByLabel("Focus",{exact:true}).selectOption(id(851));
     await page.locator(`[data-node-key="network:${id(850)}"]`).waitFor();
     assert.equal(await page.locator(`[data-node-key="asset:${id(851)}"]`).getAttribute("data-presentation-accent"),"teal");
@@ -1722,7 +1919,8 @@ try {
     console.log(`Passed topology and relationship classes: ${theme} ${width}px`);
     checks++; await context.close();
   }
-  if (process.env.ATLAS_ORTHOGONAL_ONLY) console.log(`Passed ${checks} orthogonal scenarios.`);
+  if (hopChevronOnly) console.log(`Passed ${checks} hop continuation scenarios.`);
+  else if (process.env.ATLAS_ORTHOGONAL_ONLY) console.log(`Passed ${checks} orthogonal scenarios.`);
   else if (process.env.ATLAS_POSITIONS_ONLY) console.log(`Passed ${checks} local position scenarios.`);
   else if (process.env.ATLAS_DISCLOSURE_ONLY) console.log(`Passed ${checks} branch disclosure scenarios.`);
   else if (process.env.ATLAS_SEARCH_ONLY) console.log(`Passed ${checks} Connectivity search scenarios: pointer hit-testing, keyboard, interface IP, hostname, no matches, ten-result bound, preserved controls, hidden category focus, refresh, expanded details, desktop row and narrow wrapping.`);

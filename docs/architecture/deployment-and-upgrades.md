@@ -1,66 +1,81 @@
 # Deployment, upgrade, and rollback
 
-Atlas's reference deployment is Docker Compose with separate web, API, worker,
-PostgreSQL, and Redis services. PostgreSQL is the system of record. Redis data
+Atlas's reference deployment is Docker Compose with a lightweight nginx ingress
+gateway and separate web, API, worker, PostgreSQL, and Redis services. PostgreSQL is the system of record. Redis data
 is operational and may be recreated; the PostgreSQL volume must be backed up.
+Atlas requires PostgreSQL 17 or later for the guided inventory transaction
+deadline. API startup, online migrations and restore check the actual database
+connection before schema operations. The reference Compose image uses PostgreSQL
+17 and refuses data directories from other majors. Use the operator-controlled
+[PostgreSQL 16 migration procedure](../deployment/upgrades.md#migrate-an-existing-postgresql-16-installation)
+before applying the Atlas upgrade to an older deployment.
 
-## Configuration boundary
+## Configuration and installation boundary
 
-Copy `.env.example` to `.env` and keep `.env` outside version control. The API
-receives database, Redis, cookie/session, CORS, and optional bootstrap settings.
-The web container receives only browser-public `NEXT_PUBLIC_API_URL` and the
-development-origin allow-list. Compose deliberately does not inject the whole
-`.env` into the Next.js container.
+Public beta production installation is supported through **Docker Compose** or
+**native/systemd** only. Direct execution remains a developer workflow. Manual
+production installation is unsupported. See [installation and first run](../deployment/installation.md)
+for generated secrets, configuration classification, first-run setup, reset
+commands and native prerequisites.
 
-Required operational settings are:
+Production configuration is generated with exclusive creation and restrictive
+permissions; installers never overwrite an existing file. Database credentials,
+Redis connectivity, `AUTH_SECRET_KEY`, `ATLAS_DATA_ENCRYPTION_KEY`, cookie/CORS policy and installation/build
+identity are deployment configuration. Session lifetime is managed in Atlas
+System Settings. `.env.example` is development-only. Neither bootstrap admin
+credential group is read anymore.
 
-- `AUTH_SECRET_KEY`: at least 32 unpredictable characters. Rotation logs out
-  every user.
-- `AUTH_SESSION_MINUTES`: signed-session lifetime from 1 to 10,080 minutes; the
-  development default is 480.
-- `AUTH_COOKIE_SECURE`: `false` only for local HTTP; `true` behind production
-  HTTPS.
-- `CORS_ORIGINS`: optional exact comma-separated web origins for intentional
-  split-origin development. Leave blank for normal same-origin operation and
-  never use a wildcard with authenticated requests.
-- `NEXT_PUBLIC_API_URL`: optional browser API-base override. It defaults to
-  `/api`; use an absolute URL ending in `/api` only for split-origin development.
-- Database credentials and `DATABASE_URL`: replace the development values for
-  any non-local deployment.
-
-`ATLAS_BOOTSTRAP_ADMIN_EMAIL`, `ATLAS_BOOTSTRAP_ADMIN_PASSWORD`, and
-`ATLAS_BOOTSTRAP_ADMIN_NAME` are optional and one-time. Set all three only while
-creating the first user, change that temporary password, remove the values, and
-restart the API. They do not reset or update an existing account.
-
-The old `ATLAS_ADMIN_EMAIL`, `ATLAS_ADMIN_PASSWORD`, and
-`ATLAS_ADMIN_DISPLAY_NAME` group is a deprecated migration fallback. It is read
-only when the users table is empty and the preferred group is absent, emits a
-warning, and performs the same one-time bootstrap. Do not add it to new
-deployments; remove it immediately after a legacy bootstrap.
-The reference Compose file intentionally forwards only the preferred new group;
-rename legacy keys in `.env`. The fallback is for direct execution or an older
-external orchestrator that still supplies the legacy environment.
+The canonical application version/channel lives in `apps/api/app/release.json`.
+Builds carry `ATLAS_BUILD_ID` when available and need no runtime Git. The
+protected `/api/system-settings/build-info` endpoint provides version, channel,
+build ID and installation method (`docker_compose`, `systemd`, or `development`)
+to the Updates card and supplies the version for the authenticated navigation
+footer. Frontend package versions are tooling metadata, not a separate
+application identity. See [release packages and update awareness](release-distribution.md).
+Packaged commit/method identity wins over preserved environment build IDs.
 
 ## Fresh Compose installation
 
-```bash
-cp .env.example .env
-# Edit .env: replace secrets and set all bootstrap values.
-docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --build
-docker compose --env-file .env -f infra/docker/docker-compose.yml logs -f api
-```
-
-API startup runs `alembic upgrade head`, idempotent system-definition seeding,
-and `python -m scripts.seed_admin` before starting Uvicorn. A fresh installation
-with valid bootstrap values therefore has one forced-password-change Master
-Administrator and, when the database had no customer, a starter
-`Home / Homelab` context. Once login and password change succeed, remove the
-bootstrap values and recreate the API container:
+Download and verify the Docker release package as shown in the installation
+guide, then from its versioned root:
 
 ```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --force-recreate api
+python3 infra/install/compose.py
 ```
+
+The helper generates protected `.env`, builds/starts the healthy stack, and
+prints the actual single-origin HTTP access URL and a one-time setup code to
+the SSH terminal. Open `/setup` through that URL (or an optional trusted HTTPS
+proxy), enter the code, choose a new Atlas and create the
+first Master Administrator. Then sign in. Startup uses bounded database
+readiness retries, `alembic upgrade head`, and protected definition seeding;
+it never generates/logs a raw setup code or creates environment users.
+All six services use `unless-stopped`. Only gateway port 80 is published at
+`ATLAS_BIND_ADDRESS:ATLAS_PORT` (installer-detected default-route IPv4, port
+3000; safe loopback fallback). API/web/database/cache remain internal. The
+gateway preserves `/api`, Host including port, and sanitized forwarding headers.
+Its empty-by-default `ATLAS_TRUSTED_PROXIES` allowlist accepts original HTTPS
+only from explicitly trusted proxy peers. Docker API Uvicorn trusts internal
+Compose peers (`FORWARDED_ALLOW_IPS=*`); this requires the API to remain
+unpublished on the private Compose network. The development override restores
+split ports and narrows API proxy trust to loopback. Application cookie auto
+mode reads the ASGI request scheme, never raw forwarded headers. External TLS
+proxies use one gateway upstream; single-origin operation leaves CORS blank.
+
+Native/systemd bundles distribution nginx, with the same LAN IPv4/port detection
+and loopback fallback. nginx owns the external default port 3000; native web
+uses `127.0.0.1:3001` and API `127.0.0.1:8000`. Its dedicated Atlas site preserves
+`/api`, accepts 2 GiB streamed restore uploads and sanitizes forwarding using
+the same explicit external-proxy allowlist as Docker. Uvicorn trusts only
+loopback and fresh cookie policy is `auto`. Complete read-only prerequisite
+checks (including a disposable venv and database-conflict inspection) precede
+Atlas mutation. Only nginx is automatically installed, using host apt packages.
+Managed nginx updates validate before activation and restore previous files on
+failure; unrelated host sites remain untouched. A systemd drop-in enables nginx
+startup after Atlas API/web. Existing secrets/configuration/state survive upgrades;
+legacy explicit cookie settings need deliberate operator review. PostgreSQL
+authority, domain semantics, RBAC and discovery stay intact. Native packaged upgrade and Docker-to-native restore were subsequently
+confirmed in real Debian 13 testing; other host combinations require validation.
 
 To stop containers while retaining data:
 
@@ -72,57 +87,18 @@ docker compose --env-file .env -f infra/docker/docker-compose.yml down
 > and Redis volumes. It destroys Atlas data and is appropriate only for an
 > intentional disposable reset after a verified backup.
 
-## Upgrade checklist
+## Package upgrades
 
-1. Record the currently deployed commit/image and inspect the release diff and
-   migration notes.
-2. Make a PostgreSQL backup and verify that it is non-empty and restorable.
-3. Copy `.env` to a separately protected backup. Do not place secrets in the
-   repository or a ticket.
-4. Replace obsolete `ATLAS_ADMIN_EMAIL`, `ATLAS_ADMIN_PASSWORD`, and
-   `ATLAS_ADMIN_DISPLAY_NAME` entries. Existing database users remain. On an
-   empty users table only, the seed accepts that full legacy group with a
-   deprecation warning; it is not a permanent credential or reset mechanism.
-5. Check for legacy login identifiers that differ only by case or surrounding
-   whitespace. Resolve any rows returned by the query below deliberately before
-   upgrading; the migration refuses to merge accounts automatically:
+Use the [configuration-preserving upgrade helper and checklist](../deployment/upgrades.md)
+for supported package installations. Create/download an encrypted backup first. Existing
+`.env`, `/etc/atlas/atlas.env`, database and protected state are retained.
+Migration invariants below describe legacy compatibility; operators use the
+package upgrade helper.
 
-   ```sql
-   SELECT lower(btrim(email)) AS normalized_email, count(*)
-   FROM users
-   GROUP BY lower(btrim(email))
-   HAVING count(*) > 1;
-   ```
 
-6. Set the new `ATLAS_BOOTSTRAP_ADMIN_*` values only if the deployment truly has
-   no database user. Setting them cannot repair or reset an existing account.
-7. Pull/build the matching web, API, and worker version, then start the stack.
-   The API applies migrations before accepting traffic.
-8. Check API migration/startup logs, `/api/health`, login, forced-password-change
-   state, context selection, a scope-limited account, and topology/inventory
-   counts.
-9. Remove any bootstrap values after first use and recreate the API container.
+## Migration and recovery invariants
 
-For a short maintenance-window upgrade:
-
-```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml down
-docker compose --env-file .env -f infra/docker/docker-compose.yml build
-docker compose --env-file .env -f infra/docker/docker-compose.yml up -d
-docker compose --env-file .env -f infra/docker/docker-compose.yml logs --tail=200 api
-```
-
-Running `alembic upgrade head` directly is equivalent to the migration part of
-container startup:
-
-```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml run --rm api \
-  alembic upgrade head
-```
-
-Do not run two migration jobs concurrently.
-
-## Foundation migration behavior
+### Foundation migration behaviour
 
 The authentication/access foundation migration is additive and preserves
 legacy inventory:
@@ -156,7 +132,7 @@ legacy inventory:
 The migration does not drop and recreate the database. Check migration logs and
 compare per-customer assets/relationships before and after upgrading.
 
-## User accent preference migration
+### User accent preference migration
 
 Revision `20260717_0005` adds the nullable `users.accent_colour` column. It does
 not rewrite or delete existing user records: a null value deliberately retains
@@ -165,7 +141,7 @@ the Atlas default accent. Normal API startup applies the revision through
 The downgrade removes only this preference column, so export any chosen accent
 values first if they need to be retained across a rollback.
 
-## User theme mode migration
+### User theme mode migration
 
 Revision `20260909_0015` adds nullable `users.theme_mode`, constrained to
 `light`, `dark`, or `system`. Null is returned as `system`, preserving OS-based
@@ -174,55 +150,19 @@ Apply `alembic upgrade head` before serving the updated API (normal API startup
 already does this). No backfill is needed. Downgrading removes the theme mode
 preference only; accent preferences and all other user data are retained.
 
-## Backup example
+## Encrypted backup and restore
 
-The following creates a PostgreSQL custom-format backup on the Docker host. The
-redirection occurs on the host; protect the resulting file as sensitive data.
+Use [encrypted backup/restore](../deployment/backup-restore.md) for UI download,
+initialized overwrite, first-run restore and exact shared-service Docker/native
+local recovery commands. Target deployment configuration stays local, including
+signing/data keys; MFA is rewrapped and sessions are invalidated. Backup/restore uses protected
+`atlas_state` staging/recovery and native `StateDirectory=atlas`, not another
+authoritative operational data store. Match PostgreSQL client/server versions.
 
-```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml exec -T postgres \
-  sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' \
-  > atlas-before-upgrade.dump
-test -s atlas-before-upgrade.dump
-```
+## Recovery
 
-Also test restoration in an isolated PostgreSQL instance on a routine basis. A
-backup that has never been restored is not a verified recovery plan.
-
-## Rollback
-
-Application code and database schema must remain a matched version. The safest
-rollback after a schema migration is:
-
-1. Stop Atlas writers.
-2. Preserve a diagnostic backup of the failed upgraded database.
-3. Recreate an empty PostgreSQL database/volume.
-4. Restore the verified pre-upgrade backup.
-5. Deploy the exact pre-upgrade commit/images and its environment file.
-6. Validate health, login, counts, and a representative asset before reopening
-   access.
-
-Do not merely deploy old application code against a newer schema, and do not
-assume `alembic downgrade` is a data-preserving rollback. Backfilled ownership,
-type conversion, and new administrative writes can make a schema-only downgrade
-lossy. Use revision downgrades only if that specific migration documents and
-tests a safe path.
-
-## Production limitations and checklist
-
-- Terminate TLS at a maintained reverse proxy and set secure cookies.
-- Restrict database/Redis ports to trusted networks; the Compose port mappings
-  are development conveniences.
-- Put secrets in the deployment platform's secret store where possible rather
-  than long-lived plaintext environment files.
-- Set a narrow CORS origin list and security headers/content-security policy at
-  the edge. Cached Asset icons use Atlas itself; allow remote hosts only for
-  the existing Asset Type default images. See [Asset icon caching](asset-icon-cache.md)
-  for the additive migration and PostgreSQL persistence.
-- Send logs and audit events to protected external retention if tamper evidence
-  or regulatory retention is required.
-- Add reverse-proxy rate limits and monitoring for repeated authentication
-  failure until distributed application throttling is available.
-- Atlas local authentication does not yet provide SSO, MFA, email-based account
-  recovery, or a break-glass recovery command. Maintain a tested database backup
-  and at least two usable global Master Administrators.
+Code and schema must remain a matched version. Follow the
+[operator recovery guide](../deployment/backup-restore.md) with the retained
+matching package and encrypted backup. Do not deploy older application code
+against a newer schema or assume an Alembic downgrade preserves data.
+Keep maintenance closed after a failed recovery until validation succeeds.

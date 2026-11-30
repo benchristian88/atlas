@@ -1,6 +1,6 @@
 {
   "name": "@atlas/web",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -12,11 +12,15 @@
     "test": "node --test"
   },
   "dependencies": {
-    "next": "16.2.10",
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
+    "@fontsource-variable/inter": "5.2.8",
+    "next": "16.4.6",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
-  "overrides": {
-    "postcss": "8.5.10"
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/benchristian88/atlas.git"
   }
 }

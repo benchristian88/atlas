@@ -8,6 +8,8 @@ from app.audit import add_audit_event
 from app.authorization import (
     Principal,
     RequestContext,
+    refresh_principal,
+    require_any_permission,
     require_permission,
     require_scope,
     scope_condition,
@@ -19,9 +21,11 @@ from app.models import (
     AssetInterface,
     AssetRelationship,
     AssetType,
+    EntitySourceLink,
     Customer,
     KnowledgeCompletenessSummary,
     KnowledgeGap,
+    ServiceAssetDependency,
     Site,
 )
 from app.presenters import asset_response_data
@@ -37,10 +41,47 @@ from app.services.manual_knowledge import (
     MANUAL_ASSET_KNOWLEDGE_FIELDS,
     declare_asset_changes,
 )
+from app.services.knowledge_locks import concurrent_decision, lock_asset_identity_inventory
+from app.services.service_relationship_scope import incompatible_incoming_move
 
-from app.services import asset_icons
+from app.services import asset_icons, icon_previews, icon_provider
 
 router = APIRouter(prefix="/assets", tags=["assets"])
+
+
+def _picker_index():
+    catalog = icon_provider.index()
+    if catalog is None:
+        raise HTTPException(503, "The bundled icon provider is unavailable")
+    return catalog
+
+
+@router.get("/icon-provider/search")
+def search_asset_icons(
+    response: Response,
+    q: str = Query("", max_length=96),
+    principal: Principal = Depends(require_any_permission("assets.create", "assets.edit")),
+):
+    catalog = _picker_index()
+    response.headers["Cache-Control"] = "no-store"
+    return [{"id": icon.id, "name": icon.name, "aliases": icon.aliases,
+             "source_url": catalog.source(icon), "preview": icon.preview} for icon in catalog.search(q)]
+
+
+@router.get("/icon-provider/preview/{icon_id}")
+def get_icon_preview(
+    icon_id: str,
+    principal: Principal = Depends(require_any_permission("assets.create", "assets.edit")),
+):
+    catalog = _picker_index()
+    icon = catalog.icons.get(icon_id) if len(icon_id) <= icon_provider.MAX_ID_LENGTH else None
+    if not icon or not icon.preview:
+        raise HTTPException(404, "Icon preview not found")
+    data = icon_previews.cache.get(catalog.source(icon, preview=True))
+    headers = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+    if data is None:
+        return Response(status_code=503, headers=headers)
+    return Response(data, media_type="image/png", headers=headers)
 
 
 def customer_and_site(
@@ -96,6 +137,7 @@ def list_assets(
     asset_type_id: uuid.UUID | None = None,
     category_id: uuid.UUID | None = None,
     search: str | None = None,
+    include_retired: bool = False,
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -132,6 +174,8 @@ def list_assets(
         query = query.where(Asset.customer_id == customer_id)
     if site_id is not None:
         query = query.where(Asset.site_id == site_id)
+    if not include_retired:
+        query = query.where(Asset.status != "retired")
     if asset_type_id is not None:
         asset_type_key = db.scalar(select(AssetType.key).where(AssetType.id == asset_type_id))
         if asset_type_key is None:
@@ -155,7 +199,7 @@ def list_assets(
             )
         )
     if completeness_status or has_critical_gaps is not None or has_open_knowledge_gaps is not None or not_evaluated is not None:
-        query = query.outerjoin(
+        query = query.where(Asset.status != "retired").outerjoin(
             KnowledgeCompletenessSummary,
             (KnowledgeCompletenessSummary.entity_type == "asset")
             & (KnowledgeCompletenessSummary.entity_id == Asset.id),
@@ -172,27 +216,22 @@ def list_assets(
     return [asset_response_data(db, asset) for asset in db.scalars(query)]
 
 
-@router.get("/summary", response_model=AssetSummaryResponse)
-def asset_summary(
-    context: RequestContext,
-    principal: Principal = Depends(require_permission("assets.view")),
-    db: Session = Depends(get_db),
-):
-    customer_id = context.customer_id
-    site_id = context.site_id
-    _explicit_scope(db, principal, customer_id, site_id)
+def asset_inventory_conditions(context, principal, *, include_retired=False):
     conditions = [
         scope_condition(principal, "assets.view", Asset.customer_id, Asset.site_id)
     ]
-    if customer_id is not None:
-        conditions.append(Asset.customer_id == customer_id)
-    if site_id is not None:
-        conditions.append(Asset.site_id == site_id)
+    if context.customer_id is not None:
+        conditions.append(Asset.customer_id == context.customer_id)
+    if context.site_id is not None:
+        conditions.append(Asset.site_id == context.site_id)
 
-    total = int(
-        db.scalar(select(func.count()).select_from(Asset).where(*conditions)) or 0
-    )
-    rows = db.execute(
+    if not include_retired:
+        conditions.append(Asset.status != "retired")
+    return conditions
+
+
+def asset_type_distribution(conditions):
+    return (
         select(
             AssetType.id,
             AssetType.name,
@@ -204,6 +243,19 @@ def asset_summary(
         .having(func.count(Asset.id) > 0)
         .order_by(func.count(Asset.id).desc(), AssetType.name.asc())
     )
+
+
+@router.get("/summary", response_model=AssetSummaryResponse)
+def asset_summary(
+    context: RequestContext,
+    principal: Principal = Depends(require_permission("assets.view")),
+    db: Session = Depends(get_db),
+    include_retired: bool = False,
+):
+    _explicit_scope(db, principal, context.customer_id, context.site_id)
+    conditions = asset_inventory_conditions(context, principal, include_retired=include_retired)
+    total = int(db.scalar(select(func.count()).select_from(Asset).where(*conditions)) or 0)
+    rows = db.execute(asset_type_distribution(conditions))
     return {
         "total": total,
         "by_asset_type": [
@@ -229,6 +281,9 @@ def create_asset(
         raise HTTPException(status_code=403, detail="Asset customer must match the active context")
     if context.site_id is not None and payload.site_id != context.site_id:
         raise HTTPException(status_code=403, detail="Asset site must match the active context")
+    require_scope(principal, "assets.create", payload.customer_id, payload.site_id)
+    lock_asset_identity_inventory(db, payload.site_id)
+    principal = refresh_principal(principal, db)
     require_scope(principal, "assets.create", payload.customer_id, payload.site_id)
     customer, site = customer_and_site(db, payload.customer_id, payload.site_id)
     if customer.status != "active" or site.status != "active":
@@ -324,7 +379,20 @@ def get_asset_icon(
     return Response(status_code=204, headers={**headers, "Cache-Control": "no-store"})
 
 
+def _lock_inventory_for_asset(db, asset_id, principal, permission, changes=None):
+    scope = db.execute(select(Asset.customer_id, Asset.site_id).where(Asset.id == asset_id)).one_or_none()
+    if scope is None:
+        raise not_found("Asset")
+    require_scope(principal, permission, scope.customer_id, scope.site_id, hide_existence=True)
+    destination = changes.get("site_id", scope.site_id) if changes else scope.site_id
+    if destination is not None and changes:
+        require_scope(principal, permission, changes.get("customer_id", scope.customer_id), destination)
+    lock_asset_identity_inventory(db, scope.site_id, destination)
+    return tuple(scope)
+
+
 @router.patch("/{asset_id}", response_model=ManualAssetResponse)
+@concurrent_decision
 def update_asset(
     asset_id: uuid.UUID,
     payload: ManualAssetUpdate,
@@ -333,13 +401,20 @@ def update_asset(
     principal: Principal = Depends(require_permission("assets.edit")),
     db: Session = Depends(get_db),
 ):
-    asset = db.get(Asset, asset_id)
+    changes = payload.model_dump(exclude_unset=True, exclude={"custom_fields"})
+    identity_fields = {"name", "hostname", "asset_type", "customer_id", "site_id"}
+    initial_scope = None
+    if identity_fields.intersection(changes):
+        initial_scope = _lock_inventory_for_asset(db, asset_id, principal, "assets.edit", changes)
+    asset = db.get(Asset, asset_id, with_for_update=True, populate_existing=True)
     if asset is None:
         raise not_found("Asset")
+    principal = refresh_principal(principal, db)
     require_scope(
         principal, "assets.edit", asset.customer_id, asset.site_id, hide_existence=True
     )
-    changes = payload.model_dump(exclude_unset=True, exclude={"custom_fields"})
+    if initial_scope is not None and initial_scope != (asset.customer_id, asset.site_id):
+        raise HTTPException(409, "The asset moved while it was being edited; refresh before editing")
     customer_id = changes.get("customer_id", asset.customer_id)
     site_id = changes.get("site_id", asset.site_id)
     if site_id is None:
@@ -377,6 +452,8 @@ def update_asset(
                 status_code=409,
                 detail="An asset with relationships or interfaces cannot be moved to another site",
             )
+        if incompatible_incoming_move(db, ServiceAssetDependency, asset.id, customer_id, site_id):
+            raise HTTPException(409, "The asset cannot be moved while it has incompatible Service dependencies")
         if customer.status != "active" or site.status != "active":
             raise HTTPException(status_code=409, detail="Assets cannot be moved to an inactive context")
     new_type = changes.get("asset_type", asset.asset_type)
@@ -417,7 +494,7 @@ def update_asset(
             replace_active=False,
         )
     from app.services.knowledge_completeness import evaluate_asset_safely
-    evaluate_asset_safely(db, asset, trigger_context="asset_updated", actor_user_id=principal.user.id)
+    evaluate_asset_safely(db, asset, trigger_context="asset_updated", actor_user_id=principal.user.id, scope_changed=moving)
     add_audit_event(
         db,
         action="asset.updated",
@@ -443,12 +520,16 @@ def delete_asset(
     principal: Principal = Depends(require_permission("assets.delete")),
     db: Session = Depends(get_db),
 ) -> Response:
-    asset = db.get(Asset, asset_id)
+    initial_scope = _lock_inventory_for_asset(db, asset_id, principal, "assets.delete")
+    asset = db.get(Asset, asset_id, with_for_update=True, populate_existing=True)
     if asset is None:
         raise not_found("Asset")
+    principal = refresh_principal(principal, db)
     require_scope(
         principal, "assets.delete", asset.customer_id, asset.site_id, hide_existence=True
     )
+    if initial_scope != (asset.customer_id, asset.site_id):
+        raise HTTPException(409, "The asset moved while it was being deleted; refresh before deleting")
     relationship_count = db.scalar(
         select(func.count())
         .select_from(AssetRelationship)
@@ -464,6 +545,12 @@ def delete_asset(
             status_code=409,
             detail="Delete this asset's relationships before deleting the asset",
         )
+    # FOR UPDATE above excludes concurrent source-link FK insertion. Check after
+    # acquiring the lock so a link committed while we waited is visible.
+    if db.scalar(select(EntitySourceLink.id).where(
+        or_(EntitySourceLink.entity_id == asset.id, EntitySourceLink.interface_owner_id == asset.id)
+    ).limit(1)) is not None:
+        raise HTTPException(409, "This asset has retained discovery history and cannot be deleted. Use Retire in reconciliation when available; retirement preserves history.")
     add_audit_event(
         db,
         action="asset.deleted",
@@ -480,13 +567,13 @@ def delete_asset(
     for gap in db.scalars(select(KnowledgeGap).where(
         KnowledgeGap.entity_type == "asset", KnowledgeGap.entity_id == asset.id,
         KnowledgeGap.status.in_(("open", "deferred", "exception")),
-    )):
+    ).execution_options(include_unmatched_completeness=True)):
         gap.status = "superseded"
         gap.resolution_reason = "Asset was deleted"
     summary = db.scalar(select(KnowledgeCompletenessSummary).where(
         KnowledgeCompletenessSummary.entity_type == "asset",
         KnowledgeCompletenessSummary.entity_id == asset.id,
-    ))
+    ).execution_options(include_unmatched_completeness=True))
     if summary:
         db.delete(summary)
     db.delete(asset)

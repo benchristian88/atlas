@@ -9,3 +9,8 @@ npm-debug.log*
 .DS_Store
 .env.local
 .env.*.local
+.atlas-state/
+*.atlasbackup
+dist/
+apps/api/app/attestation/bin/
+apps/api/app/attestation/archives/

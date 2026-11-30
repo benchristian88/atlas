@@ -112,8 +112,13 @@ class DependencyResponseDatabase:
         return self.records.get((model, record_id))
 
     def scalar(self, statement):
+        return None
+
+    def scalars(self, statement):
         entity = statement.column_descriptions[0].get("entity")
-        return self.membership if entity is DependencyGroupMembership else None
+        if entity is DependencyGroupMembership:
+            return [self.membership]
+        return [row for (model, _), row in self.records.items() if model is entity]
 
 
 def test_dependency_response_adds_group_semantics_without_removing_legacy_flag():
@@ -141,7 +146,7 @@ def test_dependency_response_adds_group_semantics_without_removing_legacy_flag()
     db = DependencyResponseDatabase(
         membership, subject, host, runs_on, group, dependency,
     )
-    response = _asset_dependency_response(db, dependency)
+    response = _asset_dependency_response(db, dependency, subject, host)
     assert response["required_for_operation"] is False
     assert response["dependency_group_id"] == group.id
     assert response["dependency_strategy"] == "all"
@@ -343,10 +348,10 @@ def test_routes_are_additive_and_reuse_existing_dependency_permissions():
         "/api/services/{service_id}/dependency-groups": {"GET", "POST"},
         "/api/dependency-groups/{group_id}": {"PATCH", "DELETE"},
     }
+    paths = app.openapi()["paths"]
     for path, methods in expected.items():
-        matches = [route.methods for route in app.routes if getattr(route, "path", None) == path]
-        assert matches, path
-        assert methods.issubset(set().union(*matches))
+        assert path in paths, path
+        assert methods.issubset({method.upper() for method in paths[path]})
 
 
 def test_group_routes_enforce_view_manage_and_non_disclosing_service_scope():

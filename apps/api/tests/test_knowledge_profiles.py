@@ -46,7 +46,7 @@ def test_profile_executes_entity_and_type_scope_filter(requirement_db, monkeypat
     with Session(bind=connection) as db:
         # Type existence and serialization are independent of the selection under test.
         monkeypatch.setattr(db, "get", lambda *args: SimpleNamespace(id=type_id))
-        monkeypatch.setattr(routes, "_requirement_response", lambda db, item: {
+        monkeypatch.setattr(routes, "_requirement_response", lambda db, item, actor: {
             "key": item.key, "entity_type": item.entity_type, "active": item.active,
             "asset_type_id": item.asset_type_id, "service_type_id": item.service_type_id,
         })
@@ -95,12 +95,12 @@ def test_lifecycle_preserves_identity_and_requires_global_manage(monkeypatch, en
                        rule_config_json={"field": "name"}, system_defined=True)
     calls = []
     audit = []
-    db = SimpleNamespace(get=lambda *args: item)
-    monkeypatch.setattr(routes, "_requirement_response", lambda db, row: row)
+    db = SimpleNamespace()
+    monkeypatch.setattr(routes, "_requirement_for_write", lambda db, requirement_id: item)
+    monkeypatch.setattr(routes, "_requirement_response", lambda db, row, actor: row)
     monkeypatch.setattr(routes, "commit", lambda *args: None)
     monkeypatch.setattr(routes, "add_audit_event", lambda db, **kwargs: audit.append(kwargs["action"]))
-    monkeypatch.setattr(routes, "evaluate_assets_for_asset_type", lambda *args, **kwargs: calls.append("asset") or 0)
-    monkeypatch.setattr(routes, "evaluate_services_for_service_type", lambda *args, **kwargs: calls.append("service") or 0)
+    monkeypatch.setattr(routes, "reevaluate_requirement_profile", lambda db, row, **kwargs: calls.append(row.entity_type))
     for viewer in (principal("knowledge_requirements.view"), principal("knowledge_requirements.manage", customer_id=uuid.uuid4())):
         for action in (routes.deactivate_requirement, routes.activate_requirement):
             with pytest.raises(HTTPException) as error:
@@ -163,7 +163,7 @@ def test_global_management_list_is_entity_scoped_and_history_safe(requirement_db
     connection.execute(table.insert(), records)
     gaps = table.metadata.tables[KnowledgeGap.__tablename__]
     connection.execute(gaps.insert(), [dict(id=uuid.uuid4(), requirement_definition_id=row["id"]) for row in records if row["key"].endswith("history")])
-    monkeypatch.setattr(routes, "_requirement_response", lambda db, item: {"key": item.key, "entity_type": item.entity_type, "asset_type_id": item.asset_type_id, "service_type_id": item.service_type_id, "active": item.active})
+    monkeypatch.setattr(routes, "_requirement_response", lambda db, item, actor: {"key": item.key, "entity_type": item.entity_type, "asset_type_id": item.asset_type_id, "service_type_id": item.service_type_id, "active": item.active})
     with Session(bind=connection) as db:
         manager = principal("knowledge_requirements.view", "knowledge_requirements.manage")
         rows = routes.list_global_requirements(entity, manager, db)

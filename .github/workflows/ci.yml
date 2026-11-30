@@ -1,0 +1,275 @@
+name: Atlas CI
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release-qualification:
+        description: Require full validation and return the qualified commit
+        type: boolean
+        required: true
+    outputs:
+      qualified-sha:
+        description: Commit that passed both full CI gates
+        value: ${{ jobs.required.outputs.qualified-sha }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+  ATLAS_CI_MODE: shadow
+  ATLAS_CI_RELEASE_MODE: ${{ inputs.release-qualification && 'shadow' || '' }}
+
+jobs:
+  change-policy:
+    name: CI change policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      policy: ${{ steps.selection.outputs.policy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify the complete PR diff and select validation
+        id: selection
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" select
+
+  backend-identity:
+    name: Backend shard / Proxmox identity
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
+    uses: ./.github/workflows/backend-shard.yml
+    with:
+      shard: identity
+
+  backend-database:
+    name: Backend shard / Database lifecycle
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
+    uses: ./.github/workflows/backend-shard.yml
+    with:
+      shard: database
+
+  backend-general:
+    name: Backend shard / General regression
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
+    uses: ./.github/workflows/backend-shard.yml
+    with:
+      shard: general
+
+  root-security:
+    name: Backend / Root security
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      (needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - name: Build private root security test images with generated configuration
+        env:
+          ATLAS_BIND_ADDRESS: 127.0.0.1
+        run: |
+          python infra/install/configuration.py --method docker_compose --output "$RUNNER_TEMP/atlas-ci-local-release.env"
+          docker build --file apps/api/Dockerfile -t atlas-ci-local-release-api .
+          docker compose --project-name atlas-ci-local-release --env-file "$RUNNER_TEMP/atlas-ci-local-release.env" \
+            -f infra/ci/docker-compose.local-release-tests.yml build tests
+      - name: Root-only local-release security regression in disposable Docker (no skips)
+        run: |
+          docker compose --project-name atlas-ci-local-release --env-file "$RUNNER_TEMP/atlas-ci-local-release.env" \
+            -f infra/ci/docker-compose.local-release-tests.yml run --rm tests
+      - name: Remove disposable security cluster and protected configuration
+        if: always()
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/atlas-ci-local-release.env"' EXIT
+          if [ -f "$RUNNER_TEMP/atlas-ci-local-release.env" ]; then
+            docker compose --project-name atlas-ci-local-release --env-file "$RUNNER_TEMP/atlas-ci-local-release.env" \
+              -f infra/ci/docker-compose.local-release-tests.yml down --volumes --remove-orphans
+          fi
+
+  backend:
+    # Keep the existing branch-protection context.
+    name: Backend / PostgreSQL
+    needs: [change-policy, backend-identity, backend-database, backend-general, root-security]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify backend job results and required test inventories
+        env:
+          ATLAS_CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" backend
+
+  required:
+    name: Atlas CI Required
+    needs: [change-policy, backend, frontend, release-and-deployment-integrity]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      qualified-sha: ${{ steps.qualification.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify backend, frontend and release integrity results
+        env:
+          ATLAS_CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -I infra/ci/change-policy.py --mode "${ATLAS_CI_RELEASE_MODE:-$ATLAS_CI_MODE}" required
+      - name: Documentation regression when the general shard is unselected
+        if: needs.change-policy.outputs.policy == 'documentation' || needs.change-policy.outputs.policy == 'presentation'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/atlas-ci-docs"
+          "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pip install --require-hashes -r apps/api/requirements-test.txt
+          "$RUNNER_TEMP/atlas-ci-docs/bin/python" -m pytest apps/api/tests/test_repository_docs.py -q --tb=short
+      - name: Record the exact commit after full qualification
+        id: qualification
+        if: inputs.release-qualification
+        run: |
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = "$GITHUB_SHA"
+          printf 'sha=%s\n' "$commit" >> "$GITHUB_OUTPUT"
+
+  frontend:
+    name: Frontend
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      needs.change-policy.outputs.policy == 'documentation') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.5'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Frontend regression
+        run: npm test
+      - name: Production frontend build
+        run: npm run build
+      # npm audit is deliberately omitted as a merge gate: inherited findings
+      # remain tracked in docs/testing/continuous-integration.md and H4 evidence.
+
+  release-and-deployment-integrity:
+    name: Release & Deployment Integrity
+    needs: change-policy
+    if: >-
+      ${{ !cancelled() && !(!inputs.release-qualification && github.event_name == 'pull_request' && needs.change-policy.result == 'success' &&
+      needs.change-policy.outputs.policy == 'documentation') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+          cache: pip
+          cache-dependency-path: |
+            apps/api/requirements*.txt
+            plugins/*/pyproject.toml
+      - name: Install release regression dependencies
+        run: |
+          python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
+          python -m pip install --require-hashes -r apps/api/requirements.txt -r apps/api/requirements-test.txt
+          PYTHONPATH=apps/api python -m scripts.prepare_attestation_verifier
+      - name: Validate canonical release metadata
+        run: python infra/release/release.py metadata
+      - name: Shared release-critical regression
+        working-directory: apps/api
+        env:
+          PYTHONPATH: ${{ github.workspace }}/plugins/sdk:${{ github.workspace }}/plugins/proxmox
+        run: bash ../../infra/ci/release-critical.sh
+      - name: I0 AIP and Manifest contract regression
+        run: python -m pytest docs/architecture/integrations/contracts/tests -q --tb=short
+      - name: Workflow lint and repository whitespace
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/backend-shard.yml .github/workflows/release.yml
+          git diff-tree --check --root -m HEAD
+          git diff --check
+      - name: Construct and verify committed dry-run packages
+        run: |
+          python infra/release/release.py build --dry-run --output dist/release
+          python infra/release/release.py verify --require-committed --output dist/release
+      - name: Verify SHA256SUMS independently
+        working-directory: dist/release
+        run: sha256sum -c SHA256SUMS
+      - name: Extract Docker and native packages and check installer help
+        run: |
+          mkdir "$RUNNER_TEMP/atlas-ci-packages"
+          for archive in dist/release/atlas-*.tar.gz; do
+            tar -xzf "$archive" -C "$RUNNER_TEMP/atlas-ci-packages"
+          done
+          for package in "$RUNNER_TEMP"/atlas-ci-packages/atlas-*; do
+            python "$package/infra/install/configuration.py" --help
+            python "$package/infra/install/upgrade.py" --help
+          done
+          python "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/install/compose.py --help
+          python "$RUNNER_TEMP"/atlas-ci-packages/atlas-systemd-*/infra/install/native.py --help
+      - name: Validate protected configuration and production/development Compose; build packaged images
+        env:
+          ATLAS_BIND_ADDRESS: 127.0.0.1
+        run: |
+          python infra/install/configuration.py --method docker_compose --output "$RUNNER_TEMP/atlas-ci-package.env"
+          PYTHONPATH=infra/install python - <<'PY'
+          import os
+          from pathlib import Path
+          from upgrade import protected_configuration
+          protected_configuration(Path(os.environ['RUNNER_TEMP']) / 'atlas-ci-package.env', 'docker_compose')
+          PY
+          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f infra/docker/docker-compose.yml config --quiet
+          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f infra/docker/docker-compose.yml -f infra/docker/docker-compose.dev.yml config --quiet
+          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/docker/docker-compose.yml config --quiet
+          docker compose --env-file "$RUNNER_TEMP/atlas-ci-package.env" -f "$RUNNER_TEMP"/atlas-ci-packages/atlas-docker-compose-*/infra/docker/docker-compose.yml build gateway api web worker postgres redis runtime runtime-init connector-bootstrap
+      - name: Remove protected package configuration
+        if: always()
+        run: rm -f "$RUNNER_TEMP/atlas-ci-package.env"

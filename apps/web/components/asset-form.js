@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Button } from "./button";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AssetIcon } from "./asset-icon";
+import { AssetIconPicker } from "./asset-icon-picker";
+import styles from "./asset-icon-picker.module.css";
 
 function initialForm(asset, assetTypes, customers, sites, context) {
   const customerId = asset?.customer_id || context.customerId || (customers.length === 1 ? customers[0].id : "");
@@ -57,6 +61,9 @@ export function AssetForm({
   const [form, setForm] = useState(() => initialForm(asset, assetTypes, customers, sites, context));
   const [customValues, setCustomValues] = useState(() => initialCustomValues(asset));
   const [formError, setFormError] = useState("");
+  const [findingIcon, setFindingIcon] = useState(false);
+  const findIcon = useRef(null);
+  const iconHelp = useId();
 
   useEffect(() => {
     setForm(initialForm(asset, assetTypes, customers, sites, context));
@@ -119,7 +126,7 @@ export function AssetForm({
     });
   }
 
-  return (
+  return <>
     <form className="resource-form" onSubmit={submit}>
       {formError && <div className="error-banner" role="alert">{formError}</div>}
       <div className="asset-form-heading">
@@ -136,7 +143,13 @@ export function AssetForm({
         <label className="field"><span>Site *</span><select disabled={Boolean(context.siteId)} required value={form.site_id} onChange={(event) => change("site_id", event.target.value)}><option value="">Select site</option>{availableSites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
         <label className="field"><span>Name *</span><input required value={form.name} onChange={(event) => change("name", event.target.value)} /></label>
         <label className="field"><span>Asset type *</span><select required value={form.asset_type} onChange={(event) => change("asset_type", event.target.value)}><option value="">Select asset type</option>{availableTypes.map((type) => <option key={type.key} value={type.key}>{type.name}</option>)}</select></label>
-        <label className="field field-wide"><span>Asset icon URL</span><input placeholder="https://example.com/icon.png" type="url" value={form.icon_url} onChange={(event) => change("icon_url", event.target.value)} /><small>Optional public HTTPS PNG, JPEG or WebP source. Atlas caches a local copy after saving; changing the URL refreshes it. SVG and private addresses are blocked.</small></label>
+        <div className="field field-wide">
+          <div className={styles.urlField}>
+            <label className="field"><span>Asset icon URL</span><input placeholder="https://example.com/icon.png" type="url" aria-describedby={iconHelp} value={form.icon_url} onChange={(event) => change("icon_url", event.target.value)} /></label>
+            <Button ref={findIcon} variant="secondary" aria-haspopup="dialog" disabled={saving} onClick={() => setFindingIcon(true)}>Find icon</Button>
+          </div>
+          <small id={iconHelp}>Optional public HTTPS PNG, JPEG or WebP source. Atlas caches a local copy after saving; changing the URL refreshes it. SVG and private addresses are blocked.</small>
+        </div>
         <label className="field"><span>Vendor</span><input value={form.vendor} onChange={(event) => change("vendor", event.target.value)} /></label>
         <label className="field"><span>Model</span><input value={form.model} onChange={(event) => change("model", event.target.value)} /></label>
         <label className="field"><span>Hostname</span><input value={form.hostname} onChange={(event) => change("hostname", event.target.value)} /></label>
@@ -149,9 +162,13 @@ export function AssetForm({
       {fields.length > 0 && <fieldset className="custom-fields-section"><legend>Custom enrichment</legend><div className="form-grid">{fields.map((definition) => <CustomFieldInput definition={definition} key={definition.id} onChange={(value) => setCustomValues((current) => ({ ...current, [definition.key]: value }))} value={customValues[definition.key] ?? ""} />)}</div></fieldset>}
 
       <label className="field"><span>Additional metadata (JSON)</span><textarea className="mono" rows="5" value={form.metadata_json} onChange={(event) => change("metadata_json", event.target.value)} /><small>Optional structured facts not covered by standard or custom fields.</small></label>
-      <div className="form-actions"><button className="button button-secondary" onClick={onCancel} type="button">Cancel</button><button className="button button-primary" disabled={saving} type="submit">{saving ? "Saving…" : submitLabel}</button></div>
+      <div className="form-actions"><Button variant="secondary" onClick={onCancel} type="button">Cancel</Button><Button variant="primary" disabled={saving} type="submit">{saving ? "Saving…" : submitLabel}</Button></div>
     </form>
-  );
+    {findingIcon && <AssetIconPicker onClose={() => {
+      setFindingIcon(false);
+      findIcon.current?.focus();
+    }} onSelect={url => change("icon_url", url)} />}
+  </>;
 }
 
 function CustomFieldInput({ definition, value, onChange }) {

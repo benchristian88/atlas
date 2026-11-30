@@ -28,6 +28,9 @@ export function KnowledgeProfileTable({ requirements, entityLabel, typeId, globa
               <button className="text-button" onClick={() => onEdit(item)} type="button">Edit</button><button className="text-button" onClick={() => onEdit(item, true)} type="button">Duplicate</button>
               <button className="text-button" onClick={() => onToggle(item)} type="button">{item.active ? "Deactivate" : "Reactivate"}</button>
               {(!globalScope || item.can_delete) && <button className="text-button text-danger" onClick={() => onRemove(item)} type="button">Delete</button>}
+              {globalScope && !item.can_delete && <small className="secondary-text">
+                {item.system_defined ? "System requirement." : "Retained gap history."} {item.active ? "Deactivate to remove from current assessment." : "Kept for history."}
+              </small>}
             </div>}</td>}
           </tr>)}
         </tbody>)}

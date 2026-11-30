@@ -133,7 +133,7 @@ def normalize_image(data: bytes) -> bytes:
         raise IconRejected("invalid_image") from None
 
 
-async def fetch_icon(source: str) -> bytes:
+async def fetch_icon(source: str, *, max_redirects: int = MAX_REDIRECTS) -> bytes:
     # Total budget covers DNS, all redirects and slow streaming responses.
     async with asyncio.timeout(10):
         connector = PublicConnector(resolver=PublicResolver(), use_dns_cache=False, limit=1, force_close=True)
@@ -144,10 +144,10 @@ async def fetch_icon(source: str) -> bytes:
             headers={"User-Agent": "Atlas-Icon-Cache/1", "Accept": "image/png,image/jpeg,image/webp", "Accept-Encoding": "identity"},
         ) as client:
             url = validate_url(source)
-            for redirects in range(MAX_REDIRECTS + 1):
+            for redirects in range(max_redirects + 1):
                 async with client.get(url, allow_redirects=False) as response:
                     if response.status in (301, 302, 303, 307, 308):
-                        if redirects == MAX_REDIRECTS:
+                        if redirects == max_redirects:
                             raise IconRejected("redirect_limit")
                         location = response.headers.get("Location")
                         if not location:
@@ -199,7 +199,8 @@ def refresh_icon(asset_id, source: str, token) -> None:
         return
     try:
         data = asyncio.run(fetch_icon(source))
-        with SessionLocal() as db:
+        from app.services.backup_runtime import normal_operation
+        with normal_operation(), SessionLocal() as db:
             # Lock the Asset only after network work; a concurrent edit/delete
             # must not publish stale content or recreate an orphan cache row.
             asset = db.scalar(select(Asset).where(Asset.id == asset_id).with_for_update())

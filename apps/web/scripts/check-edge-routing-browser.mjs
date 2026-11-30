@@ -36,7 +36,8 @@ try {
     let fixture = "singleton";
     await page.route("**/api/**", async route => {
       const url = new URL(route.request().url()); let body = [];
-      if (url.pathname === "/api/auth/me") body = { id: id(99), email: "fixture@example.test", display_name: "Routing tester", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
+      if (url.pathname === "/api/setup/status") body = { state: "INITIALISED" };
+      else if (url.pathname === "/api/auth/me") body = { id: id(99), email: "fixture@example.test", display_name: "Routing tester", theme_mode: theme, permissions, assignments: [{ scope_type: "global", permissions }] };
       else if (url.pathname === "/api/context") body = { customers: [customer], sites: [site], global_access: true, selected_customer_id: customer.id, selected_site_id: site.id };
       else if (url.pathname.startsWith("/api/operational-graph")) body = neighborhood(fixtures[fixture], url.searchParams.has("focus_id") ? `${url.searchParams.get("focus_type")}:${url.searchParams.get("focus_id")}` : "", Number(url.searchParams.get("max_depth") || 3));
       await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });

@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -20,6 +20,7 @@ from pydantic import (
 from app.presentation import PresentationIcon, PresentationAccent
 from app.taxonomy import NETWORK_TYPES
 from app.topology_classes import TopologyClass
+from app.utils.entity_names import trim_nonempty as _trim_nonempty
 
 
 class ORMResponse(BaseModel):
@@ -37,15 +38,6 @@ def _validate_icon_url(value: str | None) -> str | None:
         raise ValueError("Icon URL must not contain credentials")
     if parsed.path.lower().endswith(".svg"):
         raise ValueError("Remote SVG icons are not supported")
-    return value
-
-
-def _trim_nonempty(value: str | None) -> str:
-    if value is None:
-        raise ValueError("Value must not be null")
-    value = value.strip()
-    if not value:
-        raise ValueError("Value must not be blank")
     return value
 
 
@@ -132,7 +124,8 @@ class UserAdminResponse(UserResponse):
 
 
 class LoginResponse(BaseModel):
-    user: UserResponse
+    user: UserResponse | None = None
+    mfa_required: bool = False
 
 
 class ProfileUpdate(BaseModel):
@@ -484,6 +477,26 @@ class AssetInterfaceResponse(ORMResponse):
     updated_at: datetime
 
 
+class InterfaceObservedFactResponse(BaseModel):
+    predicate: Literal["proxmox.vlan_tag", "proxmox.bridge_name"]
+    value: int | str
+    is_accepted: bool
+    source_name: str | None
+    last_observed_at: datetime
+    accepted_at: datetime | None
+
+
+class InterfaceAssignedNetworkResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    vlan_id: int | None
+
+
+class AssetInterfaceReadResponse(AssetInterfaceResponse):
+    assigned_network: InterfaceAssignedNetworkResponse | None = None
+    observed_facts: list[InterfaceObservedFactResponse] = Field(default_factory=list)
+
+
 class AssetCategoryCreate(BaseModel):
     icon_key: PresentationIcon = "infrastructure"
     accent_key: PresentationAccent = "slate"
@@ -595,6 +608,8 @@ class AssetTypeUpdate(BaseModel):
 
 
 class AssetTypeResponse(ORMResponse):
+    icon_key: str | None = None
+    accent_key: str | None = None
     topology_position: TopologyPositionSummary | None = None
     topology_position_id: uuid.UUID | None = None
     id: uuid.UUID
@@ -797,6 +812,7 @@ class DashboardSummaryResponse(BaseModel):
     customers: int
     sites: int
     assets: int
+    non_retired_assets: int = Field(ge=0)
     networks: int
     relationships: int
     reconciliation: int
@@ -938,6 +954,18 @@ class DiscoveryRunResponse(ORMResponse):
     is_complete_snapshot: bool
     completeness_status: str
     source_name: str | None = None
+    execution_provenance: dict[str, Any] | None = None
+    runtime_job_id: uuid.UUID | None = None
+    dispatch_state: str | None = None
+    dispatch_attempts: int | None = 0
+    batch_count: int | None = 0
+    observation_count: int | None = 0
+    warning_count: int | None = 0
+    source_version: str | None = None
+    cancellation_requested_at: datetime | None = None
+    debug_enabled: bool = False
+    diagnostics_summary: dict[str, Any] | None = None
+    diagnostics_events: list[dict[str, Any]] = Field(default_factory=list)
     deletion_safety: "DeletionSafetyResponse | None" = None
     created_at: datetime
     updated_at: datetime
@@ -980,6 +1008,8 @@ class SimulationInterface(BaseModel):
 class SimulationRelationship(BaseModel):
     relationship_type: str = Field(min_length=1, max_length=100)
     target_external_id: str = Field(min_length=1, max_length=1024)
+    truth_classification: Literal["observed", "inferred"] = "observed"
+    confidence: float = Field(default=1.0, ge=0, le=1)
 
     _relationship_type = field_validator("relationship_type")(_trim_nonempty)
     _target = field_validator("target_external_id")(_trim_nonempty)
@@ -1030,6 +1060,7 @@ class KnowledgeAssertionResponse(ORMResponse):
     subject_id: uuid.UUID | None
     subject_external_id: str | None
     predicate: str
+    fact_metadata: dict[str, Any] | None = None
     value_json: Any | None
     object_type: str | None
     object_id: uuid.UUID | None
@@ -1045,6 +1076,7 @@ class KnowledgeAssertionResponse(ORMResponse):
     valid_from: datetime | None
     valid_to: datetime | None
     superseded_by_id: uuid.UUID | None
+    acceptance_replaced_by_id: uuid.UUID | None = None
     is_current: bool
     is_source_current: bool
     is_accepted: bool
@@ -1058,6 +1090,16 @@ class KnowledgeAssertionResponse(ORMResponse):
     provenance_gap_warning: bool = False
     created_at: datetime
     updated_at: datetime
+
+
+class IdentityReviewPresentation(BaseModel):
+    expected_version: str
+    replacement_expected_version: str
+    current_asset_status: str | None
+    observed_at: datetime | None
+    outcome: Literal["reactivate", "replace"] | None
+    actions: dict[str, str | None]
+    withheld: dict[str, int]
 
 
 class ReconciliationItemResponse(ORMResponse):
@@ -1077,6 +1119,10 @@ class ReconciliationItemResponse(ORMResponse):
     decided_by_user_id: uuid.UUID | None
     decided_at: datetime | None
     source_name: str | None = None
+    data_source_id: uuid.UUID | None = None
+    assertion_predicate: str | None = None
+    initial_entity_item_id: uuid.UUID | None = None
+    identity_review: IdentityReviewPresentation | None = None
     source_external_id: str | None = None
     target_external_id: str | None = None
     resolved_source_asset_id: uuid.UUID | None = None
@@ -1097,8 +1143,261 @@ class ReconciliationItemResponse(ORMResponse):
     updated_at: datetime
 
 
+class ReconciliationItemPageResponse(BaseModel):
+    items: list[ReconciliationItemResponse]
+    total: int
+    limit: int
+    next_cursor: str | None
+    related_new_entities: list[ReconciliationItemResponse]
+
+
+class ReconciliationBlocker(BaseModel):
+    item_id: uuid.UUID | None
+    entity_id: uuid.UUID | None
+    name: str
+    reason: str
+
+
+class AssetIconSuggestion(BaseModel):
+    id: str
+    name: str
+
+
+class ReconciliationReviewItem(ReconciliationItemResponse):
+    label: str
+    proposed: Any | None
+    current: Any | None
+    version: str
+    warning: str | None
+    can_accept: bool
+    can_reject: bool
+    can_defer: bool
+    blockers: list[ReconciliationBlocker]
+    technical_identity: bool = False
+    can_link_technical: bool = False
+    link_asset_id: uuid.UUID | None = None
+    link_blocked_reason: str | None = None
+    icon_suggestion: AssetIconSuggestion | None = None
+
+
+class ReconciliationReviewSection(BaseModel):
+    key: str
+    label: str
+    total: int
+    blocked_count: int
+    warnings: list[str]
+    items: list[ReconciliationReviewItem]
+    next_offset: int | None
+
+
+class ReconciliationReviewVersion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    version: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
+class DiscoveryReviewAssetIdentity(BaseModel):
+    action: Literal["create", "associate"]
+    asset_name: str | None = None
+
+
+class DiscoveryReviewItem(ReconciliationReviewItem):
+    entity_name: str
+    batch_version: str | None
+    batch_exclusion: str | None
+    batch_identity: DiscoveryReviewAssetIdentity | None
+
+
+class DiscoveryReviewSummary(BaseModel):
+    eligible: int | None
+    needs_review: int | None
+    accepted: int | None
+    active_runs: int | None
+    version: str
+
+
+class DiscoveryReviewPage(BaseModel):
+    items: list[DiscoveryReviewItem]
+    eligible: int
+    needs_review: int
+    sources: dict[uuid.UUID, str]
+    categories: list[str]
+    summary: DiscoveryReviewSummary
+    decisions: dict[uuid.UUID, str]
+
+
+class ReconciliationEntityResponse(BaseModel):
+    id: uuid.UUID
+    customer_id: uuid.UUID
+    site_id: uuid.UUID | None
+    name: str
+    entity_type: str
+    entity_id: uuid.UUID | None
+    asset_type: str | None
+    type_label: str
+    icon_key: str | None
+    accent_key: str | None
+    cached_icon_url: str | None = None
+    default_icon_url: str | None = None
+    parent: ReconciliationReviewItem | None
+    default_expanded: bool
+    matching_record_count: int
+    status_counts: dict[str, int]
+    sections: list[ReconciliationReviewSection]
+    accept_all_available: bool
+    decision_items: list[ReconciliationReviewVersion]
+    bulk_limit: int
+
+
+class ReconciliationEntityPageResponse(BaseModel):
+    entities: list[ReconciliationEntityResponse]
+    entity_total: int
+    record_total: int
+    limit: int
+    next_cursor: str | None
+    previous_cursor: str | None
+    by_status: dict[str, int]
+    by_category: dict[str, int]
+
+
+class ReconciliationGroupAcceptRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[ReconciliationReviewVersion] = Field(min_length=1, max_length=1000)
+    reason: str | None = Field(default=None, max_length=10000)
+
+
+class ReconciliationGroupOutcome(BaseModel):
+    id: uuid.UUID
+    label: str
+    reason: str | None = None
+
+
+class ReconciliationGroupAcceptResponse(BaseModel):
+    accepted: list[ReconciliationGroupOutcome]
+    already_resolved: list[ReconciliationGroupOutcome]
+    blocked: list[ReconciliationGroupOutcome]
+    failed: list[ReconciliationGroupOutcome]
+
+
+class DiscoveryReviewAcceptResponse(ReconciliationGroupAcceptResponse):
+    newly_eligible: list[ReconciliationGroupOutcome]
+    newly_eligible_total: int
+
+
+DISCOVERY_INVENTORY_LIMIT = 2000
+DISCOVERY_INVENTORY_APPROVAL_SECONDS = 30 * 60
+DiscoveryInventoryAction = Literal["create_asset", "associate_asset", "create_network", "create_interface",
+                                   "confirm_fact", "confirm_configuration", "add_relationship"]
+DiscoveryInventoryIconId = Annotated[str, Field(max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+
+
+class DiscoveryInventoryReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["asset", "network", "asset_interface"]
+    target_id: uuid.UUID | None
+    prerequisite_id: uuid.UUID | None
+    name: str = Field(max_length=255)
+
+
+class DiscoveryInventoryProposal(ReconciliationReviewVersion):
+    action: DiscoveryInventoryAction
+    references: list[DiscoveryInventoryReference] = Field(max_length=3)
+    asset_id: uuid.UUID | None = None
+    icon_id: DiscoveryInventoryIconId | None = None
+
+
+class DiscoveryInventorySelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: str = Field(pattern=r"^[a-f0-9]{64}$")
+    group_ids: list[uuid.UUID] = Field(min_length=1, max_length=DISCOVERY_INVENTORY_LIMIT)
+    icons: dict[uuid.UUID, DiscoveryInventoryIconId] = Field(default_factory=dict, max_length=DISCOVERY_INVENTORY_LIMIT)
+
+
+class DiscoveryInventoryPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    issued_at: int = Field(strict=True, ge=0)
+    expires_at: int = Field(strict=True, ge=0)
+    signature: str = Field(pattern=r"^[a-f0-9]{64}$")
+    items: list[DiscoveryInventoryProposal] = Field(min_length=1, max_length=DISCOVERY_INVENTORY_LIMIT)
+
+    @model_validator(mode="after")
+    def approval_window(self):
+        if not 0 < self.expires_at - self.issued_at <= DISCOVERY_INVENTORY_APPROVAL_SECONDS:
+            raise ValueError("Invalid inventory approval lifetime")
+        return self
+
+
+class DiscoveryInventoryResult(ReconciliationGroupAcceptResponse):
+    icons_applied: int
+
+
+class DiscoveryInventoryIcon(AssetIconSuggestion):
+    preview: bool
+
+
+class DiscoveryInventoryDetail(BaseModel):
+    id: uuid.UUID
+    label: str
+    proposed: Any | None
+    source_name: str | None
+    action: DiscoveryInventoryAction
+    references: list[DiscoveryInventoryReference]
+    target_asset_name: str | None = None
+    target_asset_id: uuid.UUID | None = None
+    icon_suggestion: DiscoveryInventoryIcon | None = None
+
+
+class DiscoveryInventoryGroup(BaseModel):
+    id: uuid.UUID
+    name: str
+    entity_type: str
+    type_label: str
+    icon_key: str | None
+    accent_key: str | None
+    cached_icon_url: str | None
+    default_icon_url: str | None
+    items: list[DiscoveryInventoryDetail]
+
+
+class DiscoveryInventoryPage(BaseModel):
+    items: list[DiscoveryReviewItem]
+    needs_review: int
+    sources: dict[uuid.UUID, str]
+    categories: list[str]
+    summary: DiscoveryReviewSummary
+    decisions: dict[uuid.UUID, str]
+    groups: list[DiscoveryInventoryGroup]
+    inventory_version: str
+    new_assets: int
+    associated_facts: int
+    remaining_inventory: int
+    exception_total: int
+
+
+class ProxmoxIdentityDecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    outcome: Literal["reactivate", "replace"]
+    expected_version: str = Field(pattern=r"^[a-f0-9]{64}$")
+    reason: str = Field(min_length=1, max_length=10000)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_is_storable(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Reason contains an invalid character")
+        return value
+
+
+class ProxmoxIdentityDecisionResponse(BaseModel):
+    id: uuid.UUID
+    status: Literal["accepted"]
+    outcome: Literal["reactivate", "replace"]
+
+
 class ReconciliationDecisionRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=10000)
+    expected_version: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     disposition: Literal[
         "mark_missing",
         "mark_inactive",
@@ -1110,6 +1409,10 @@ class ReconciliationDecisionRequest(BaseModel):
     exception_review_at: datetime | None = None
 
 
+class ReconciliationAcceptRequest(ReconciliationDecisionRequest):
+    approved_icon_id: str | None = Field(default=None, max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
 class ReconciliationSummaryResponse(BaseModel):
     by_status: dict[str, int]
     by_category: dict[str, int]
@@ -1118,6 +1421,14 @@ class ReconciliationSummaryResponse(BaseModel):
 
 class ReconciliationLinkAssetRequest(BaseModel):
     asset_id: uuid.UUID
+    expected_version: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
+    reason: str | None = Field(default=None, max_length=10000)
+
+
+class ReconciliationLinkTechnicalRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entity_id: uuid.UUID
+    expected_version: str | None = Field(default=None, pattern="^[a-f0-9]{64}$")
     reason: str | None = Field(default=None, max_length=10000)
 
 
@@ -1203,9 +1514,20 @@ class AssetFactHistoryResponse(BaseModel):
     facts: dict[str, list[AssetFactHistoryItem]]
 
 
+class KnowledgeRelationshipValue(BaseModel):
+    relationship_type: str
+    label: str
+    direction: Literal["outgoing"]
+    target_id: uuid.UUID | None = None
+    target_name: str
+    href: str | None = None
+
+
 class KnowledgeSummaryValue(BaseModel):
     assertion_id: uuid.UUID
     value: Any | None
+    display_value: str | None = None
+    relationship: KnowledgeRelationshipValue | None = None
     truth_classification: str
     confirmation_status: str
     source_id: uuid.UUID | None
@@ -1222,6 +1544,15 @@ class KnowledgeSummaryValue(BaseModel):
     conflicts_with_accepted: bool = False
 
 
+class KnowledgeLogicalValue(BaseModel):
+    key: str
+    value: Any | None
+    display_value: str
+    relationship: KnowledgeRelationshipValue | None = None
+    assertions: list[KnowledgeSummaryValue]
+    source_count: int
+
+
 class KnowledgePredicateSummary(BaseModel):
     predicate: str
     label: str
@@ -1229,6 +1560,13 @@ class KnowledgePredicateSummary(BaseModel):
     accepted: KnowledgeSummaryValue | None = None
     accepted_values: list[KnowledgeSummaryValue] = Field(default_factory=list)
     latest_observations: list[KnowledgeSummaryValue] = Field(default_factory=list)
+    accepted_groups: list[KnowledgeLogicalValue] = Field(default_factory=list)
+    observation_groups: list[KnowledgeLogicalValue] = Field(default_factory=list)
+    canonical_value: Any | None = None
+    canonical_display_value: str | None = None
+    canonical_consistency: Literal["not_applicable", "matches", "missing_acceptance", "mismatch"] = "not_applicable"
+    awaiting_acceptance: bool = False
+    state: Literal["accepted", "observed", "conflicting", "unresolved", "historical", "unknown"] | None = None
     active_source_count: int
     source_count: int
     distinct_active_value_count: int
@@ -1245,6 +1583,7 @@ class AssetKnowledgeSummaryResponse(BaseModel):
     groups: list[KnowledgePredicateSummary]
     conflict_count: int
     unresolved_count: int
+    consistency_issue_count: int = 0
 
 
 RequirementLevel = Literal["required", "conditional", "recommended"]
@@ -1388,6 +1727,7 @@ class ServiceTypeCreate(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     description: str | None = Field(default=None, max_length=10000)
     icon_key: str | None = Field(default=None, max_length=100)
+    accent_key: PresentationAccent | None = None
     active: bool = True
     sort_order: int = Field(default=100, ge=0)
     requires_asset_dependency: bool = True
@@ -1400,6 +1740,7 @@ class ServiceTypeUpdate(BaseModel):
     icon_key: str | None = Field(default=None, max_length=100)
     sort_order: int | None = Field(default=None, ge=0)
     requires_asset_dependency: bool | None = None
+    accent_key: PresentationAccent | None = None
     active: bool | None = None
     _name = field_validator("name")(_trim_nonempty)
 
@@ -1410,6 +1751,7 @@ class ServiceTypeResponse(ORMResponse):
     name: str
     description: str | None
     icon_key: str | None
+    accent_key: str | None = None
     active: bool
     system_defined: bool
     sort_order: int
@@ -1521,6 +1863,8 @@ class ServiceResponse(ORMResponse):
     purpose: str | None
     service_type_id: uuid.UUID
     service_type_key: str | None = None
+    service_type_icon_key: str | None = None
+    service_type_accent_key: str | None = None
     service_type_name: str | None = None
     criticality_level_id: uuid.UUID
     criticality_key: str | None = None
@@ -1719,6 +2063,8 @@ class BusinessFunctionCreate(BaseModel):
     description: str | None = Field(default=None, max_length=20000)
     owner_name: str | None = Field(default=None, max_length=255)
     criticality_level_id: uuid.UUID | None = None
+    icon_key: PresentationIcon | None = None
+    accent_key: PresentationAccent | None = None
     active: bool = True
     _name = field_validator("name")(_trim_nonempty)
 
@@ -1729,6 +2075,8 @@ class BusinessFunctionUpdate(BaseModel):
     description: str | None = Field(default=None, max_length=20000)
     owner_name: str | None = Field(default=None, max_length=255)
     criticality_level_id: uuid.UUID | None = None
+    icon_key: PresentationIcon | None = None
+    accent_key: PresentationAccent | None = None
     active: bool | None = None
     _name = field_validator("name")(_trim_nonempty)
 
@@ -1742,6 +2090,8 @@ class BusinessFunctionResponse(ORMResponse):
     owner_name: str | None
     criticality_level_id: uuid.UUID | None
     criticality_name: str | None = None
+    icon_key: str | None = None
+    accent_key: str | None = None
     active: bool
     service_count: int = 0
     open_gap_count: int = 0
@@ -1813,6 +2163,11 @@ class ServiceGraphResponse(BaseModel):
 
 
 class OperationalGraphNode(BaseModel):
+    icon_key: str | None = None
+    accent_key: str | None = None
+    service_type_id: uuid.UUID | None = None
+    service_type_icon_key: str | None = None
+    service_type_accent_key: str | None = None
     cached_icon_url: str | None = None
     default_icon_url: str | None = None
     resolved_icon_url: str | None = None
@@ -1929,6 +2284,7 @@ class TopologyPlatformLink(BaseModel):
 class ConnectivityNode(BaseModel):
     eligible_child_count: int = 0
     returned_child_count: int = 0
+    has_downstream_continuation: bool = False
     topology_position: TopologyPositionSummary | None = None
     parent_key: str | None = None
     key: str

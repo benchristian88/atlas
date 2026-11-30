@@ -1,0 +1,88 @@
+.urlField {
+  display: flex;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.urlField label { flex: 1; min-width: 0; }
+.urlField button { white-space: nowrap; }
+
+.dialog {
+  color: var(--text);
+  max-height: calc(100dvh - 2 * var(--space-4));
+  width: calc(100% - 2 * var(--space-4));
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.list {
+  min-width: 0;
+  max-height: min(38dvh, 288px);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  margin: 0;
+  padding: var(--space-1);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.option:hover, .option:has(:checked) { background: var(--surface-muted); }
+.option input { accent-color: var(--accent); flex: 0 0 auto; margin: 0; }
+
+.preview {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.previewImage {
+  display: grid;
+  place-items: center;
+  inline-size: 88px;
+  block-size: 88px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+}
+
+.previewImage img { object-fit: contain; }
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.footer > :global(.form-actions) { margin: 0; }
+
+@media (max-width: 480px) {
+  .dialog { padding: var(--space-4); }
+  .results { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .list { max-height: 25dvh; }
+  .preview { padding: var(--space-1); }
+  .previewImage { inline-size: 64px; block-size: 64px; }
+  .previewImage img { inline-size: 56px; block-size: 56px; }
+}

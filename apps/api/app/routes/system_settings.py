@@ -9,8 +9,30 @@ from app.authorization import Principal, require_global, require_permission
 from app.database import get_db
 from app.models import SystemSetting
 from app.schemas import SystemSettingResponse, SystemSettingUpdate
+from app.services.catalogue_provider import BACKOFF_KEY
+from app.services.system_settings import SESSION_LIFETIME_KEY, validate_session_minutes
+from app.release import build_metadata
+from app.services.updates import UpdateStatus, checker
 
 router = APIRouter(prefix="/system-settings", tags=["system settings"])
+
+
+@router.get("/updates", response_model=UpdateStatus)
+async def update_status(principal: Principal = Depends(require_permission("system_settings.manage"))):
+    require_global(principal, "system_settings.manage")
+    return await checker.status()
+
+
+@router.post("/updates/check", response_model=UpdateStatus)
+async def check_updates(principal: Principal = Depends(require_permission("system_settings.manage"))):
+    require_global(principal, "system_settings.manage")
+    return await checker.status(refresh=True)
+
+
+@router.get("/build-info")
+def installation_info(principal: Principal = Depends(require_permission("system_settings.manage"))):
+    require_global(principal, "system_settings.manage")
+    return build_metadata()
 
 
 def _response(setting: SystemSetting) -> SystemSettingResponse:
@@ -44,9 +66,16 @@ def update_system_setting(
     db: Session = Depends(get_db),
 ):
     require_global(principal, "system_settings.manage")
+    if key in {"auth.restore_epoch", "connector_local_release_instance", BACKOFF_KEY} or key.startswith("connector_local_release_restoration:"):
+        raise HTTPException(status_code=409, detail="This protected internal setting cannot be edited through the application")
     setting = db.scalar(select(SystemSetting).where(SystemSetting.key == key))
     if setting is None:
         raise HTTPException(status_code=404, detail="System setting not found")
+    if key == SESSION_LIFETIME_KEY:
+        try:
+            validate_session_minutes(payload.value)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
     setting.value_ = payload.value
     setting.updated_by_user_id = principal.user.id
     add_audit_event(
@@ -62,4 +91,3 @@ def update_system_setting(
     db.commit()
     db.refresh(setting)
     return _response(setting)
-

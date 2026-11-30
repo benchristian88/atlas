@@ -27,20 +27,22 @@ from app.schemas import (
     ProfileUpdate,
     UserResponse,
 )
+from app.services import mfa
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 def _set_session_cookie(
-    response: Response, user_id, session_version: int
+    response: Response, user_id, session_version: int, db: Session, request: Request
 ) -> None:
-    duration = session_duration()
+    duration = session_duration(db)
+    from app.services.backups import restore_epoch
     response.set_cookie(
         key=COOKIE_NAME,
-        value=create_session_token(user_id, session_version),
+        value=create_session_token(user_id, session_version, duration=duration, restore_epoch=restore_epoch(db)),
         max_age=int(duration.total_seconds()),
         httponly=True,
-        secure=cookie_secure(),
+        secure=cookie_secure(request),
         samesite="lax",
         path="/",
     )
@@ -74,6 +76,18 @@ def login(
             detail="Invalid email or password",
         )
 
+    if user.mfa_enabled:
+        challenge = mfa.create_challenge(db, user)
+        # A previous normal browser cookie must not survive this login attempt.
+        response.delete_cookie(COOKIE_NAME, path="/", httponly=True,
+                               secure=cookie_secure(request), samesite="lax")
+        response.set_cookie(mfa.MFA_COOKIE, challenge, max_age=int(mfa.CHALLENGE_DURATION.total_seconds()),
+                            path=mfa.MFA_COOKIE_PATH, httponly=True, secure=cookie_secure(request), samesite="lax")
+        add_audit_event(db, action="auth.mfa_challenge_started", target_type="user", target_id=user.id,
+                        actor=user, request=request)
+        db.commit()
+        return LoginResponse(mfa_required=True)
+
     add_audit_event(
         db,
         action="auth.login_succeeded",
@@ -86,7 +100,7 @@ def login(
     authenticated_version = user.session_version
     db.commit()
     db.refresh(user)
-    _set_session_cookie(response, user.id, authenticated_version)
+    _set_session_cookie(response, user.id, authenticated_version, db, request)
     principal = _load_principal(user, db)
     return LoginResponse(user=UserResponse.model_validate(user_response_data(principal)))
 
@@ -105,12 +119,9 @@ def logout(
 ) -> None:
     # The MVP uses a per-user session generation. Logging out therefore revokes
     # every outstanding browser session for this account, not just this cookie.
-    locked_user = db.scalar(
-        select(User).where(User.id == user.id).with_for_update()
-    )
-    if locked_user is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    locked_user = mfa.locked_user(db, user.id, user.session_version)
     locked_user.session_version += 1
+    mfa.invalidate_challenges(db, locked_user)
     add_audit_event(
         db,
         action="auth.logout",
@@ -124,7 +135,7 @@ def logout(
     response.delete_cookie(
         key=COOKIE_NAME,
         httponly=True,
-        secure=cookie_secure(),
+        secure=cookie_secure(request),
         samesite="lax",
         path="/",
     )
@@ -178,11 +189,7 @@ def change_password(
     principal: CurrentPrincipal,
     db: Session = Depends(get_db),
 ) -> UserResponse:
-    user = db.scalar(
-        select(User).where(User.id == principal.user.id).with_for_update()
-    )
-    if user is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+    user = mfa.locked_user(db, principal.user.id, principal.user.session_version)
     if not verify_password(payload.current_password, user.password_hash):
         add_audit_event(
             db,
@@ -208,6 +215,10 @@ def change_password(
     user.failed_login_count = 0
     user.locked_until = None
     user.session_version += 1
+    mfa.invalidate_challenges(db, user)
+    mfa_state = mfa.state_for(db, user)
+    if mfa_state is not None:
+        mfa.clear_pending(mfa_state)
     add_audit_event(
         db,
         action="profile.password_changed",
@@ -220,5 +231,5 @@ def change_password(
     authenticated_version = user.session_version
     db.commit()
     db.refresh(user)
-    _set_session_cookie(response, user.id, authenticated_version)
+    _set_session_cookie(response, user.id, authenticated_version, db, request)
     return UserResponse.model_validate(user_response_data(_load_principal(user, db)))

@@ -1,0 +1,798 @@
+scope	package manager	package	baseline base image version	installed candidate version
+api	deb	adduser	3.152	3.152
+api	deb	apt	3.0.4	3.0.4
+api	deb	base-files	13.8+deb13u8	13.8+deb13u8
+api	deb	base-passwd	3.6.7	3.6.7
+api	deb	bash	5.2.37-2+b10	5.2.37-2+b10
+api	deb	bsdutils	1:2.41.5-0+deb13u1	1:2.41.5-0+deb13u1
+api	deb	ca-certificates	20250419+deb13u1	20250419+deb13u1
+api	deb	coreutils	9.7-3	9.7-3
+api	deb	dash	0.5.12-12	0.5.12-12
+api	deb	debconf	1.5.91	1.5.91
+api	deb	debian-archive-keyring	2025.1	2025.1
+api	deb	debianutils	5.23.2	5.23.2
+api	deb	diffutils	1:3.10-4	1:3.10-4
+api	deb	dpkg	1.22.22	1.22.22
+api	deb	findutils	4.10.0-3	4.10.0-3
+api	deb	gcc-14-base	14.2.0-19	14.2.0-19
+api	deb	grep	3.11-4+b1	3.11-4+b1
+api	deb	gzip	1.13-1+deb13u1	1.13-1+deb13u1
+api	deb	hostname	3.25	3.25
+api	deb	init-system-helpers	1.69~deb13u1	1.69~deb13u1
+api	deb	libacl1	2.3.2-2+b1	2.3.2-2+b1
+api	deb	libapt-pkg7.0	3.0.4	3.0.4
+api	deb	libattr1	1:2.5.2-3	1:2.5.2-3
+api	deb	libaudit-common	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+api	deb	libaudit1	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+api	deb	libblkid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	libbsd0	0.12.2-2	0.12.2-2
+api	deb	libbz2-1.0	1.0.8-6	1.0.8-6
+api	deb	libc-bin	2.41-12+deb13u5	2.41-12+deb13u5
+api	deb	libc6	2.41-12+deb13u5	2.41-12+deb13u5
+api	deb	libcap-ng0	0.8.5-4+b1	0.8.5-4+b1
+api	deb	libcap2	1:2.75-10+deb13u1+b3	1:2.75-10+deb13u1+b3
+api	deb	libcom-err2		1.47.2-3+b12
+api	deb	libcrypt1	1:4.4.38-1	1:4.4.38-1
+api	deb	libdb5.3t64	5.3.28+dfsg2-9	5.3.28+dfsg2-9
+api	deb	libdebconfclient0	0.280	0.280
+api	deb	libffi8	3.4.8-2	3.4.8-2
+api	deb	libgcc-s1	14.2.0-19	14.2.0-19
+api	deb	libgdbm-compat4t64		1.24-2
+api	deb	libgdbm6t64	1.24-2	1.24-2
+api	deb	libgmp10	2:6.3.0+dfsg-3	2:6.3.0+dfsg-3
+api	deb	libgssapi-krb5-2		1.21.3-5+deb13u2
+api	deb	libhogweed6t64	3.10.1-1	3.10.1-1
+api	deb	libk5crypto3		1.21.3-5+deb13u2
+api	deb	libkeyutils1		1.6.3-6
+api	deb	libkrb5-3		1.21.3-5+deb13u2
+api	deb	libkrb5support0		1.21.3-5+deb13u2
+api	deb	liblastlog2-2	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	libldap2		2.6.10+dfsg-1
+api	deb	liblz4-1	1.10.0-4	1.10.0-4
+api	deb	liblzma5	5.8.1-1+deb13u2	5.8.1-1+deb13u2
+api	deb	libmd0	1.1.0-2+b1	1.1.0-2+b1
+api	deb	libmount1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	libncursesw6	6.5+20250216-2	6.5+20250216-2
+api	deb	libnettle8t64	3.10.1-1	3.10.1-1
+api	deb	libpam-modules	1.7.0-5	1.7.0-5
+api	deb	libpam-modules-bin	1.7.0-5	1.7.0-5
+api	deb	libpam-runtime	1.7.0-5	1.7.0-5
+api	deb	libpam0g	1.7.0-5	1.7.0-5
+api	deb	libpcre2-8-0	10.46-1~deb13u3	10.46-1~deb13u3
+api	deb	libperl5.40		5.40.1-6+deb13u1
+api	deb	libpq5		17.12-0+deb13u1
+api	deb	libreadline8t64	8.2-6	8.2-6
+api	deb	libsasl2-2		2.1.28+dfsg1-9
+api	deb	libsasl2-modules-db		2.1.28+dfsg1-9
+api	deb	libseccomp2	2.6.0-2	2.6.0-2
+api	deb	libselinux1	3.8.1-1	3.8.1-1
+api	deb	libsemanage-common	3.8.1-1	3.8.1-1
+api	deb	libsemanage2	3.8.1-1	3.8.1-1
+api	deb	libsepol2	3.8.1-1	3.8.1-1
+api	deb	libsmartcols1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	libsqlite3-0	3.46.1-7+deb13u2	3.46.1-7+deb13u2
+api	deb	libssl3t64	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+api	deb	libstdc++6	14.2.0-19	14.2.0-19
+api	deb	libsystemd0	257.13-1~deb13u1	257.13-1~deb13u1
+api	deb	libtinfo6	6.5+20250216-2	6.5+20250216-2
+api	deb	libudev1	257.13-1~deb13u1	257.13-1~deb13u1
+api	deb	libuuid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	libxxhash0	0.8.3-2	0.8.3-2
+api	deb	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+api	deb	login	1:4.16.0-2+really2.41.5-0+deb13u1	1:4.16.0-2+really2.41.5-0+deb13u1
+api	deb	login.defs	1:4.17.4-2	1:4.17.4-2+deb13u1
+api	deb	mawk	1.3.4.20250131-1	1.3.4.20250131-1
+api	deb	mount	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	ncurses-base	6.5+20250216-2	6.5+20250216-2
+api	deb	ncurses-bin	6.5+20250216-2	6.5+20250216-2
+api	deb	netbase	6.5	6.5
+api	deb	openssl	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+api	deb	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+api	deb	passwd	1:4.17.4-2	1:4.17.4-2+deb13u1
+api	deb	perl		5.40.1-6+deb13u1
+api	deb	perl-base	5.40.1-6+deb13u1	5.40.1-6+deb13u1
+api	deb	perl-modules-5.40		5.40.1-6+deb13u1
+api	deb	postgresql-client-17		17.12-0+deb13u1
+api	deb	postgresql-client-common		278+deb13u1
+api	deb	readline-common	8.2-6	8.2-6
+api	deb	sed	4.9-2+deb13u1	4.9-2+deb13u1
+api	deb	sensible-utils		0.0.25
+api	deb	sqv	1.3.0-3+b2	1.3.0-3+b2
+api	deb	sysvinit-utils	3.14-4	3.14-4
+api	deb	tar	1.35+dfsg-3.1	1.35+dfsg-3.1
+api	deb	tzdata	2026f-0+deb13u1	2026f-0+deb13u1
+api	deb	util-linux	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+api	deb	zlib1g	1:1.3.dfsg+really1.3.1-1+deb13u1	1:1.3.dfsg+really1.3.1-1+deb13u1
+worker	deb	adduser	3.152	3.152
+worker	deb	apt	3.0.4	3.0.4
+worker	deb	base-files	13.8+deb13u8	13.8+deb13u8
+worker	deb	base-passwd	3.6.7	3.6.7
+worker	deb	bash	5.2.37-2+b10	5.2.37-2+b10
+worker	deb	bsdutils	1:2.41.5-0+deb13u1	1:2.41.5-0+deb13u1
+worker	deb	ca-certificates	20250419+deb13u1	20250419+deb13u1
+worker	deb	coreutils	9.7-3	9.7-3
+worker	deb	dash	0.5.12-12	0.5.12-12
+worker	deb	debconf	1.5.91	1.5.91
+worker	deb	debian-archive-keyring	2025.1	2025.1
+worker	deb	debianutils	5.23.2	5.23.2
+worker	deb	diffutils	1:3.10-4	1:3.10-4
+worker	deb	dpkg	1.22.22	1.22.22
+worker	deb	findutils	4.10.0-3	4.10.0-3
+worker	deb	gcc-14-base	14.2.0-19	14.2.0-19
+worker	deb	grep	3.11-4+b1	3.11-4+b1
+worker	deb	gzip	1.13-1+deb13u1	1.13-1+deb13u1
+worker	deb	hostname	3.25	3.25
+worker	deb	init-system-helpers	1.69~deb13u1	1.69~deb13u1
+worker	deb	libacl1	2.3.2-2+b1	2.3.2-2+b1
+worker	deb	libapt-pkg7.0	3.0.4	3.0.4
+worker	deb	libattr1	1:2.5.2-3	1:2.5.2-3
+worker	deb	libaudit-common	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+worker	deb	libaudit1	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+worker	deb	libblkid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	libbsd0	0.12.2-2	0.12.2-2
+worker	deb	libbz2-1.0	1.0.8-6	1.0.8-6
+worker	deb	libc-bin	2.41-12+deb13u5	2.41-12+deb13u5
+worker	deb	libc6	2.41-12+deb13u5	2.41-12+deb13u5
+worker	deb	libcap-ng0	0.8.5-4+b1	0.8.5-4+b1
+worker	deb	libcap2	1:2.75-10+deb13u1+b3	1:2.75-10+deb13u1+b3
+worker	deb	libcrypt1	1:4.4.38-1	1:4.4.38-1
+worker	deb	libdb5.3t64	5.3.28+dfsg2-9	5.3.28+dfsg2-9
+worker	deb	libdebconfclient0	0.280	0.280
+worker	deb	libffi8	3.4.8-2	3.4.8-2
+worker	deb	libgcc-s1	14.2.0-19	14.2.0-19
+worker	deb	libgdbm6t64	1.24-2	1.24-2
+worker	deb	libgmp10	2:6.3.0+dfsg-3	2:6.3.0+dfsg-3
+worker	deb	libhogweed6t64	3.10.1-1	3.10.1-1
+worker	deb	liblastlog2-2	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	liblz4-1	1.10.0-4	1.10.0-4
+worker	deb	liblzma5	5.8.1-1+deb13u2	5.8.1-1+deb13u2
+worker	deb	libmd0	1.1.0-2+b1	1.1.0-2+b1
+worker	deb	libmount1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	libncursesw6	6.5+20250216-2	6.5+20250216-2
+worker	deb	libnettle8t64	3.10.1-1	3.10.1-1
+worker	deb	libpam-modules	1.7.0-5	1.7.0-5
+worker	deb	libpam-modules-bin	1.7.0-5	1.7.0-5
+worker	deb	libpam-runtime	1.7.0-5	1.7.0-5
+worker	deb	libpam0g	1.7.0-5	1.7.0-5
+worker	deb	libpcre2-8-0	10.46-1~deb13u3	10.46-1~deb13u3
+worker	deb	libreadline8t64	8.2-6	8.2-6
+worker	deb	libseccomp2	2.6.0-2	2.6.0-2
+worker	deb	libselinux1	3.8.1-1	3.8.1-1
+worker	deb	libsemanage-common	3.8.1-1	3.8.1-1
+worker	deb	libsemanage2	3.8.1-1	3.8.1-1
+worker	deb	libsepol2	3.8.1-1	3.8.1-1
+worker	deb	libsmartcols1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	libsqlite3-0	3.46.1-7+deb13u2	3.46.1-7+deb13u2
+worker	deb	libssl3t64	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+worker	deb	libstdc++6	14.2.0-19	14.2.0-19
+worker	deb	libsystemd0	257.13-1~deb13u1	257.13-1~deb13u1
+worker	deb	libtinfo6	6.5+20250216-2	6.5+20250216-2
+worker	deb	libudev1	257.13-1~deb13u1	257.13-1~deb13u1
+worker	deb	libuuid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	libxxhash0	0.8.3-2	0.8.3-2
+worker	deb	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+worker	deb	login	1:4.16.0-2+really2.41.5-0+deb13u1	1:4.16.0-2+really2.41.5-0+deb13u1
+worker	deb	login.defs	1:4.17.4-2	1:4.17.4-2+deb13u1
+worker	deb	mawk	1.3.4.20250131-1	1.3.4.20250131-1
+worker	deb	mount	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	ncurses-base	6.5+20250216-2	6.5+20250216-2
+worker	deb	ncurses-bin	6.5+20250216-2	6.5+20250216-2
+worker	deb	netbase	6.5	6.5
+worker	deb	openssl	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+worker	deb	openssl-provider-legacy	3.5.9-1~deb13u1	3.5.9-1~deb13u1
+worker	deb	passwd	1:4.17.4-2	1:4.17.4-2+deb13u1
+worker	deb	perl-base	5.40.1-6+deb13u1	5.40.1-6+deb13u1
+worker	deb	readline-common	8.2-6	8.2-6
+worker	deb	sed	4.9-2+deb13u1	4.9-2+deb13u1
+worker	deb	sqv	1.3.0-3+b2	1.3.0-3+b2
+worker	deb	sysvinit-utils	3.14-4	3.14-4
+worker	deb	tar	1.35+dfsg-3.1	1.35+dfsg-3.1
+worker	deb	tzdata	2026f-0+deb13u1	2026f-0+deb13u1
+worker	deb	util-linux	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+worker	deb	zlib1g	1:1.3.dfsg+really1.3.1-1+deb13u1	1:1.3.dfsg+really1.3.1-1+deb13u1
+runtime	deb	adduser	3.152	3.152
+runtime	deb	apt	3.0.3	3.0.4
+runtime	deb	base-files	13.8+deb13u7	13.8+deb13u8
+runtime	deb	base-passwd	3.6.7	3.6.7
+runtime	deb	bash	5.2.37-2+b10	5.2.37-2+b10
+runtime	deb	bsdutils	1:2.41.5-0+deb13u1	1:2.41.5-0+deb13u1
+runtime	deb	ca-certificates	20250419	20250419+deb13u1
+runtime	deb	coreutils	9.7-3	9.7-3
+runtime	deb	dash	0.5.12-12	0.5.12-12
+runtime	deb	debconf	1.5.91	1.5.91
+runtime	deb	debian-archive-keyring	2025.1	2025.1
+runtime	deb	debianutils	5.23.2	5.23.2
+runtime	deb	diffutils	1:3.10-4	1:3.10-4
+runtime	deb	dpkg	1.22.22	1.22.22
+runtime	deb	findutils	4.10.0-3	4.10.0-3
+runtime	deb	gcc-14-base	14.2.0-19	14.2.0-19
+runtime	deb	grep	3.11-4+b1	3.11-4+b1
+runtime	deb	gzip	1.13-1+deb13u1	1.13-1+deb13u1
+runtime	deb	hostname	3.25	3.25
+runtime	deb	init-system-helpers	1.69~deb13u1	1.69~deb13u1
+runtime	deb	libacl1	2.3.2-2+b1	2.3.2-2+b1
+runtime	deb	libapt-pkg7.0	3.0.3	3.0.4
+runtime	deb	libattr1	1:2.5.2-3	1:2.5.2-3
+runtime	deb	libaudit-common	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+runtime	deb	libaudit1	1:4.0.2-2+deb13u1	1:4.0.2-2+deb13u1
+runtime	deb	libblkid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	libbsd0	0.12.2-2	0.12.2-2
+runtime	deb	libbz2-1.0	1.0.8-6	1.0.8-6
+runtime	deb	libc-bin	2.41-12+deb13u4	2.41-12+deb13u5
+runtime	deb	libc6	2.41-12+deb13u4	2.41-12+deb13u5
+runtime	deb	libcap-ng0	0.8.5-4+b1	0.8.5-4+b1
+runtime	deb	libcap2	1:2.75-10+deb13u1+b3	1:2.75-10+deb13u1+b3
+runtime	deb	libcrypt1	1:4.4.38-1	1:4.4.38-1
+runtime	deb	libdb5.3t64	5.3.28+dfsg2-9	5.3.28+dfsg2-9
+runtime	deb	libdebconfclient0	0.280	0.280
+runtime	deb	libffi8	3.4.8-2	3.4.8-2
+runtime	deb	libgcc-s1	14.2.0-19	14.2.0-19
+runtime	deb	libgdbm6t64	1.24-2	1.24-2
+runtime	deb	libgmp10	2:6.3.0+dfsg-3	2:6.3.0+dfsg-3
+runtime	deb	libhogweed6t64	3.10.1-1	3.10.1-1
+runtime	deb	liblastlog2-2	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	liblz4-1	1.10.0-4	1.10.0-4
+runtime	deb	liblzma5	5.8.1-1+deb13u1	5.8.1-1+deb13u2
+runtime	deb	libmd0	1.1.0-2+b1	1.1.0-2+b1
+runtime	deb	libmount1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	libncursesw6	6.5+20250216-2	6.5+20250216-2
+runtime	deb	libnettle8t64	3.10.1-1	3.10.1-1
+runtime	deb	libpam-modules	1.7.0-5	1.7.0-5
+runtime	deb	libpam-modules-bin	1.7.0-5	1.7.0-5
+runtime	deb	libpam-runtime	1.7.0-5	1.7.0-5
+runtime	deb	libpam0g	1.7.0-5	1.7.0-5
+runtime	deb	libpcre2-8-0	10.46-1~deb13u3	10.46-1~deb13u3
+runtime	deb	libreadline8t64	8.2-6	8.2-6
+runtime	deb	libseccomp2	2.6.0-2	2.6.0-2
+runtime	deb	libselinux1	3.8.1-1	3.8.1-1
+runtime	deb	libsemanage-common	3.8.1-1	3.8.1-1
+runtime	deb	libsemanage2	3.8.1-1	3.8.1-1
+runtime	deb	libsepol2	3.8.1-1	3.8.1-1
+runtime	deb	libsmartcols1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	libsqlite3-0	3.46.1-7+deb13u2	3.46.1-7+deb13u2
+runtime	deb	libssl3t64	3.5.7-1~deb13u3	3.5.9-1~deb13u1
+runtime	deb	libstdc++6	14.2.0-19	14.2.0-19
+runtime	deb	libsystemd0	257.13-1~deb13u1	257.13-1~deb13u1
+runtime	deb	libtinfo6	6.5+20250216-2	6.5+20250216-2
+runtime	deb	libudev1	257.13-1~deb13u1	257.13-1~deb13u1
+runtime	deb	libuuid1	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	libxxhash0	0.8.3-2	0.8.3-2
+runtime	deb	libzstd1	1.5.7+dfsg-1	1.5.7+dfsg-1+deb13u1
+runtime	deb	login	1:4.16.0-2+really2.41.5-0+deb13u1	1:4.16.0-2+really2.41.5-0+deb13u1
+runtime	deb	login.defs	1:4.17.4-2	1:4.17.4-2+deb13u1
+runtime	deb	mawk	1.3.4.20250131-1	1.3.4.20250131-1
+runtime	deb	mount	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	ncurses-base	6.5+20250216-2	6.5+20250216-2
+runtime	deb	ncurses-bin	6.5+20250216-2	6.5+20250216-2
+runtime	deb	netbase	6.5	6.5
+runtime	deb	openssl	3.5.7-1~deb13u3	3.5.9-1~deb13u1
+runtime	deb	openssl-provider-legacy	3.5.7-1~deb13u3	3.5.9-1~deb13u1
+runtime	deb	passwd	1:4.17.4-2	1:4.17.4-2+deb13u1
+runtime	deb	perl-base	5.40.1-6+deb13u1	5.40.1-6+deb13u1
+runtime	deb	readline-common	8.2-6	8.2-6
+runtime	deb	sed	4.9-2+deb13u1	4.9-2+deb13u1
+runtime	deb	sqv	1.3.0-3+b2	1.3.0-3+b2
+runtime	deb	sysvinit-utils	3.14-4	3.14-4
+runtime	deb	tar	1.35+dfsg-3.1	1.35+dfsg-3.1
+runtime	deb	tzdata	2026c-0+deb13u1	2026f-0+deb13u1
+runtime	deb	util-linux	2.41.5-0+deb13u1	2.41.5-0+deb13u1
+runtime	deb	zlib1g	1:1.3.dfsg+really1.3.1-1+b1	1:1.3.dfsg+really1.3.1-1+deb13u1
+web	apk	alpine-baselayout	3.7.2-r1	3.7.2-r1
+web	apk	alpine-baselayout-data	3.7.2-r1	3.7.2-r1
+web	apk	alpine-keys	2.6-r0	2.6-r0
+web	apk	alpine-release	3.24.4-r0	3.24.4-r0
+web	apk	apk-tools	3.0.9-r0	3.0.9-r0
+web	apk	busybox	1.37.0-r31	1.37.0-r31
+web	apk	busybox-binsh	1.37.0-r31	1.37.0-r31
+web	apk	ca-certificates-bundle	20261020-r0	20261020-r0
+web	apk	libapk	3.0.9-r0	3.0.9-r0
+web	apk	libatomic	15.2.0-r5	15.2.0-r5
+web	apk	libcrypto3	3.5.9-r0	3.5.9-r1
+web	apk	libgcc	15.2.0-r5	15.2.0-r5
+web	apk	libssl3	3.5.9-r0	3.5.9-r1
+web	apk	libstdc++	15.2.0-r5	15.2.0-r5
+web	apk	musl	1.2.6-r3	1.2.6-r3
+web	apk	musl-utils	1.2.6-r3	1.2.6-r3
+web	apk	scanelf	1.3.9-r1	1.3.9-r1
+web	apk	ssl_client	1.37.0-r31	1.37.0-r31
+web	apk	zlib	1.3.2-r1	1.4-r0
+postgres	apk	.postgresql-rundeps	20261118.213239	20261118.213239
+postgres	apk	alpine-baselayout	3.7.2-r1	3.7.2-r1
+postgres	apk	alpine-baselayout-data	3.7.2-r1	3.7.2-r1
+postgres	apk	alpine-keys	2.6-r0	2.6-r0
+postgres	apk	alpine-release	3.24.4-r0	3.24.4-r0
+postgres	apk	apk-tools	3.0.9-r0	3.0.9-r0
+postgres	apk	bash	5.3.9-r1	5.3.9-r1
+postgres	apk	busybox	1.37.0-r31	1.37.0-r31
+postgres	apk	busybox-binsh	1.37.0-r31	1.37.0-r31
+postgres	apk	ca-certificates-bundle	20261020-r0	20261020-r0
+postgres	apk	gdbm	1.26-r0	1.26-r0
+postgres	apk	icu-data-full	78.1-r0	78.1-r0
+postgres	apk	icu-libs	78.1-r0	78.1-r0
+postgres	apk	keyutils-libs	1.6.3-r4	1.6.3-r4
+postgres	apk	krb5-conf	1.0-r2	1.0-r2
+postgres	apk	krb5-libs	1.22.3-r0	1.22.3-r0
+postgres	apk	libapk	3.0.9-r0	3.0.9-r0
+postgres	apk	libcom_err	1.47.4-r0	1.47.4-r0
+postgres	apk	libcrypto3	3.5.9-r0	3.5.9-r1
+postgres	apk	libedit	20260508.3.1-r1	20260508.3.1-r1
+postgres	apk	libffi	3.5.2-r1	3.5.2-r1
+postgres	apk	libgcc	15.2.0-r5	15.2.0-r5
+postgres	apk	libldap	2.6.15-r0	2.6.15-r0
+postgres	apk	libncursesw	6.6_p20260516-r0	6.6_p20260516-r0
+postgres	apk	libsasl	2.1.28-r9	2.1.28-r9
+postgres	apk	libssl3	3.5.9-r0	3.5.9-r1
+postgres	apk	libstdc++	15.2.0-r5	15.2.0-r5
+postgres	apk	libuuid	2.42.3-r1	2.42.3-r1
+postgres	apk	libverto	0.3.2-r2	0.3.2-r2
+postgres	apk	libxml2	2.13.9-r2	2.13.9-r5
+postgres	apk	libxslt	1.1.43-r4	1.1.43-r4
+postgres	apk	llvm21-libs	21.1.8-r1	21.1.8-r1
+postgres	apk	lz4-libs	1.10.0-r1	1.10.0-r1
+postgres	apk	musl	1.2.6-r3	1.2.6-r3
+postgres	apk	musl-utils	1.2.6-r3	1.2.6-r3
+postgres	apk	ncurses-terminfo-base	6.6_p20260516-r0	6.6_p20260516-r0
+postgres	apk	nss_wrapper	1.1.12-r1	1.1.12-r1
+postgres	apk	readline	8.3.3-r1	8.3.3-r1
+postgres	apk	scanelf	1.3.9-r1	1.3.9-r1
+postgres	apk	ssl_client	1.37.0-r31	1.37.0-r31
+postgres	apk	tzdata	2026f-r0	2026f-r0
+postgres	apk	xz-libs	5.8.4-r0	5.8.4-r0
+postgres	apk	zlib	1.4-r0	1.4-r0
+postgres	apk	zstd	1.5.7-r2	1.5.7-r2
+postgres	apk	zstd-libs	1.5.7-r2	1.5.7-r2
+redis	apk	.redis-rundeps	20261109.200926	20261109.200926
+redis	apk	alpine-baselayout	3.7.0-r0	3.7.0-r0
+redis	apk	alpine-baselayout-data	3.7.0-r0	3.7.0-r0
+redis	apk	alpine-keys	2.5-r0	2.5-r0
+redis	apk	alpine-release	3.22.8-r0	3.22.8-r0
+redis	apk	apk-tools	2.14.13-r0	2.14.13-r0
+redis	apk	busybox	1.37.0-r20	1.37.0-r20
+redis	apk	busybox-binsh	1.37.0-r20	1.37.0-r20
+redis	apk	ca-certificates-bundle	20261020-r0	20261020-r0
+redis	apk	libapk2	2.14.13-r0	2.14.13-r0
+redis	apk	libcap-ng	0.8.5-r0	0.8.5-r0
+redis	apk	libcrypto3	3.5.9-r0	3.5.9-r2
+redis	apk	libssl3	3.5.9-r0	3.5.9-r2
+redis	apk	musl	1.2.5-r13	1.2.5-r13
+redis	apk	musl-utils	1.2.5-r13	1.2.5-r13
+redis	apk	scanelf	1.3.8-r1	1.3.8-r1
+redis	apk	setpriv	2.41.6-r1	2.41.6-r1
+redis	apk	ssl_client	1.37.0-r20	1.37.0-r20
+redis	apk	tzdata	2026f-r0	2026f-r0
+redis	apk	zlib	1.3.2-r1	1.4-r0
+gateway	apk	alpine-baselayout	3.7.2-r1	3.7.2-r1
+gateway	apk	alpine-baselayout-data	3.7.2-r1	3.7.2-r1
+gateway	apk	alpine-keys	2.6-r0	2.6-r0
+gateway	apk	alpine-release	3.24.4-r0	3.24.4-r0
+gateway	apk	aom-libs	3.14.1-r0	3.14.1-r0
+gateway	apk	apk-tools	3.0.9-r0	3.0.9-r0
+gateway	apk	brotli-libs	1.2.1-r0	1.2.1-r0
+gateway	apk	busybox	1.37.0-r31	1.37.0-r31
+gateway	apk	busybox-binsh	1.37.0-r31	1.37.0-r31
+gateway	apk	c-ares	1.34.9-r0	1.34.9-r0
+gateway	apk	ca-certificates	20261020-r0	20261020-r0
+gateway	apk	ca-certificates-bundle	20261020-r0	20261020-r0
+gateway	apk	curl	8.23.0-r0	8.23.0-r0
+gateway	apk	fontconfig	2.17.1-r1	2.17.1-r1
+gateway	apk	freetype	2.14.3-r0	2.14.3-r0
+gateway	apk	geoip	1.6.12-r6	1.6.12-r6
+gateway	apk	gettext-envsubst	1.0-r0	1.0-r0
+gateway	apk	libapk	3.0.9-r0	3.0.9-r0
+gateway	apk	libavif	1.4.1-r0	1.4.1-r0
+gateway	apk	libbsd	0.12.2-r0	0.12.2-r0
+gateway	apk	libbz2	1.0.8-r6	1.0.8-r6
+gateway	apk	libcrypto3	3.5.9-r1	3.5.9-r1
+gateway	apk	libcurl	8.23.0-r0	8.23.0-r0
+gateway	apk	libdav1d	1.5.3-r0	1.5.3-r0
+gateway	apk	libedit	20260508.3.1-r1	20260508.3.1-r1
+gateway	apk	libexpat	2.10.0-r0	2.11.0-r0
+gateway	apk	libgcc	15.2.0-r5	15.2.0-r5
+gateway	apk	libgd	2.3.3-r10	2.3.3-r10
+gateway	apk	libice	1.1.2-r0	1.1.2-r0
+gateway	apk	libidn2	2.3.8-r0	2.3.8-r0
+gateway	apk	libintl	1.0-r0	1.0-r0
+gateway	apk	libjpeg-turbo	3.1.3-r0	3.1.3-r0
+gateway	apk	libmd	1.2.0-r0	1.2.0-r0
+gateway	apk	libncursesw	6.6_p20260516-r0	6.6_p20260516-r0
+gateway	apk	libpng	1.6.59-r0	1.6.59-r0
+gateway	apk	libpsl	0.21.5-r3	0.21.5-r3
+gateway	apk	libsharpyuv	1.6.0-r0	1.6.0-r0
+gateway	apk	libsm	1.2.6-r0	1.2.6-r0
+gateway	apk	libssl3	3.5.9-r1	3.5.9-r1
+gateway	apk	libstdc++	15.2.0-r5	15.2.0-r5
+gateway	apk	libunistring	1.4.2-r0	1.4.2-r0
+gateway	apk	libuuid	2.42.3-r1	2.42.3-r1
+gateway	apk	libwebp	1.6.0-r0	1.6.0-r0
+gateway	apk	libx11	1.8.14-r0	1.8.14-r0
+gateway	apk	libxau	1.0.12-r0	1.0.12-r0
+gateway	apk	libxcb	1.17.0-r2	1.17.0-r2
+gateway	apk	libxdmcp	1.1.5-r1	1.1.5-r1
+gateway	apk	libxext	1.3.7-r0	1.3.7-r0
+gateway	apk	libxml2	2.13.9-r3	2.13.9-r5
+gateway	apk	libxpm	3.5.20-r0	3.5.20-r0
+gateway	apk	libxslt	1.1.43-r4	1.1.43-r4
+gateway	apk	libxt	1.3.1-r0	1.3.1-r0
+gateway	apk	libyuv	0.0.1928-r0	0.0.1928-r0
+gateway	apk	musl	1.2.6-r3	1.2.6-r3
+gateway	apk	musl-utils	1.2.6-r3	1.2.6-r3
+gateway	apk	ncurses-terminfo-base	6.6_p20260516-r0	6.6_p20260516-r0
+gateway	apk	nghttp2-libs	1.70.0-r0	1.70.0-r0
+gateway	apk	nginx	1.30.8-r1	1.30.8-r1
+gateway	apk	nginx-module-acme	1.30.8.0.4.2-r1	1.30.8.0.4.2-r1
+gateway	apk	nginx-module-geoip	1.30.8-r1	1.30.8-r1
+gateway	apk	nginx-module-image-filter	1.30.8-r1	1.30.8-r1
+gateway	apk	nginx-module-njs	1.30.8.1.0.2-r1	1.30.8.1.0.2-r1
+gateway	apk	nginx-module-xslt	1.30.8-r1	1.30.8-r1
+gateway	apk	pcre2	10.49-r0	10.49-r0
+gateway	apk	scanelf	1.3.9-r1	1.3.9-r1
+gateway	apk	ssl_client	1.37.0-r31	1.37.0-r31
+gateway	apk	tiff	4.7.2-r0	4.7.2-r0
+gateway	apk	tzdata	2026f-r0	2026f-r0
+gateway	apk	xz-libs	5.8.4-r0	5.8.4-r0
+gateway	apk	zlib	1.3.2-r1	1.4-r0
+gateway	apk	zstd-libs	1.5.7-r2	1.5.7-r2
+native test host	deb	adduser	host-managed	3.152
+native test host	deb	apparmor	host-managed	4.1.0-1
+native test host	deb	apt	host-managed	3.0.3
+native test host	deb	apt-listchanges	host-managed	4.8
+native test host	deb	apt-utils	host-managed	3.0.3
+native test host	deb	base-files	host-managed	13.8+deb13u7
+native test host	deb	base-passwd	host-managed	3.6.7
+native test host	deb	bash	host-managed	5.2.37-2+b10
+native test host	deb	bash-completion	host-managed	1:2.16.0-7
+native test host	deb	bind9-host	host-managed	1:9.20.30-1~deb13u1
+native test host	deb	bind9-libs:arm64	host-managed	1:9.20.30-1~deb13u1
+native test host	deb	bsdextrautils	host-managed	2.41.5-0+deb13u1
+native test host	deb	bsdutils	host-managed	1:2.41.5-0+deb13u1
+native test host	deb	ca-certificates	host-managed	20250419+deb13u1
+native test host	deb	cloud-guest-utils	host-managed	0.33-1
+native test host	deb	cloud-image-utils	host-managed	0.33-1
+native test host	deb	cloud-init	host-managed	25.1.4-1+deb13u1
+native test host	deb	cloud-initramfs-growroot	host-managed	0.18.debian14
+native test host	deb	cloud-utils	host-managed	0.33-1
+native test host	deb	containerd	host-managed	1.7.24~ds1-6+deb13u1
+native test host	deb	coreutils	host-managed	9.7-3
+native test host	deb	cpio	host-managed	2.15+dfsg-2
+native test host	deb	curl	host-managed	8.14.1-2+deb13u7
+native test host	deb	dash	host-managed	0.5.12-12
+native test host	deb	dbus	host-managed	1.16.2-2
+native test host	deb	dbus-bin	host-managed	1.16.2-2
+native test host	deb	dbus-daemon	host-managed	1.16.2-2
+native test host	deb	dbus-session-bus-common	host-managed	1.16.2-2
+native test host	deb	dbus-system-bus-common	host-managed	1.16.2-2
+native test host	deb	debconf	host-managed	1.5.91
+native test host	deb	debian-archive-keyring	host-managed	2025.1
+native test host	deb	debianutils	host-managed	5.23.2
+native test host	deb	dhcpcd-base	host-managed	1:10.1.0-11+deb13u4
+native test host	deb	diffutils	host-managed	1:3.10-4
+native test host	deb	distro-info-data	host-managed	0.66+deb13u2
+native test host	deb	dmsetup	host-managed	2:1.02.205-2
+native test host	deb	docker-cli	host-managed	26.1.5+dfsg1-9+deb13u1+b1
+native test host	deb	docker-compose	host-managed	2.26.1-4
+native test host	deb	docker.io	host-managed	26.1.5+dfsg1-9+deb13u1+b1
+native test host	deb	dosfstools	host-managed	4.2-1.2
+native test host	deb	dpkg	host-managed	1.22.22
+native test host	deb	dracut-install	host-managed	106-6
+native test host	deb	e2fsprogs	host-managed	1.47.2-3+b12
+native test host	deb	eject	host-managed	2.41.5-0+deb13u1
+native test host	deb	ethtool	host-managed	1:6.14.2-1
+native test host	deb	fdisk	host-managed	2.41.5-0+deb13u1
+native test host	deb	file	host-managed	1:5.46-5
+native test host	deb	findutils	host-managed	4.10.0-3
+native test host	deb	gcc-14-base:arm64	host-managed	14.2.0-19
+native test host	deb	gdisk	host-managed	1.0.10-2+b1
+native test host	deb	genisoimage	host-managed	9:1.1.11-4
+native test host	deb	gettext-base	host-managed	0.23.1-2
+native test host	deb	gpg	host-managed	2.4.7-21+deb13u1+b5
+native test host	deb	gpgconf	host-managed	2.4.7-21+deb13u1+b5
+native test host	deb	grep	host-managed	3.11-4+b1
+native test host	deb	groff-base	host-managed	1.23.0-9
+native test host	deb	grub-cloud-arm64	host-managed	0.1.1
+native test host	deb	grub-common	host-managed	2.12-9+deb13u2
+native test host	deb	grub-efi-arm64-bin	host-managed	2.12-9+deb13u2
+native test host	deb	grub-efi-arm64-signed	host-managed	1+2.12+9+deb13u2
+native test host	deb	grub-efi-arm64-unsigned	host-managed	2.12-9+deb13u2
+native test host	deb	grub2-common	host-managed	2.12-9+deb13u2
+native test host	deb	gzip	host-managed	1.13-1+deb13u1
+native test host	deb	hostname	host-managed	3.25
+native test host	deb	init	host-managed	1.69~deb13u1
+native test host	deb	init-system-helpers	host-managed	1.69~deb13u1
+native test host	deb	initramfs-tools	host-managed	0.148.4
+native test host	deb	initramfs-tools-bin	host-managed	0.148.4
+native test host	deb	initramfs-tools-core	host-managed	0.148.4
+native test host	deb	iproute2	host-managed	6.15.0-1
+native test host	deb	iptables	host-managed	1.8.11-2
+native test host	deb	iputils-ping	host-managed	3:20240905-3
+native test host	deb	klibc-utils	host-managed	2.0.14-1
+native test host	deb	kmod	host-managed	34.2-2
+native test host	deb	less	host-managed	668-1
+native test host	deb	libacl1:arm64	host-managed	2.3.2-2+b1
+native test host	deb	libaio1t64:arm64	host-managed	0.3.113-8+b1
+native test host	deb	libapparmor1:arm64	host-managed	4.1.0-1
+native test host	deb	libapt-pkg7.0:arm64	host-managed	3.0.3
+native test host	deb	libassuan9:arm64	host-managed	3.0.2-2
+native test host	deb	libatomic1:arm64	host-managed	14.2.0-19
+native test host	deb	libattr1:arm64	host-managed	1:2.5.2-3
+native test host	deb	libaudit-common	host-managed	1:4.0.2-2+deb13u1
+native test host	deb	libaudit1:arm64	host-managed	1:4.0.2-2+deb13u1
+native test host	deb	libblkid1:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libbpf1:arm64	host-managed	1:1.5.0-3
+native test host	deb	libbrotli1:arm64	host-managed	1.1.0-2+deb13u1
+native test host	deb	libbsd0:arm64	host-managed	0.12.2-2
+native test host	deb	libbz2-1.0:arm64	host-managed	1.0.8-6
+native test host	deb	libc-bin	host-managed	2.41-12+deb13u4
+native test host	deb	libc-l10n	host-managed	2.41-12+deb13u4
+native test host	deb	libc6:arm64	host-managed	2.41-12+deb13u4
+native test host	deb	libcap-ng0:arm64	host-managed	0.8.5-4+b1
+native test host	deb	libcap2:arm64	host-managed	1:2.75-10+deb13u1+b3
+native test host	deb	libcap2-bin	host-managed	1:2.75-10+deb13u1+b3
+native test host	deb	libcbor0.10:arm64	host-managed	0.10.2-2
+native test host	deb	libcom-err2:arm64	host-managed	1.47.2-3+b12
+native test host	deb	libcrypt1:arm64	host-managed	1:4.4.38-1
+native test host	deb	libcurl4t64:arm64	host-managed	8.14.1-2+deb13u7
+native test host	deb	libdb5.3t64:arm64	host-managed	5.3.28+dfsg2-9
+native test host	deb	libdbus-1-3:arm64	host-managed	1.16.2-2
+native test host	deb	libdebconfclient0:arm64	host-managed	0.280
+native test host	deb	libdevmapper1.02.1:arm64	host-managed	2:1.02.205-2
+native test host	deb	libduktape207:arm64	host-managed	2.7.0-2+b2
+native test host	deb	libedit2:arm64	host-managed	3.1-20250104-1
+native test host	deb	libefiboot1t64:arm64	host-managed	38-3.1+b1
+native test host	deb	libefivar1t64:arm64	host-managed	38-3.1+b1
+native test host	deb	libelf1t64:arm64	host-managed	0.192-4
+native test host	deb	libexpat1:arm64	host-managed	2.9.0-1~deb13u1
+native test host	deb	libext2fs2t64:arm64	host-managed	1.47.2-3+b12
+native test host	deb	libfdisk1:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libffi8:arm64	host-managed	3.4.8-2
+native test host	deb	libfido2-1:arm64	host-managed	1.15.0-1+b1
+native test host	deb	libfreetype6:arm64	host-managed	2.13.3+dfsg-1+deb13u1
+native test host	deb	libfstrm0:arm64	host-managed	0.6.1-1+b3
+native test host	deb	libfuse3-4:arm64	host-managed	3.17.2-3
+native test host	deb	libgcc-s1:arm64	host-managed	14.2.0-19
+native test host	deb	libgcrypt20:arm64	host-managed	1.11.0-7+deb13u1
+native test host	deb	libgdbm-compat4t64:arm64	host-managed	1.24-2
+native test host	deb	libgdbm6t64:arm64	host-managed	1.24-2
+native test host	deb	libglib2.0-0t64:arm64	host-managed	2.84.4-3~deb13u5
+native test host	deb	libgmp10:arm64	host-managed	2:6.3.0+dfsg-3
+native test host	deb	libgnutls30t64:arm64	host-managed	3.8.9-3+deb13u4
+native test host	deb	libgpg-error0:arm64	host-managed	1.51-4
+native test host	deb	libgpm2:arm64	host-managed	1.20.7-11+b2
+native test host	deb	libgssapi-krb5-2:arm64	host-managed	1.21.3-5+deb13u1
+native test host	deb	libhogweed6t64:arm64	host-managed	3.10.1-1
+native test host	deb	libicu76:arm64	host-managed	76.1-4
+native test host	deb	libidn2-0:arm64	host-managed	2.3.8-2
+native test host	deb	libio-pty-perl	host-managed	1:1.20-1+b3
+native test host	deb	libip4tc2:arm64	host-managed	1.8.11-2
+native test host	deb	libip6tc2:arm64	host-managed	1.8.11-2
+native test host	deb	libipc-run-perl	host-managed	20231003.0-2
+native test host	deb	libjemalloc2:arm64	host-managed	5.3.0-3
+native test host	deb	libjson-c5:arm64	host-managed	0.18+ds-1
+native test host	deb	libjson-perl	host-managed	4.10000-1
+native test host	deb	libk5crypto3:arm64	host-managed	1.21.3-5+deb13u1
+native test host	deb	libkeyutils1:arm64	host-managed	1.6.3-6
+native test host	deb	libklibc:arm64	host-managed	2.0.14-1
+native test host	deb	libkmod2:arm64	host-managed	34.2-2
+native test host	deb	libkrb5-3:arm64	host-managed	1.21.3-5+deb13u1
+native test host	deb	libkrb5support0:arm64	host-managed	1.21.3-5+deb13u1
+native test host	deb	libksba8:arm64	host-managed	1.6.7-2+b1
+native test host	deb	liblastlog2-2:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libldap2:arm64	host-managed	2.6.10+dfsg-1
+native test host	deb	libllvm19:arm64	host-managed	1:19.1.7-3+b1
+native test host	deb	liblmdb0:arm64	host-managed	0.9.31-1+b2
+native test host	deb	liblz4-1:arm64	host-managed	1.10.0-4
+native test host	deb	liblzf1:arm64	host-managed	3.6-4+b3
+native test host	deb	liblzma5:arm64	host-managed	5.8.1-1+deb13u2
+native test host	deb	libmagic-mgc	host-managed	1:5.46-5
+native test host	deb	libmagic1t64:arm64	host-managed	1:5.46-5
+native test host	deb	libmaxminddb0:arm64	host-managed	1.12.2-1
+native test host	deb	libmd0:arm64	host-managed	1.1.0-2+b1
+native test host	deb	libmnl0:arm64	host-managed	1.0.5-3
+native test host	deb	libmount1:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libncursesw6:arm64	host-managed	6.5+20250216-2
+native test host	deb	libnetfilter-conntrack3:arm64	host-managed	1.1.0-1
+native test host	deb	libnetplan1:arm64	host-managed	1.1.2-7
+native test host	deb	libnettle8t64:arm64	host-managed	3.10.1-1
+native test host	deb	libnewt0.52:arm64	host-managed	0.52.25-1
+native test host	deb	libnfnetlink0:arm64	host-managed	1.0.2-3
+native test host	deb	libnftnl11:arm64	host-managed	1.2.9-1
+native test host	deb	libnghttp2-14:arm64	host-managed	1.64.0-1.1+deb13u1
+native test host	deb	libnghttp3-9:arm64	host-managed	1.8.0-1
+native test host	deb	libnpth0t64:arm64	host-managed	1.8-3
+native test host	deb	libnss-myhostname:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libnss-resolve:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libnuma1:arm64	host-managed	2.0.19-1
+native test host	deb	libp11-kit0:arm64	host-managed	0.25.5-3
+native test host	deb	libpam-modules:arm64	host-managed	1.7.0-5
+native test host	deb	libpam-modules-bin	host-managed	1.7.0-5
+native test host	deb	libpam-runtime	host-managed	1.7.0-5
+native test host	deb	libpam-systemd:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libpam0g:arm64	host-managed	1.7.0-5
+native test host	deb	libpcap0.8t64:arm64	host-managed	1.10.5-2
+native test host	deb	libpci3:arm64	host-managed	1:3.13.0-2
+native test host	deb	libpcre2-8-0:arm64	host-managed	10.46-1~deb13u3
+native test host	deb	libperl5.40:arm64	host-managed	5.40.1-6+deb13u1
+native test host	deb	libpipeline1:arm64	host-managed	1.5.8-1
+native test host	deb	libpng16-16t64:arm64	host-managed	1.6.48-1+deb13u6
+native test host	deb	libpolkit-agent-1-0:arm64	host-managed	126-2
+native test host	deb	libpolkit-gobject-1-0:arm64	host-managed	126-2
+native test host	deb	libpopt0:arm64	host-managed	1.19+dfsg-2
+native test host	deb	libpq5:arm64	host-managed	17.12-0+deb13u1
+native test host	deb	libproc2-0:arm64	host-managed	2:4.0.4-9
+native test host	deb	libprotobuf-c1:arm64	host-managed	1.5.1-1
+native test host	deb	libpsl5t64:arm64	host-managed	0.21.2-1.1+b1
+native test host	deb	libpython3-stdlib:arm64	host-managed	3.13.5-1
+native test host	deb	libpython3.13-minimal:arm64	host-managed	3.13.5-2+deb13u5
+native test host	deb	libpython3.13-stdlib:arm64	host-managed	3.13.5-2+deb13u5
+native test host	deb	libreadline8t64:arm64	host-managed	8.2-6
+native test host	deb	librtmp1:arm64	host-managed	2.4+20151223.gitfa8646d.1-2+b5
+native test host	deb	libsasl2-2:arm64	host-managed	2.1.28+dfsg1-9
+native test host	deb	libsasl2-modules-db:arm64	host-managed	2.1.28+dfsg1-9
+native test host	deb	libseccomp2:arm64	host-managed	2.6.0-2
+native test host	deb	libselinux1:arm64	host-managed	3.8.1-1
+native test host	deb	libsemanage-common	host-managed	3.8.1-1
+native test host	deb	libsemanage2:arm64	host-managed	3.8.1-1
+native test host	deb	libsepol2:arm64	host-managed	3.8.1-1
+native test host	deb	libslang2:arm64	host-managed	2.3.3-5+b2
+native test host	deb	libsmartcols1:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libsodium23:arm64	host-managed	1.0.18-1+deb13u1
+native test host	deb	libsqlite3-0:arm64	host-managed	3.46.1-7+deb13u2
+native test host	deb	libss2:arm64	host-managed	1.47.2-3+b12
+native test host	deb	libssh2-1t64:arm64	host-managed	1.11.1-1+deb13u2
+native test host	deb	libssl3t64:arm64	host-managed	3.5.7-1~deb13u3
+native test host	deb	libstdc++6:arm64	host-managed	14.2.0-19
+native test host	deb	libsystemd-shared:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libsystemd0:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libtasn1-6:arm64	host-managed	4.20.0-2+deb13u1
+native test host	deb	libtext-charwidth-perl:arm64	host-managed	0.04-11+b4
+native test host	deb	libtext-wrapi18n-perl	host-managed	0.06-10
+native test host	deb	libtinfo6:arm64	host-managed	6.5+20250216-2
+native test host	deb	libtirpc-common	host-managed	1.3.6+ds-1
+native test host	deb	libtirpc3t64:arm64	host-managed	1.3.6+ds-1
+native test host	deb	libuchardet0:arm64	host-managed	0.0.8-1+b2
+native test host	deb	libudev1:arm64	host-managed	257.13-1~deb13u1
+native test host	deb	libunistring5:arm64	host-managed	1.3-2
+native test host	deb	liburcu8t64:arm64	host-managed	0.15.2-2
+native test host	deb	liburing2:arm64	host-managed	2.9-1
+native test host	deb	libuuid1:arm64	host-managed	2.41.5-0+deb13u1
+native test host	deb	libuv1t64:arm64	host-managed	1.50.0-2
+native test host	deb	libwrap0:arm64	host-managed	7.6.q-36
+native test host	deb	libwtmpdb0:arm64	host-managed	0.73.0-3+deb13u1
+native test host	deb	libxml2:arm64	host-managed	2.12.7+dfsg+really2.9.14-2.1+deb13u3
+native test host	deb	libxslt1.1:arm64	host-managed	1.1.35-1.2+deb13u3
+native test host	deb	libxtables12:arm64	host-managed	1.8.11-2
+native test host	deb	libxxhash0:arm64	host-managed	0.8.3-2
+native test host	deb	libyaml-0-2:arm64	host-managed	0.2.5-2
+native test host	deb	libz3-4:arm64	host-managed	4.13.3-1
+native test host	deb	libzstd1:arm64	host-managed	1.5.7+dfsg-1
+native test host	deb	linux-base	host-managed	4.12.1
+native test host	deb	linux-image-6.12.115+deb13.1-cloud-arm64	host-managed	6.12.115-2
+native test host	deb	linux-image-cloud-arm64	host-managed	6.12.115-2
+native test host	deb	linux-sysctl-defaults	host-managed	4.12.1
+native test host	deb	locales	host-managed	2.41-12+deb13u4
+native test host	deb	login	host-managed	1:4.16.0-2+really2.41.5-0+deb13u1
+native test host	deb	login.defs	host-managed	1:4.17.4-2
+native test host	deb	logsave	host-managed	1.47.2-3+b12
+native test host	deb	lsb-release	host-managed	12.1-1
+native test host	deb	man-db	host-managed	2.13.1-1
+native test host	deb	manpages	host-managed	6.9.1-1
+native test host	deb	mawk	host-managed	1.3.4.20250131-1
+native test host	deb	media-types	host-managed	13.0.0
+native test host	deb	mokutil	host-managed	0.7.2-1
+native test host	deb	mount	host-managed	2.41.5-0+deb13u1
+native test host	deb	nano	host-managed	8.4-1+deb13u1
+native test host	deb	ncurses-base	host-managed	6.5+20250216-2
+native test host	deb	ncurses-bin	host-managed	6.5+20250216-2
+native test host	deb	netbase	host-managed	6.5
+native test host	deb	netcat-openbsd	host-managed	1.229-1
+native test host	deb	netplan-generator	host-managed	1.1.2-7
+native test host	deb	netplan.io	host-managed	1.1.2-7
+native test host	deb	nginx	host-managed	1.26.3-3+deb13u11
+native test host	deb	nginx-common	host-managed	1.26.3-3+deb13u11
+native test host	deb	openssh-client	host-managed	1:10.0p1-7+deb13u4
+native test host	deb	openssh-server	host-managed	1:10.0p1-7+deb13u4
+native test host	deb	openssh-sftp-server	host-managed	1:10.0p1-7+deb13u4
+native test host	deb	openssl	host-managed	3.5.7-1~deb13u3
+native test host	deb	openssl-provider-legacy	host-managed	3.5.7-1~deb13u3
+native test host	deb	passwd	host-managed	1:4.17.4-2
+native test host	deb	pci.ids	host-managed	0.0~2025.06.09-1
+native test host	deb	pciutils	host-managed	1:3.13.0-2
+native test host	deb	perl	host-managed	5.40.1-6+deb13u1
+native test host	deb	perl-base	host-managed	5.40.1-6+deb13u1
+native test host	deb	perl-modules-5.40	host-managed	5.40.1-6+deb13u1
+native test host	deb	polkitd	host-managed	126-2
+native test host	deb	postgresql-16	host-managed	16.16-1.pgdg13+1
+native test host	deb	postgresql-17	host-managed	17.12-0+deb13u1
+native test host	deb	postgresql-client-16	host-managed	16.16-1.pgdg13+1
+native test host	deb	postgresql-client-17	host-managed	17.12-0+deb13u1
+native test host	deb	postgresql-client-common	host-managed	278+deb13u1
+native test host	deb	postgresql-common	host-managed	278+deb13u1
+native test host	deb	postgresql-common-dev	host-managed	278+deb13u1
+native test host	deb	procps	host-managed	2:4.0.4-9
+native test host	deb	psmisc	host-managed	23.7-2
+native test host	deb	python-apt-common	host-managed	3.0.0
+native test host	deb	python3	host-managed	3.13.5-1
+native test host	deb	python3-apt	host-managed	3.0.0
+native test host	deb	python3-attr	host-managed	25.3.0-1
+native test host	deb	python3-bcrypt	host-managed	4.2.0-2.1+b1
+native test host	deb	python3-blinker	host-managed	1.9.0-1
+native test host	deb	python3-certifi	host-managed	2025.1.31+ds-1
+native test host	deb	python3-cffi-backend:arm64	host-managed	1.17.1-3
+native test host	deb	python3-chardet	host-managed	5.2.0+dfsg-2
+native test host	deb	python3-charset-normalizer	host-managed	3.4.2-1
+native test host	deb	python3-configobj	host-managed	5.0.9-1
+native test host	deb	python3-cryptography	host-managed	43.0.0-3+deb13u1
+native test host	deb	python3-dbus	host-managed	1.4.0-1
+native test host	deb	python3-debconf	host-managed	1.5.91
+native test host	deb	python3-debian	host-managed	1.0.1
+native test host	deb	python3-debianbts	host-managed	4.1.1
+native test host	deb	python3-distro	host-managed	1.9.0-1
+native test host	deb	python3-distro-info	host-managed	1.13
+native test host	deb	python3-idna	host-managed	3.10-1+deb13u1
+native test host	deb	python3-jinja2	host-managed	3.1.6-1
+native test host	deb	python3-json-pointer	host-managed	2.4-3
+native test host	deb	python3-jsonpatch	host-managed	1.32-5
+native test host	deb	python3-jsonschema	host-managed	4.19.2-6
+native test host	deb	python3-jsonschema-specifications	host-managed	2023.12.1-2
+native test host	deb	python3-jwt	host-managed	2.10.1-2+deb13u1
+native test host	deb	python3-markupsafe	host-managed	2.1.5-1+b4
+native test host	deb	python3-minimal	host-managed	3.13.5-1
+native test host	deb	python3-netplan	host-managed	1.1.2-7
+native test host	deb	python3-oauthlib	host-managed	3.2.2-3
+native test host	deb	python3-pip-whl	host-managed	25.1.1+dfsg-1
+native test host	deb	python3-referencing	host-managed	0.36.2-1
+native test host	deb	python3-reportbug	host-managed	13.2.0
+native test host	deb	python3-requests	host-managed	2.32.3+dfsg-5+deb13u1
+native test host	deb	python3-rpds-py	host-managed	0.21.0-2+b1
+native test host	deb	python3-setuptools-whl	host-managed	78.1.1-0.1
+native test host	deb	python3-urllib3	host-managed	2.3.0-3+deb13u2
+native test host	deb	python3-venv	host-managed	3.13.5-1
+native test host	deb	python3-yaml	host-managed	6.0.2-1+b2
+native test host	deb	python3.13	host-managed	3.13.5-2+deb13u5
+native test host	deb	python3.13-minimal	host-managed	3.13.5-2+deb13u5
+native test host	deb	python3.13-venv	host-managed	3.13.5-2+deb13u5
+native test host	deb	qemu-utils	host-managed	1:10.0.13+ds-0+deb13u1
+native test host	deb	readline-common	host-managed	8.2-6
+native test host	deb	redis-server	host-managed	5:8.0.2-3+deb13u3
+native test host	deb	redis-tools	host-managed	5:8.0.2-3+deb13u3
+native test host	deb	reportbug	host-managed	13.2.0
+native test host	deb	rsync	host-managed	3.5.0+ds1-0+deb13u2
+native test host	deb	runc	host-managed	1.1.15+ds1-2+deb13u1
+native test host	deb	runit-helper	host-managed	2.16.4
+native test host	deb	screen	host-managed	4.9.1-3
+native test host	deb	sed	host-managed	4.9-2+deb13u1
+native test host	deb	sensible-utils	host-managed	0.0.25
+native test host	deb	sgml-base	host-managed	1.31+nmu1
+native test host	deb	shim-helpers-arm64-signed	host-managed	1+16.1+2~deb13u1
+native test host	deb	shim-signed:arm64	host-managed	1.51~1+deb13u1+16.1-2~deb13u1
+native test host	deb	shim-signed-common	host-managed	1.51~1+deb13u1+16.1-2~deb13u1
+native test host	deb	shim-unsigned:arm64	host-managed	16.1-2~deb13u1
+native test host	deb	socat	host-managed	1.8.0.3-1+deb13u1
+native test host	deb	sqv	host-managed	1.3.0-3+b2
+native test host	deb	ssh-import-id	host-managed	5.10-3
+native test host	deb	ssl-cert	host-managed	1.1.3
+native test host	deb	sudo	host-managed	1.9.16p2-3+deb13u2
+native test host	deb	systemd	host-managed	257.13-1~deb13u1
+native test host	deb	systemd-resolved	host-managed	257.13-1~deb13u1
+native test host	deb	systemd-sysv	host-managed	257.13-1~deb13u1
+native test host	deb	systemd-timesyncd	host-managed	257.13-1~deb13u1
+native test host	deb	sysvinit-utils	host-managed	3.14-4
+native test host	deb	tar	host-managed	1.35+dfsg-3.1
+native test host	deb	tcpdump	host-managed	4.99.5-2
+native test host	deb	tini	host-managed	0.19.0-3+b8
+native test host	deb	traceroute	host-managed	1:2.1.6-1
+native test host	deb	tzdata	host-managed	2026f-0+deb13u1
+native test host	deb	ucf	host-managed	3.0052
+native test host	deb	udev	host-managed	257.13-1~deb13u1
+native test host	deb	unattended-upgrades	host-managed	2.12
+native test host	deb	util-linux	host-managed	2.41.5-0+deb13u1
+native test host	deb	uuid-runtime	host-managed	2.41.5-0+deb13u1
+native test host	deb	vim	host-managed	2:9.1.1230-2+deb13u1
+native test host	deb	vim-common	host-managed	2:9.1.1230-2+deb13u1
+native test host	deb	vim-runtime	host-managed	2:9.1.1230-2+deb13u1
+native test host	deb	vim-tiny	host-managed	2:9.1.1230-2+deb13u1
+native test host	deb	wget	host-managed	1.25.0-2
+native test host	deb	whiptail	host-managed	0.52.25-1
+native test host	deb	xml-core	host-managed	0.19
+native test host	deb	xz-utils	host-managed	5.8.1-1+deb13u2
+native test host	deb	zlib1g:arm64	host-managed	1:1.3.dfsg+really1.3.1-1+b1
+native test host	deb	zstd	host-managed	1.5.7+dfsg-1

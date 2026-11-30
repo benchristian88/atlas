@@ -1,6 +1,6 @@
 # Authentication, access control, and administration
 
-This document defines the Atlas MVP security boundary. It is the implementation
+This document defines the Atlas security boundary. It is the implementation
 contract for database-backed users, explicit permissions, customer/site scope,
 administrative reference data, and audit history.
 
@@ -30,6 +30,11 @@ sequenceDiagram
     W->>A: POST login (credentials included)
     A->>D: Load active user by normalized email
     A->>A: Verify password hash
+    opt Account has local MFA enabled
+        A-->>B: Scoped MFA challenge cookie (no session)
+        B->>A: Verify TOTP or one-time recovery code
+        A->>D: Consume factor/attempt atomically
+    end
     A->>D: Record login audit event
     A-->>B: HttpOnly, SameSite=Lax session cookie
     B->>A: Scoped API request with cookie
@@ -45,7 +50,17 @@ dummy hash verification to reduce account-enumeration timing differences.
 
 The browser session is an expiring signed value stored only in the
 `atlas_session` cookie. The cookie is `HttpOnly`, `SameSite=Lax`, scoped to `/`,
-and `Secure` when `AUTH_COOKIE_SECURE=true`. Browser requests use credentials;
+and `Secure` when `AUTH_COOKIE_SECURE=true`. Both fresh installers default to `auto`, which
+sets Secure according to the trusted ASGI request scheme: direct HTTP omits it,
+HTTPS through an allowlisted external proxy includes it. Explicit `true`/`false`
+remain supported and existing native policies are preserved on upgrade. Bundled ingress replaces public
+forwarding headers and accepts protocol headers only from `ATLAS_TRUSTED_PROXIES`.
+API Uvicorn trusts its unpublished Compose network; publishing it directly with
+that trust setting is unsupported. Native Uvicorn trusts only loopback nginx; its service command
+enforces loopback binding and forwarding trust even if EnvironmentFile supplies
+broader values. Application cookie code never reads raw
+forwarded headers. Host, Origin, HttpOnly, SameSite and token checks are retained.
+Browser requests use credentials;
 the web application does not copy a bearer token into `localStorage`, React
 state, logs, or URLs.
 
@@ -53,7 +68,22 @@ The session contains the user's session-version claim. Authentication reloads
 the user and rejects a disabled account or a version mismatch. Logout and a
 successful password change increment `users.session_version`, so previously
 issued sessions for that account stop working even if their signed expiry has
-not passed. Rotating `AUTH_SECRET_KEY` invalidates every signed session.
+not passed. Rotating `AUTH_SECRET_KEY` invalidates every signed session at
+verification. Failed-login lockout applies to password authentication.
+
+Integration mutation checkpoints use the immutable claims verified at request
+entry. Atlas retains the originating user ID, session version, token ID,
+expiry and restore epoch in request memory and carries those claims into the
+transaction worker. The checkpoint uses the same session validator as request
+entry to compare expiry, restore epoch and current account state. A missing or
+inactive account, a version or epoch mismatch, and an expired session all
+return `401 Authentication required` with `WWW-Authenticate: Bearer`. Atlas
+applies the mandatory password change restriction and evaluates current grants
+for the operation. Reusing verified claims keeps the signed credential at
+request entry. The checkpoint reads current account and restore state from
+PostgreSQL while account administration stays independent of the writer's
+transaction. See the
+[Integration write boundary](integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md#integration-saves-and-package-lifecycle).
 
 An account marked `force_password_change` is restricted to `/api/auth/me`, profile,
 password-change, logout, and the read-only `/api/context` selector until the
@@ -64,40 +94,67 @@ permission-protected application routes continue to return `403`. A profile
 update can change `display_name`; it cannot change email, roles, scopes, active
 state, or session version through mass assignment.
 
-## Bootstrap administrator
+## Local two-factor authentication
 
-`scripts.seed_admin` is an idempotent first-user bootstrap, not a recurring
-credential seed:
+Profile supports optional local TOTP enrollment, local QR/manual setup, 12
+one-time recovery codes, replacement, regeneration and disable. Password-only
+authentication for an enrolled account receives a separate five-minute scoped
+challenge; only valid MFA issues the normal session. PostgreSQL user-row locks
+serialize confirmation, replay protection and code consumption. Seeds use AES-GCM
+with independent `ATLAS_DATA_ENCRYPTION_KEY` bootstrap material. Global Master
+Administrators can reset another account; local management supplies confirmed
+break-glass reset without changing passwords. See [MFA security contracts](local-two-factor-authentication.md)
+and [deployment/recovery commands](../deployment/mfa.md).
 
-1. If any user exists, exit successfully without changing users, passwords,
-   roles, or assignments.
-2. If the users table is empty and all bootstrap values are absent, exit
-   successfully without creating an account.
-3. If only some values are present, or a value fails email/password/name
-   validation, fail with a safe configuration error.
-4. If the table is empty and all values are valid, create one active user with a
-   password hash and `force_password_change=true`.
-5. Ensure the protected Master Administrator role exists and assign it globally
-   to the new user.
-6. If no customer exists, create the starter `Home / Homelab` context; never add
-   it to an installation that already has customer data.
+## Secure first-run setup
 
-The variables are `ATLAS_BOOTSTRAP_ADMIN_EMAIL`,
-`ATLAS_BOOTSTRAP_ADMIN_PASSWORD`, and `ATLAS_BOOTSTRAP_ADMIN_NAME`. Operators
-remove them after the first password change. They never overwrite a password
-and cannot be used to recover an existing account.
+The singleton `installation_state` row is the durable first-run boundary. A
+migration marks any database containing users INITIALISED; an empty database
+starts UNINITIALISED. Removing or disabling users never reopens initialized
+state. A defensive user-existence check also closes setup if a legacy account
+appears before the marker is written.
 
-For upgrade compatibility, the deprecated `ATLAS_ADMIN_EMAIL`,
-`ATLAS_ADMIN_PASSWORD`, and `ATLAS_ADMIN_DISPLAY_NAME` group is consulted only
-when the users table is empty and the preferred group is absent. It emits a
-warning and enters the exact same one-time flow. Existing users cause an early
-no-op before either group is interpreted, so a stale environment password is
-never a live credential or reset path.
+The local `python -m scripts.setup_code reset` command creates a human-enterable
+100-bit random code (five groups of four characters, from a 32-character
+alphabet without I/O/0/1). Only its Argon2 verifier is stored. Reset refuses on
+initialized installations and has no force override or HTTP equivalent.
+Installation and reset print the raw code once to the local terminal; startup
+and HTTP responses do not print it.
 
-System permissions, built-in roles, and managed system types are seeded
-idempotently and separately from this one-time user bootstrap. Startup may add a
-missing protected definition introduced by a release, but does not overwrite
-operator-editable records.
+`/setup` verifies the code through `POST /api/setup/verify` and clears the input
+immediately. The API issues a separate ten-minute `atlas_setup` HttpOnly,
+SameSite=Lax cookie scoped to `/api/setup`, using the deployment Secure policy.
+Its signed audience is `atlas-setup`, so it cannot authenticate normal API
+requests. A generation claim invalidates all authorizations on reset. Five
+failed verifications lock verification globally for fifteen minutes; counters
+and lockout are serialized in PostgreSQL across API processes. A local reset
+also clears the lockout. Unapproved browser Origins are rejected by the same
+request-forgery middleware used for normal authentication.
+
+`POST /api/setup/administrator` requires this authorization and normal
+email/name/password validation (12–1024 characters and matching confirmation).
+The singleton row lock serializes verification, reset and initialization. User,
+global Master Administrator assignment, the existing Home/Homelab starter
+context when context-free, initialization marker, verifier deletion, and safe
+audit event commit atomically. No normal user session is issued: the browser
+opens sign in. Initialized installations reject setup mutations independently
+of the UI. Encrypted backup/restore provides setup-authorized encrypted restoration; it restores
+existing accounts without creating an administrator. See [encrypted backup/restore security and recovery](encrypted-backup-restore.md).
+
+`ATLAS_BOOTSTRAP_ADMIN_*` and `ATLAS_ADMIN_*` credential seeding is retired.
+The compatibility `scripts.seed_admin` command now only delegates to protected
+system-definition seeding. It cannot create or reset a user. Tests can seed
+ordinary database fixtures without running production installers.
+
+## Session lifetime
+
+`auth.session_minutes` is an ordinary non-sensitive System Setting, seeded at
+480 minutes, validated as an integer from 1 to 10080. Global
+`system_settings.manage` permission is required to read/change it. Login and
+password-change session issuance read it from PostgreSQL; absent rows use 480.
+Changes affect newly issued tokens and cookie lifetimes, not already-issued
+expiry claims. `AUTH_SESSION_MINUTES` is ignored and removed from supported
+environment templates. Signing secrets stay outside PostgreSQL.
 
 ## Permissions and role assignments
 
@@ -168,7 +225,7 @@ ownership. The web client sends the preference as `X-Atlas-Customer-ID` and
 `X-Atlas-Site-ID`; the central context dependency rejects a mismatched site,
 stale ID, or scope the current assignments do not cover.
 
-C2.4 treats the selected Site as a viewpoint for opt-in graph/analysis reads.
+Operational views treat the selected Site as a viewpoint for opt-in graph/analysis reads.
 It retains the selected Customer and per-entity/per-edge permissions, and can
 include directly relevant authorized cross-site providers of customer-wide
 Services. This does not widen any assignment. Customer-wide form mutations
@@ -198,13 +255,39 @@ Administration routes use the same policy layer as inventory routes:
   last-master invariant cannot be bypassed with direct IDs.
 - Customer/site deletion is allowed only when no dependent records would be
   orphaned. Used records are deactivated instead of cascaded away.
+  DELETE returns the same `404 {"detail":"Record not found"}` for missing and
+  out-of-scope targets; missing manage permission still returns `403`. Existing
+  guards and restricting parent foreign keys return the same non-disclosing
+  `409` explanation: other records or retained history depend on the Customer or
+  Site, and **Status → Inactive** preserves it. Dependency categories, names,
+  counts and identifiers are not disclosed. The database remains the final
+  safeguard against a dependency committed after the application checks;
+  refusal rolls back the deletion and its audit event. Other database errors
+  retain their existing handling. Internal retained Service/Business Function
+  reference checks run before deletion's audit-FK cleanup can encounter a
+  tombstone immutability trigger; these references already block deletion in
+  PostgreSQL. Successful unused-record deletion remains
+  `204`, with audit snapshots retained and no dependency cleanup or cascade.
 - Audit APIs are read-only and require `audit.view`.
 - Sensitive system-setting values are redacted on read, require global
   `system_settings.manage` to change, and produce a safe audit summary.
 
 ## Managed types and lifecycle
 
-Asset and relationship types are global reference data in the MVP. Their
+Global Service Type, Criticality and Relationship Type definitions retain their
+definition-view permissions. Their API `in_use_count` fields aggregate only
+operational rows authorised by the requester's read permissions and
+Customer/Site grants, before counting in SQL. Service usage follows the Service
+list's active-context restrictions, including its customer-wide Service rule;
+archived Services retain usage and deleted tombstones are excluded. Relationship
+usage requires the family's read permission and both endpoints' entity-read
+permissions. Typed relationships also require access to the relationship's own
+Customer/Site scope. Overlapping grants do not multiply usage. Definition-only
+readers receive zero counts without needing operational context access.
+An unavailable selected context yields zero usage without hiding the global
+definitions; context validation on operational routes remains unchanged.
+
+Asset and relationship types are global reference data in the beta. Their
 stable `key` is stored by existing inventory and does not change when an
 administrator edits the display name. A type can be deleted only when it is
 neither system-defined nor referenced. A referenced or retired type can be
@@ -219,7 +302,7 @@ further constrain valid endpoint asset types.
 
 Custom fields use definitions, optional dropdown choices, applicability rows,
 and typed per-asset values rather than arbitrary columns or an unvalidated JSON
-bag. The supported MVP types are single-line text, multiline text, number, date,
+bag. The supported field types are single-line text, multiline text, number, date,
 boolean, absolute HTTP/HTTPS URL, and dropdown.
 
 A global definition applies to every asset type. Type-specific applicability
@@ -257,12 +340,12 @@ retention should export events to an external append-only system.
 
 ## Security limitations and future extensions
 
-This MVP provides local password authentication, scoped RBAC, guarded reference
+Atlas provides local password authentication, scoped RBAC, guarded reference
 data, and an application audit trail. It does not yet provide SSO/OIDC/SAML,
-MFA, recovery codes, a self-service forgotten-password email flow, per-session
+a self-service forgotten-password email flow, per-session
 device management, or tamper-evident external audit retention. Role,
 assignment, and user identity tables leave room for an external issuer/subject
-and MFA state without changing inventory ownership.
+without changing inventory ownership. Optional local TOTP MFA uses the same scoped session and authorization boundary.
 
 `SameSite=Lax`, a narrow credentialed CORS allow-list, and rejection of an
 unapproved `Origin` on state-changing requests are the current browser
@@ -276,3 +359,17 @@ Customer-specific managed types/custom-field definitions, cross-site
 relationships, plugin-defined permissions, and uploaded icon storage are
 deliberately deferred. Adding them must preserve the central permission/scope
 policy rather than introducing route-specific trust shortcuts.
+
+## Restore session boundary
+
+Encrypted backup/restore retains the target signing key and regenerates internal `auth.restore_epoch`
+for every successful restore. Normal login cookies carry this generation in
+addition to the existing user session version. Old source/target cookies fail
+even when signing keys and version numbers collide. Setup verifier/generation,
+login challenges and pending enrollment are retired; active MFA is rewrapped to
+the target data key. The current TOTP time step is retired to prevent immediate
+code replay after a counter rewind. Backup needs global Master plus password;
+overwrite restore additionally requires an enabled account's current factor and
+explicit acknowledgement. Local management follows the existing protected host
+operator boundary. [encrypted backup/restore details](encrypted-backup-restore.md) document scoped
+progress cookies, maintenance and rollback.

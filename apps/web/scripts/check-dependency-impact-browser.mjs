@@ -33,7 +33,8 @@ try {
     await page.route("**/api/**", async route => {
       const request = route.request(), url = new URL(request.url()), path = url.pathname.replace(/^\/api/, "");
       let body = [];
-      if (path === "/auth/me") body = { id: id(99), display_name: "Fixture tester", email: "fixture@example.test", permissions: permissions.filter(p => canManage || p !== "service_dependencies.manage"), assignments: [{ scope_type: "global", permissions: permissions.filter(p => canManage || p !== "service_dependencies.manage") }] };
+      if (path === "/setup/status") body = { state: "INITIALISED" };
+      else if (path === "/auth/me") body = { id: id(99), display_name: "Fixture tester", email: "fixture@example.test", permissions: permissions.filter(p => canManage || p !== "service_dependencies.manage"), assignments: [{ scope_type: "global", permissions: permissions.filter(p => canManage || p !== "service_dependencies.manage") }] };
       else if (path === "/context") body = { customers: [customer], sites: [site], global_access: true, selected_customer_id: customer.id, selected_site_id: site.id };
       else if (request.method() === "POST" && path.endsWith("/dependency-groups")) {
         body = { ...request.postDataJSON(), id: `created-${changes.length}`, service_id: path.split("/")[2] }; groups.push(body); changes.push({ method: "POST", body });

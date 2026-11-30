@@ -1,0 +1,390 @@
+scope	package	baseline	candidate	latest advertised	latest interpreter constraint	before advisories	after advisories	upstream
+API / worker	aiohappyeyeballs	2.7.1	2.7.1	2.7.1	>=3.10		 	https://pypi.org/project/aiohappyeyeballs/
+API / worker	aiohttp	3.14.3	3.14.5	3.14.5	>=3.10	PYSEC-2026-4365 PYSEC-2026-4366 PYSEC-2026-4367 PYSEC-2026-4368 PYSEC-2026-4369 PYSEC-2026-4370 PYSEC-2026-4371 PYSEC-2026-4389 PYSEC-2026-4391 PYSEC-2026-4392 PYSEC-2026-4393 PYSEC-2026-4394 PYSEC-2026-4395 PYSEC-2026-4397 PYSEC-2026-4398 PYSEC-2026-4399 PYSEC-2026-4400		https://pypi.org/project/aiohttp/
+API / worker	aiosignal	1.4.0	1.4.0	1.4.0	>=3.9		 	https://pypi.org/project/aiosignal/
+API / worker	alembic	1.16.4	1.20.1	1.20.1	>=3.10		 	https://pypi.org/project/alembic/
+API / worker	annotated-doc		0.0.7	0.0.7	>=3.11		 	https://pypi.org/project/annotated-doc/
+API / worker	annotated-types	0.8.0	0.8.0	0.8.0	>=3.10		 	https://pypi.org/project/annotated-types/
+API / worker	anyio	4.15.0	4.16.0	4.16.0	>=3.10		 	https://pypi.org/project/anyio/
+API / worker	argon2-cffi	25.1.0	25.1.0	25.1.0	>=3.8		 	https://pypi.org/project/argon2-cffi/
+API / worker	argon2-cffi-bindings	26.1.0	26.2.0	26.2.0	>=3.10		 	https://pypi.org/project/argon2-cffi-bindings/
+API / worker	arrow	1.4.0	1.4.0	1.4.0	>=3.8		 	https://pypi.org/project/arrow/
+API / worker	atlas-connector-sdk	1.1.0	1.1.0	1.1.0 (vendored)				https://github.com/benchristian88/atlas-connector-sdk
+API / worker	attrs	26.1.0	26.1.0	26.1.0	>=3.9		 	https://pypi.org/project/attrs/
+API / worker	cffi	2.1.1	2.1.1	2.1.1	>=3.10		 	https://pypi.org/project/cffi/
+API / worker	click	8.5.0	8.5.1	8.5.1	>=3.10		 	https://pypi.org/project/click/
+API / worker	cryptography	46.0.5	50.0.2	50.0.2	!=3.9.0,!=3.9.1,>=3.9	GHSA-537c-gmf6-5ccf PYSEC-2026-35 PYSEC-2026-3552 PYSEC-2026-3553 PYSEC-2026-3554 PYSEC-2026-36		https://pypi.org/project/cryptography/
+API / worker	dnspython	2.8.0	2.9.2	2.9.2	>=3.11	CVE-2026-114605 CVE-2026-128089		https://pypi.org/project/dnspython/
+API / worker	email-validator	2.2.0	2.4.0	2.4.0	>=3.10		 	https://pypi.org/project/email-validator/
+API / worker	fastapi	0.116.1	0.165.0	0.165.0	>=3.11		 	https://pypi.org/project/fastapi/
+API / worker	fqdn	1.6.0	1.6.0	1.6.0	!=3.0.*,!=3.1.*,!=3.2.*,!=3.3.*,!=3.4.*,<4,>=2.7		 	https://pypi.org/project/fqdn/
+API / worker	frozenlist	1.8.0	1.8.0	1.8.0	>=3.9		 	https://pypi.org/project/frozenlist/
+API / worker	h11	0.16.0	0.16.0	0.16.0	>=3.8		 	https://pypi.org/project/h11/
+API / worker	httptools	0.8.0	0.9.0	0.9.0	>=3.9		 	https://pypi.org/project/httptools/
+API / worker	idna	3.19	3.20	3.20	>=3.9		 	https://pypi.org/project/idna/
+API / worker	isoduration	20.11.0	20.11.0	20.11.0	>=3.7		 	https://pypi.org/project/isoduration/
+API / worker	jsonpointer	3.2.1	3.12	3.12	>=3.10		 	https://pypi.org/project/jsonpointer/
+API / worker	jsonschema	4.25.1	4.26.0	4.26.0	>=3.10		 	https://pypi.org/project/jsonschema/
+API / worker	jsonschema-specifications	2025.9.1	2025.9.1	2025.9.1	>=3.9		 	https://pypi.org/project/jsonschema-specifications/
+API / worker	lark	1.3.1	1.3.1	1.3.1	>=3.8		 	https://pypi.org/project/lark/
+API / worker	mako	1.4.1	1.4.3	1.4.3	>=3.10		 	https://pypi.org/project/mako/
+API / worker	markupsafe	3.0.3	3.0.4	3.0.4	>=3.9		 	https://pypi.org/project/markupsafe/
+API / worker	multidict	6.8.0	7.2.1	7.2.1	>=3.11	PYSEC-2026-4244		https://pypi.org/project/multidict/
+API / worker	opentelemetry-api		1.45.2	1.45.2	>=3.10		 	https://pypi.org/project/opentelemetry-api/
+API / worker	pillow	12.3.0	13.0.0	13.0.0	>=3.11	CVE-2026-112390 CVE-2026-112391 CVE-2026-112393 CVE-2026-112395 CVE-2026-112399 CVE-2026-112400 CVE-2026-112401 CVE-2026-112404 CVE-2026-112406 CVE-2026-112891 CVE-2026-112892 CVE-2026-112893 CVE-2026-112894 CVE-2026-112895 CVE-2026-112897 CVE-2026-112899 CVE-2026-112900 CVE-2026-128066 CVE-2026-128067 CVE-2026-96638 CVE-2026-96640 CVE-2026-96778 GHSA-78g4-xqwv-q3g8 PYSEC-2026-4326 PYSEC-2026-4327 PYSEC-2026-4328 PYSEC-2026-4329 PYSEC-2026-4330 PYSEC-2026-4331 PYSEC-2026-4332 PYSEC-2026-4333 PYSEC-2026-4334 PYSEC-2026-4335 PYSEC-2026-4336 PYSEC-2026-4337 PYSEC-2026-4338 PYSEC-2026-4339 PYSEC-2026-4340 PYSEC-2026-4341 PYSEC-2026-4342 PYSEC-2026-4343 PYSEC-2026-4363		https://pypi.org/project/pillow/
+API / worker	propcache	0.5.2	0.5.4	0.5.4	>=3.10		 	https://pypi.org/project/propcache/
+API / worker	psycopg	3.2.13	3.3.9	3.3.9	>=3.10		 	https://pypi.org/project/psycopg/
+API / worker	psycopg-binary	3.2.13	3.3.9	3.3.9	>=3.10		 	https://pypi.org/project/psycopg-binary/
+API / worker	pwdlib	0.3.0	0.4.2	0.4.2	>=3.11		 	https://pypi.org/project/pwdlib/
+API / worker	pycparser	3.0	3.12	3.12	>=3.11		 	https://pypi.org/project/pycparser/
+API / worker	pydantic	2.13.5	2.14.4	2.14.4	>=3.10		 	https://pypi.org/project/pydantic/
+API / worker	pydantic-core	2.46.5	2.50.5	2.50.5	>=3.10		 	https://pypi.org/project/pydantic-core/
+API / worker	pyjwt	2.10.1	2.15.1	2.15.1	>=3.9	GHSA-pxh4-856f-4h89 PYSEC-2025-183 PYSEC-2026-120 PYSEC-2026-175 PYSEC-2026-176 PYSEC-2026-177 PYSEC-2026-178 PYSEC-2026-179 PYSEC-2026-4140 PYSEC-2026-4141 PYSEC-2026-4144 PYSEC-2026-4145 PYSEC-2026-4147 PYSEC-2026-4148 PYSEC-2026-4149 PYSEC-2026-4152 PYSEC-2026-4183		https://pypi.org/project/pyjwt/
+API / worker	pyotp	2.9.0	2.12.2	2.12.2	>=3.10		 	https://pypi.org/project/pyotp/
+API / worker	python-dateutil	2.9.0.post0	4.0.0	4.0.0	>=3.11		 	https://pypi.org/project/python-dateutil/
+API / worker	python-dotenv	1.2.3	1.2.4	1.2.4	>=3.10		 	https://pypi.org/project/python-dotenv/
+API / worker	pyyaml	6.0.3	6.0.4	6.0.4	>=3.10		 	https://pypi.org/project/pyyaml/
+API / worker	redis	6.4.0	6.4.0	8.2.0	>=3.11		 	https://pypi.org/project/redis/
+API / worker	referencing	0.37.0	0.37.0	0.37.0	>=3.10		 	https://pypi.org/project/referencing/
+API / worker	rfc3339-validator	0.1.4	0.1.4	0.1.4	>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*		 	https://pypi.org/project/rfc3339-validator/
+API / worker	rfc3986-validator	0.1.1	0.1.1	0.1.1	>=2.7, !=3.0.*, !=3.1.*, !=3.2.*, !=3.3.*, !=3.4.*		 	https://pypi.org/project/rfc3986-validator/
+API / worker	rfc3987-syntax	1.1.0	1.1.0	1.1.0	>=3.9		 	https://pypi.org/project/rfc3987-syntax/
+API / worker	rpds-py	2026.9.1	2026.9.1	2026.9.1	>=3.11		 	https://pypi.org/project/rpds-py/
+API / worker	six	1.17.0	1.17.0	1.17.0	!=3.0.*,!=3.1.*,!=3.2.*,>=2.7		 	https://pypi.org/project/six/
+API / worker	sqlalchemy	2.0.43	2.0.58	2.1.9	>=3.11		 	https://pypi.org/project/sqlalchemy/
+API / worker	starlette	0.47.3	1.10.0	1.10.0	>=3.11	PYSEC-2026-161 PYSEC-2026-1942 PYSEC-2026-2280 PYSEC-2026-2281 PYSEC-2026-248 PYSEC-2026-249		https://pypi.org/project/starlette/
+API / worker	typing-extensions	4.16.0	4.16.0	4.16.0	>=3.9		 	https://pypi.org/project/typing-extensions/
+API / worker	typing-inspection	0.4.4	0.4.5	0.4.5	>=3.10		 	https://pypi.org/project/typing-inspection/
+API / worker	tzdata	2026.5	2026.6	2026.6	>=2		 	https://pypi.org/project/tzdata/
+API / worker	uri-template	1.3.0	1.3.0	1.3.0	>=3.7		 	https://pypi.org/project/uri-template/
+API / worker	uvicorn	0.35.0	0.55.0	0.55.0	>=3.11		 	https://pypi.org/project/uvicorn/
+API / worker	uvloop	0.22.1	0.23.0	0.23.0	>=3.8.1		 	https://pypi.org/project/uvloop/
+API / worker	watchfiles	1.2.0	1.3.0	1.3.0	>=3.10		 	https://pypi.org/project/watchfiles/
+API / worker	webcolors	25.10.0	25.10.0	25.10.0	>=3.10		 	https://pypi.org/project/webcolors/
+API / worker	websockets	17.1	17.4	17.4	>=3.11		 	https://pypi.org/project/websockets/
+API / worker	yarl	1.24.5	1.25.1	1.25.1	>=3.10		 	https://pypi.org/project/yarl/
+Approved isolated runtime	ansible-core	2.19.7	2.19.7	2.22.0	>=3.13	PYSEC-2026-3458	PYSEC-2026-3458	https://pypi.org/project/ansible-core/
+Approved isolated runtime	ansible-runner	2.4.3	2.4.3	2.4.3	>=3.9		 	https://pypi.org/project/ansible-runner/
+Approved isolated runtime	atlas-connector-sdk	1.1.0	1.1.0	1.1.0 (vendored)				https://github.com/benchristian88/atlas-connector-sdk
+Approved isolated runtime	attrs	26.1.0	26.1.0	26.1.0	>=3.9		 	https://pypi.org/project/attrs/
+Approved isolated runtime	certifi	2026.7.22	2026.7.22	2026.11.20	>=3.7	PYSEC-2026-4320	PYSEC-2026-4320	https://pypi.org/project/certifi/
+Approved isolated runtime	cffi	2.1.1	2.1.1	2.1.1	>=3.10		 	https://pypi.org/project/cffi/
+Approved isolated runtime	charset-normalizer	3.5.2	3.5.2	3.5.3	>=3.7		 	https://pypi.org/project/charset-normalizer/
+Approved isolated runtime	cryptography	50.0.2	50.0.2	50.0.2	!=3.9.0,!=3.9.1,>=3.9		 	https://pypi.org/project/cryptography/
+Approved isolated runtime	idna	3.20	3.20	3.20	>=3.9		 	https://pypi.org/project/idna/
+Approved isolated runtime	jinja2	3.1.6	3.1.6	3.1.6	>=3.7		 	https://pypi.org/project/jinja2/
+Approved isolated runtime	jsonschema	4.25.1	4.25.1	4.26.0	>=3.10		 	https://pypi.org/project/jsonschema/
+Approved isolated runtime	jsonschema-specifications	2025.9.1	2025.9.1	2025.9.1	>=3.9		 	https://pypi.org/project/jsonschema-specifications/
+Approved isolated runtime	lockfile	0.12.2	0.12.2	0.12.2			 	https://pypi.org/project/lockfile/
+Approved isolated runtime	markupsafe	3.0.4	3.0.4	3.0.4	>=3.9		 	https://pypi.org/project/markupsafe/
+Approved isolated runtime	packaging	26.3	26.3	26.4	>=3.10		 	https://pypi.org/project/packaging/
+Approved isolated runtime	pexpect	4.9.0	4.9.0	4.9.0			 	https://pypi.org/project/pexpect/
+Approved isolated runtime	proxmoxer	2.3.0	2.3.0	2.3.0			 	https://pypi.org/project/proxmoxer/
+Approved isolated runtime	psutil	7.2.2	7.2.2	7.2.2	>=3.6		 	https://pypi.org/project/psutil/
+Approved isolated runtime	ptyprocess	0.7.0	0.7.0	0.7.0			 	https://pypi.org/project/ptyprocess/
+Approved isolated runtime	pycparser	3.11	3.11	3.12	>=3.11		 	https://pypi.org/project/pycparser/
+Approved isolated runtime	python-daemon	3.1.2	3.1.2	3.1.2	>=3.7		 	https://pypi.org/project/python-daemon/
+Approved isolated runtime	pyyaml	6.0.3	6.0.3	6.0.4	>=3.10		 	https://pypi.org/project/pyyaml/
+Approved isolated runtime	referencing	0.37.0	0.37.0	0.37.0	>=3.10		 	https://pypi.org/project/referencing/
+Approved isolated runtime	requests	2.34.2	2.34.2	2.34.2	>=3.10		 	https://pypi.org/project/requests/
+Approved isolated runtime	resolvelib	1.2.1	1.2.1	1.2.1	>=3.9		 	https://pypi.org/project/resolvelib/
+Approved isolated runtime	rpds-py	2026.9.1	2026.9.1	2026.9.1	>=3.11		 	https://pypi.org/project/rpds-py/
+Approved isolated runtime	typing-extensions	4.15.0	4.15.0	4.16.0	>=3.9		 	https://pypi.org/project/typing-extensions/
+Approved isolated runtime	urllib3	2.8.0	2.8.0	2.8.0	>=3.10		 	https://pypi.org/project/urllib3/
+CI actionlint build	github.com/bmatcuk/doublestar/v4		v4.10.0	version in reviewed upstream module graph				https://pkg.go.dev/github.com/bmatcuk/doublestar/v4
+CI actionlint build	github.com/clipperhouse/uax29/v2		v2.7.0	version in reviewed upstream module graph				https://pkg.go.dev/github.com/clipperhouse/uax29/v2
+CI actionlint build	github.com/fatih/color		v1.19.0	version in reviewed upstream module graph				https://pkg.go.dev/github.com/fatih/color
+CI actionlint build	github.com/mattn/go-colorable		v0.1.14	version in reviewed upstream module graph				https://pkg.go.dev/github.com/mattn/go-colorable
+CI actionlint build	github.com/mattn/go-isatty		v0.0.20	version in reviewed upstream module graph				https://pkg.go.dev/github.com/mattn/go-isatty
+CI actionlint build	github.com/mattn/go-runewidth		v0.0.21	version in reviewed upstream module graph				https://pkg.go.dev/github.com/mattn/go-runewidth
+CI actionlint build	github.com/mattn/go-shellwords		v1.0.12	version in reviewed upstream module graph				https://pkg.go.dev/github.com/mattn/go-shellwords
+CI actionlint build	github.com/robfig/cron/v3		v3.0.1	version in reviewed upstream module graph				https://pkg.go.dev/github.com/robfig/cron/v3
+CI actionlint build	go.yaml.in/yaml/v4		v4.0.0-rc.3	version in reviewed upstream module graph				https://pkg.go.dev/go.yaml.in/yaml/v4
+CI actionlint build	golang.org/x/sync		v0.20.0	version in reviewed upstream module graph				https://pkg.go.dev/golang.org/x/sync
+CI actionlint build	golang.org/x/sys		v0.42.0	version in reviewed upstream module graph				https://pkg.go.dev/golang.org/x/sys
+Development / CI	anyio		4.16.0	4.16.0	>=3.10		 	https://pypi.org/project/anyio/
+Development / CI	atlas-plugin-sdk	0.1.0	0.1.0	repository-local	>=3.12			https://github.com/benchristian88/atlas
+Development / CI	atlas-proxmox	0.1.0	0.1.0	repository-local	>=3.12			https://github.com/benchristian88/atlas
+Development / CI	certifi	2026.7.22	2026.11.20	2026.11.20	>=3.7	PYSEC-2026-4320		https://pypi.org/project/certifi/
+Development / CI	h11		0.16.0	0.16.0	>=3.8		 	https://pypi.org/project/h11/
+Development / CI	httpcore	1.0.9	1.0.9	1.0.9	>=3.8		 	https://pypi.org/project/httpcore/
+Development / CI	httpx	0.28.1	0.28.1	0.29.0	>=3.10		 	https://pypi.org/project/httpx/
+Development / CI	idna		3.20	3.20	>=3.9		 	https://pypi.org/project/idna/
+Development / CI	iniconfig	2.3.0	2.3.1	2.3.1	>=3.10		 	https://pypi.org/project/iniconfig/
+Development / CI	packaging	26.3		26.4	>=3.10		 	https://pypi.org/project/packaging/
+Development / CI	pip	26.2.1		26.3	>=3.10		 	https://pypi.org/project/pip/
+Development / CI	pluggy	1.6.0	1.7.0	1.7.0	>=3.10		 	https://pypi.org/project/pluggy/
+Development / CI	psutil	7.2.2	7.2.2	7.2.2	>=3.6		 	https://pypi.org/project/psutil/
+Development / CI	pygments	2.21.0	2.21.0	2.21.0	>=3.9		 	https://pypi.org/project/pygments/
+Development / CI	pytest	8.4.1	9.2.0	9.2.0	>=3.10	PYSEC-2026-1845		https://pypi.org/project/pytest/
+Development / CI	pyyaml		6.0.4	6.0.4	>=3.10		 	https://pypi.org/project/pyyaml/
+Development / CI	typing-extensions		4.16.0	4.16.0	>=3.9		 	https://pypi.org/project/typing-extensions/
+Frontend	node_modules/@fontsource-variable/inter	5.2.8	5.2.8	5.3.0				https://www.npmjs.com/package/@fontsource-variable/inter
+Frontend	node_modules/@next/env	16.2.10	16.4.6	16.4.6				https://www.npmjs.com/package/@next/env
+Frontend	node_modules/@swc/helpers	0.5.15	0.5.23	0.5.24				https://www.npmjs.com/package/@swc/helpers
+Frontend	node_modules/ansi-regex	5.0.1	5.0.1	6.6.0	>=12			https://www.npmjs.com/package/ansi-regex
+Frontend	node_modules/ansi-styles	4.3.0	4.3.0	7.0.0	>=22			https://www.npmjs.com/package/ansi-styles
+Frontend	node_modules/baseline-browser-mapping	2.10.42	2.11.41	2.11.41	>=6.0.0	GHSA-w5vr-8v7q-w6rv		https://www.npmjs.com/package/baseline-browser-mapping
+Frontend	node_modules/camelcase	5.3.1	5.3.1	10.0.0	>=22			https://www.npmjs.com/package/camelcase
+Frontend	node_modules/caniuse-lite	1.0.30001803	1.0.30001829	1.0.30001829				https://www.npmjs.com/package/caniuse-lite
+Frontend	node_modules/client-only	0.0.1	0.0.1	0.0.1				https://www.npmjs.com/package/client-only
+Frontend	node_modules/cliui	6.0.0	6.0.0	9.0.1	>=20			https://www.npmjs.com/package/cliui
+Frontend	node_modules/color-convert	2.0.1	2.0.1	3.1.3	>=14.6			https://www.npmjs.com/package/color-convert
+Frontend	node_modules/color-name	1.1.4	1.1.4	2.1.1	>=12.20			https://www.npmjs.com/package/color-name
+Frontend	node_modules/decamelize	1.2.0	1.2.0	7.0.0	>=22			https://www.npmjs.com/package/decamelize
+Frontend	node_modules/dijkstrajs	1.0.3	1.0.3	1.0.3				https://www.npmjs.com/package/dijkstrajs
+Frontend	node_modules/emoji-regex	8.0.0	8.0.0	11.0.0				https://www.npmjs.com/package/emoji-regex
+Frontend	node_modules/find-up	4.1.0	4.1.0	8.0.0	>=20			https://www.npmjs.com/package/find-up
+Frontend	node_modules/get-caller-file	2.0.5	2.0.5	2.0.5	6.* || 8.* || >= 10.*			https://www.npmjs.com/package/get-caller-file
+Frontend	node_modules/is-fullwidth-code-point	3.0.0	3.0.0	5.1.0	>=18			https://www.npmjs.com/package/is-fullwidth-code-point
+Frontend	node_modules/locate-path	5.0.0	5.0.0	8.0.0	>=20			https://www.npmjs.com/package/locate-path
+Frontend	node_modules/nanoid	3.3.15	3.3.20	6.0.2	^22 || ^24 || >=26	GHSA-28wg-ghj8-5hjv GHSA-2v37-7h3g-55p8		https://www.npmjs.com/package/nanoid
+Frontend	node_modules/next	16.2.10	16.4.6	16.4.6	>=20.9.0	GHSA-6gpp-xcg3-4w24 GHSA-m99w-x7hq-7vfj GHSA-89xv-2m56-2m9x GHSA-68g3-v927-f742 GHSA-4633-3j49-mh5q GHSA-4c39-4ccg-62r3 GHSA-p9j2-gv94-2wf4 GHSA-q8wf-6r8g-63ch GHSA-955p-x3mx-jcvp GHSA-p293-qw3h-jr36 GHSA-2xp9-vwfh-vxw4 GHSA-vcvr-r3jv-pc5j GHSA-4jqv-mc3x-m676 GHSA-39w2-rjm5-chcv GHSA-f87g-xv8r-7p7x GHSA-mcj8-r9mp-w47p GHSA-cjq9-62q9-8jv4 GHSA-2464-fhr4-w9xw GHSA-p3m5-59mp-jv5r GHSA-673q-mjm6-r5xr GHSA-vc7v-qv4w-wrv8 GHSA-7qx7-33qx-rqx2 GHSA-f3mh-rxg3-f5g2 GHSA-pc58-hwjq-p385 GHSA-rhh4-g77r-r9qj		https://www.npmjs.com/package/next
+Frontend	node_modules/p-limit	2.3.0	2.3.0	7.3.3	>=20			https://www.npmjs.com/package/p-limit
+Frontend	node_modules/p-locate	4.1.0	4.1.0	7.0.0	>=20			https://www.npmjs.com/package/p-locate
+Frontend	node_modules/p-try	2.2.0	2.2.0	3.0.0	^12.20.0 || ^14.13.1 || >=16.0.0			https://www.npmjs.com/package/p-try
+Frontend	node_modules/path-exists	4.0.0	4.0.0	5.0.0	^12.20.0 || ^14.13.1 || >=16.0.0			https://www.npmjs.com/package/path-exists
+Frontend	node_modules/picocolors	1.1.1	1.1.1	1.1.1				https://www.npmjs.com/package/picocolors
+Frontend	node_modules/pngjs	5.0.0	5.0.0	7.0.0	>=14.19.0			https://www.npmjs.com/package/pngjs
+Frontend	node_modules/postcss	8.5.10	8.5.23	8.5.34	^10 || ^12 || >=14	GHSA-6g55-p6wh-862q GHSA-fxqj-rqcc-2cmp GHSA-r28c-9q8g-f849		https://www.npmjs.com/package/postcss
+Frontend	node_modules/qrcode	1.5.4	1.5.4	1.5.4	>=10.13.0			https://www.npmjs.com/package/qrcode
+Frontend	node_modules/react	19.1.1	19.3.1	19.3.1	>=0.10.0			https://www.npmjs.com/package/react
+Frontend	node_modules/react-dom	19.1.1	19.3.1	19.3.1				https://www.npmjs.com/package/react-dom
+Frontend	node_modules/require-directory	2.1.1	2.1.1	2.1.1	>=0.10.0			https://www.npmjs.com/package/require-directory
+Frontend	node_modules/require-main-filename	2.0.0	2.0.0	2.0.0				https://www.npmjs.com/package/require-main-filename
+Frontend	node_modules/scheduler	0.26.0	0.28.0	0.28.0				https://www.npmjs.com/package/scheduler
+Frontend	node_modules/set-blocking	2.0.0	2.0.0	2.0.0				https://www.npmjs.com/package/set-blocking
+Frontend	node_modules/source-map-js	1.2.1	1.3.0	1.3.0	>=6.0.0	GHSA-68fv-2mgg-jv7q		https://www.npmjs.com/package/source-map-js
+Frontend	node_modules/string-width	4.2.3	4.2.3	9.0.0	>=22			https://www.npmjs.com/package/string-width
+Frontend	node_modules/strip-ansi	6.0.1	6.0.1	7.2.0	>=12			https://www.npmjs.com/package/strip-ansi
+Frontend	node_modules/styled-jsx	5.1.6	5.1.6	5.1.7	>= 12.0.0			https://www.npmjs.com/package/styled-jsx
+Frontend	node_modules/tslib	2.8.1	2.9.1	2.9.1				https://www.npmjs.com/package/tslib
+Frontend	node_modules/which-module	2.0.1	2.0.1	2.0.1				https://www.npmjs.com/package/which-module
+Frontend	node_modules/wrap-ansi	6.2.0	6.2.0	10.0.2	>=20			https://www.npmjs.com/package/wrap-ansi
+Frontend	node_modules/y18n	4.0.3	4.0.3	5.0.8	>=10			https://www.npmjs.com/package/y18n
+Frontend	node_modules/yargs	15.4.1	15.4.1	18.2.0	^20.19.0 || ^22.12.0 || >=23			https://www.npmjs.com/package/yargs
+Frontend	node_modules/yargs-parser	18.1.3	18.1.3	22.0.0	^20.19.0 || ^22.12.0 || >=23			https://www.npmjs.com/package/yargs-parser
+Frontend / optional build or platform	node_modules/@emnapi/runtime	1.11.2	1.11.3	1.11.3				https://www.npmjs.com/package/@emnapi/runtime
+Frontend / optional build or platform	node_modules/@img/colour	1.1.0	1.1.0	1.1.0	>=18			https://www.npmjs.com/package/@img/colour
+Frontend / optional build or platform	node_modules/@img/sharp-darwin-arm64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-darwin-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-darwin-x64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-darwin-x64
+Frontend / optional build or platform	node_modules/@img/sharp-freebsd-wasm32		0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-freebsd-wasm32
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-darwin-arm64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-darwin-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-darwin-x64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-darwin-x64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-arm	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-arm
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-arm64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-ppc64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-ppc64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-riscv64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-riscv64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-s390x	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-s390x
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linux-x64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linux-x64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linuxmusl-arm64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linuxmusl-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-libvips-linuxmusl-x64	1.2.4	1.3.5	1.3.5				https://www.npmjs.com/package/@img/sharp-libvips-linuxmusl-x64
+Frontend / optional build or platform	node_modules/@img/sharp-linux-arm	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-arm
+Frontend / optional build or platform	node_modules/@img/sharp-linux-arm64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-linux-ppc64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-ppc64
+Frontend / optional build or platform	node_modules/@img/sharp-linux-riscv64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-riscv64
+Frontend / optional build or platform	node_modules/@img/sharp-linux-s390x	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-s390x
+Frontend / optional build or platform	node_modules/@img/sharp-linux-x64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linux-x64
+Frontend / optional build or platform	node_modules/@img/sharp-linuxmusl-arm64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linuxmusl-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-linuxmusl-x64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-linuxmusl-x64
+Frontend / optional build or platform	node_modules/@img/sharp-wasm32	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-wasm32
+Frontend / optional build or platform	node_modules/@img/sharp-webcontainers-wasm32		0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-webcontainers-wasm32
+Frontend / optional build or platform	node_modules/@img/sharp-win32-arm64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-win32-arm64
+Frontend / optional build or platform	node_modules/@img/sharp-win32-ia32	0.34.5	0.35.6	0.35.6	^20.9.0			https://www.npmjs.com/package/@img/sharp-win32-ia32
+Frontend / optional build or platform	node_modules/@img/sharp-win32-x64	0.34.5	0.35.6	0.35.6	>=20.9.0			https://www.npmjs.com/package/@img/sharp-win32-x64
+Frontend / optional build or platform	node_modules/@next/swc-darwin-arm64	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-darwin-arm64
+Frontend / optional build or platform	node_modules/@next/swc-darwin-x64	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-darwin-x64
+Frontend / optional build or platform	node_modules/@next/swc-linux-arm64-gnu	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-linux-arm64-gnu
+Frontend / optional build or platform	node_modules/@next/swc-linux-arm64-musl	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-linux-arm64-musl
+Frontend / optional build or platform	node_modules/@next/swc-linux-x64-gnu	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-linux-x64-gnu
+Frontend / optional build or platform	node_modules/@next/swc-linux-x64-musl	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-linux-x64-musl
+Frontend / optional build or platform	node_modules/@next/swc-win32-arm64-msvc	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-win32-arm64-msvc
+Frontend / optional build or platform	node_modules/@next/swc-win32-x64-msvc	16.2.10	16.4.6	16.4.6	>= 10			https://www.npmjs.com/package/@next/swc-win32-x64-msvc
+Frontend / optional build or platform	node_modules/detect-libc	2.1.2	2.1.2	2.1.2	>=8			https://www.npmjs.com/package/detect-libc
+Frontend / optional build or platform	node_modules/semver	7.8.5	7.8.6	7.8.6	>=10			https://www.npmjs.com/package/semver
+Frontend / optional build or platform	node_modules/sharp	0.34.5	0.35.6	0.35.6	>=20.9.0	GHSA-f88m-g3jw-g9cj GHSA-rgj7-g3m4-5g8c GHSA-wq5f-xc86-pv6w		https://www.npmjs.com/package/sharp
+npm CLI build tooling	@isaacs/cliui	8.0.2	8.0.2	9.0.0	>=18			https://www.npmjs.com/package/@isaacs/cliui
+npm CLI build tooling	@isaacs/fs-minipass	4.0.1	4.0.1	4.0.1	>=18.0.0			https://www.npmjs.com/package/@isaacs/fs-minipass
+npm CLI build tooling	@isaacs/string-locale-compare	1.1.0	1.1.0	1.1.0				https://www.npmjs.com/package/@isaacs/string-locale-compare
+npm CLI build tooling	@npmcli/agent	3.0.0	3.0.0	5.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/agent
+npm CLI build tooling	@npmcli/arborist	8.0.5	8.0.5	10.0.5	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/arborist
+npm CLI build tooling	@npmcli/config	9.0.0	9.0.0	11.2.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/config
+npm CLI build tooling	@npmcli/fs	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/fs
+npm CLI build tooling	@npmcli/git	6.0.3	6.0.3	8.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/git
+npm CLI build tooling	@npmcli/installed-package-contents	3.0.0	3.0.0	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/installed-package-contents
+npm CLI build tooling	@npmcli/map-workspaces	4.0.2	4.0.2	6.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/map-workspaces
+npm CLI build tooling	@npmcli/metavuln-calculator	8.0.1	8.0.1	10.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/metavuln-calculator
+npm CLI build tooling	@npmcli/name-from-folder	3.0.0	3.0.0	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/name-from-folder
+npm CLI build tooling	@npmcli/node-gyp	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/node-gyp
+npm CLI build tooling	@npmcli/package-json	6.2.0	6.2.0	8.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/package-json
+npm CLI build tooling	@npmcli/promise-spawn	8.0.3	8.0.3	10.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/promise-spawn
+npm CLI build tooling	@npmcli/query	4.0.1	4.0.1	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/query
+npm CLI build tooling	@npmcli/redact	3.2.2	3.2.2	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/redact
+npm CLI build tooling	@npmcli/run-script	9.1.0	9.1.0	11.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@npmcli/run-script
+npm CLI build tooling	@pkgjs/parseargs	0.11.0	0.11.0	0.11.0	>=14			https://www.npmjs.com/package/@pkgjs/parseargs
+npm CLI build tooling	@sigstore/bundle	3.1.0	3.1.0	5.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@sigstore/bundle
+npm CLI build tooling	@sigstore/core	2.0.0	2.0.0	4.0.2	^22.22.2 || ^24.15.0 || >=26.0.0	GHSA-jfc7-64v2-mr8c	GHSA-jfc7-64v2-mr8c	https://www.npmjs.com/package/@sigstore/core
+npm CLI build tooling	@sigstore/protobuf-specs	0.4.3	0.4.3	0.5.2	^18.17.0 || >=20.5.0			https://www.npmjs.com/package/@sigstore/protobuf-specs
+npm CLI build tooling	@sigstore/sign	3.1.0	3.1.0	5.1.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@sigstore/sign
+npm CLI build tooling	@sigstore/tuf	3.1.1	3.1.1	5.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@sigstore/tuf
+npm CLI build tooling	@sigstore/verify	2.1.1	2.1.1	4.1.4	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@sigstore/verify
+npm CLI build tooling	@tufjs/canonical-json	2.0.0	2.0.0	2.0.0	^16.14.0 || >=18.0.0			https://www.npmjs.com/package/@tufjs/canonical-json
+npm CLI build tooling	@tufjs/models	3.0.1	3.0.1	5.0.3	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/@tufjs/models
+npm CLI build tooling	abbrev	3.0.1	3.0.1	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/abbrev
+npm CLI build tooling	agent-base	7.1.4	7.1.4	9.0.0	>= 20			https://www.npmjs.com/package/agent-base
+npm CLI build tooling	ansi-regex	5.0.1	5.0.1	6.6.0	>=12			https://www.npmjs.com/package/ansi-regex
+npm CLI build tooling	ansi-regex	6.2.2	6.2.2	6.6.0	>=12			https://www.npmjs.com/package/ansi-regex
+npm CLI build tooling	ansi-styles	4.3.0	4.3.0	7.0.0	>=22			https://www.npmjs.com/package/ansi-styles
+npm CLI build tooling	ansi-styles	6.2.3	6.2.3	7.0.0	>=22			https://www.npmjs.com/package/ansi-styles
+npm CLI build tooling	aproba	2.1.0	2.1.0	2.1.0				https://www.npmjs.com/package/aproba
+npm CLI build tooling	archy	1.0.0	1.0.0	1.0.0				https://www.npmjs.com/package/archy
+npm CLI build tooling	balanced-match	1.0.2	1.0.2	5.0.0	20 || >=22			https://www.npmjs.com/package/balanced-match
+npm CLI build tooling	bin-links	5.0.0	5.0.0	7.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/bin-links
+npm CLI build tooling	binary-extensions	2.3.0	2.3.0	3.2.0	>=18.20			https://www.npmjs.com/package/binary-extensions
+npm CLI build tooling	brace-expansion	2.0.2	2.0.2	5.1.0	20 || >=22	GHSA-3jxr-9vmj-r5cp GHSA-6j4f-fj2g-mc7p GHSA-f886-m6hf-6m8v GHSA-mh99-v99m-4gvg GHSA-q2hr-2g5m-vwhr GHSA-qhr7-859c-m2p7 GHSA-rgw5-rvv9-x895	GHSA-3jxr-9vmj-r5cp GHSA-6j4f-fj2g-mc7p GHSA-f886-m6hf-6m8v GHSA-mh99-v99m-4gvg GHSA-q2hr-2g5m-vwhr GHSA-qhr7-859c-m2p7 GHSA-rgw5-rvv9-x895	https://www.npmjs.com/package/brace-expansion
+npm CLI build tooling	cacache	19.0.1	19.0.1	21.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/cacache
+npm CLI build tooling	chalk	5.6.2	5.6.2	6.0.1	>=22			https://www.npmjs.com/package/chalk
+npm CLI build tooling	chownr	3.0.0	3.0.0	3.0.0	>=18			https://www.npmjs.com/package/chownr
+npm CLI build tooling	ci-info	4.4.0	4.4.0	4.5.0	>=8			https://www.npmjs.com/package/ci-info
+npm CLI build tooling	cidr-regex	4.1.3	4.1.3	7.1.2	>=22			https://www.npmjs.com/package/cidr-regex
+npm CLI build tooling	cli-columns	4.0.0	4.0.0	4.0.0	>= 10			https://www.npmjs.com/package/cli-columns
+npm CLI build tooling	cmd-shim	7.0.0	7.0.0	9.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/cmd-shim
+npm CLI build tooling	color-convert	2.0.1	2.0.1	3.1.3	>=14.6			https://www.npmjs.com/package/color-convert
+npm CLI build tooling	color-name	1.1.4	1.1.4	2.1.1	>=12.20			https://www.npmjs.com/package/color-name
+npm CLI build tooling	common-ancestor-path	1.0.1	1.0.1	2.0.0	>= 18			https://www.npmjs.com/package/common-ancestor-path
+npm CLI build tooling	cross-spawn	7.0.6	7.0.6	8.0.0	>=22.13.0			https://www.npmjs.com/package/cross-spawn
+npm CLI build tooling	cssesc	3.0.0	3.0.0	3.0.0	>=4			https://www.npmjs.com/package/cssesc
+npm CLI build tooling	debug	4.4.3	4.4.3	4.4.3	>=6.0			https://www.npmjs.com/package/debug
+npm CLI build tooling	diff	5.2.2	5.2.2	9.0.0	>=0.3.1			https://www.npmjs.com/package/diff
+npm CLI build tooling	eastasianwidth	0.2.0	0.2.0	0.3.0				https://www.npmjs.com/package/eastasianwidth
+npm CLI build tooling	emoji-regex	8.0.0	8.0.0	11.0.0				https://www.npmjs.com/package/emoji-regex
+npm CLI build tooling	emoji-regex	9.2.2	9.2.2	11.0.0				https://www.npmjs.com/package/emoji-regex
+npm CLI build tooling	encoding	0.1.13	0.1.13	0.1.14	>=20.0.0			https://www.npmjs.com/package/encoding
+npm CLI build tooling	env-paths	2.2.1	2.2.1	4.0.0	>=20			https://www.npmjs.com/package/env-paths
+npm CLI build tooling	err-code	2.0.3	2.0.3	3.0.1				https://www.npmjs.com/package/err-code
+npm CLI build tooling	exponential-backoff	3.1.3	3.1.3	3.1.3				https://www.npmjs.com/package/exponential-backoff
+npm CLI build tooling	fastest-levenshtein	1.0.16	1.0.16	1.0.16	>= 4.9.1			https://www.npmjs.com/package/fastest-levenshtein
+npm CLI build tooling	fdir	6.5.0	6.5.0	6.5.0	>=12.0.0			https://www.npmjs.com/package/fdir
+npm CLI build tooling	foreground-child	3.3.1	3.3.1	4.0.3	>=16			https://www.npmjs.com/package/foreground-child
+npm CLI build tooling	fs-minipass	3.0.3	3.0.3	3.0.3	^14.17.0 || ^16.13.0 || >=18.0.0			https://www.npmjs.com/package/fs-minipass
+npm CLI build tooling	glob	10.5.0	10.5.0	14.0.7	18 || 20 || >=22	GHSA-3g3m-2fjr-6pw4	GHSA-3g3m-2fjr-6pw4	https://www.npmjs.com/package/glob
+npm CLI build tooling	graceful-fs	4.2.11	4.2.11	4.2.12				https://www.npmjs.com/package/graceful-fs
+npm CLI build tooling	hosted-git-info	8.1.0	8.1.0	10.1.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/hosted-git-info
+npm CLI build tooling	http-cache-semantics	4.2.0	4.2.0	4.3.0				https://www.npmjs.com/package/http-cache-semantics
+npm CLI build tooling	http-proxy-agent	7.0.2	7.0.2	9.1.0	>= 20			https://www.npmjs.com/package/http-proxy-agent
+npm CLI build tooling	https-proxy-agent	7.0.6	7.0.6	9.1.0	>= 20			https://www.npmjs.com/package/https-proxy-agent
+npm CLI build tooling	iconv-lite	0.6.3	0.6.3	0.7.3	>=0.10.0			https://www.npmjs.com/package/iconv-lite
+npm CLI build tooling	ignore-walk	7.0.0	7.0.0	9.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/ignore-walk
+npm CLI build tooling	imurmurhash	0.1.4	0.1.4	0.1.4	>=0.8.19			https://www.npmjs.com/package/imurmurhash
+npm CLI build tooling	ini	5.0.0	5.0.0	7.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/ini
+npm CLI build tooling	init-package-json	7.0.2	7.0.2	9.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/init-package-json
+npm CLI build tooling	ip-address	10.1.0	10.1.0	10.7.7	>= 12	GHSA-h3mg-xc3c-68pw GHSA-j6r3-76f7-8jcv GHSA-mwp4-54f8-5fhr GHSA-rpw4-54j3-4h4q GHSA-rxp7-6hxx-x8q5 GHSA-v2v4-37r5-5v8g	GHSA-h3mg-xc3c-68pw GHSA-j6r3-76f7-8jcv GHSA-mwp4-54f8-5fhr GHSA-rpw4-54j3-4h4q GHSA-rxp7-6hxx-x8q5 GHSA-v2v4-37r5-5v8g	https://www.npmjs.com/package/ip-address
+npm CLI build tooling	ip-regex	5.0.0	5.0.0	5.0.0	^12.20.0 || ^14.13.1 || >=16.0.0			https://www.npmjs.com/package/ip-regex
+npm CLI build tooling	is-cidr	5.1.1	5.1.1	7.0.3	>=22			https://www.npmjs.com/package/is-cidr
+npm CLI build tooling	is-fullwidth-code-point	3.0.0	3.0.0	5.1.0	>=18			https://www.npmjs.com/package/is-fullwidth-code-point
+npm CLI build tooling	isexe	2.0.0	2.0.0	4.0.0	>=20			https://www.npmjs.com/package/isexe
+npm CLI build tooling	isexe	3.1.5	3.1.5	4.0.0	>=20			https://www.npmjs.com/package/isexe
+npm CLI build tooling	jackspeak	3.4.3	3.4.3	4.2.3	20 || >=22			https://www.npmjs.com/package/jackspeak
+npm CLI build tooling	json-parse-even-better-errors	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/json-parse-even-better-errors
+npm CLI build tooling	json-stringify-nice	1.1.4	1.1.4	1.1.4				https://www.npmjs.com/package/json-stringify-nice
+npm CLI build tooling	jsonparse	1.3.1	1.3.1	not available from registry				https://www.npmjs.com/package/jsonparse
+npm CLI build tooling	just-diff	6.0.2	6.0.2	6.0.2				https://www.npmjs.com/package/just-diff
+npm CLI build tooling	just-diff-apply	5.5.0	5.5.0	5.5.0				https://www.npmjs.com/package/just-diff-apply
+npm CLI build tooling	libnpmaccess	9.0.0	9.0.0	11.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmaccess
+npm CLI build tooling	libnpmdiff	7.0.5	7.0.5	9.0.5	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmdiff
+npm CLI build tooling	libnpmexec	9.0.5	9.0.5	11.0.6	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmexec
+npm CLI build tooling	libnpmfund	6.0.5	6.0.5	8.0.5	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmfund
+npm CLI build tooling	libnpmhook	11.0.0	11.0.0	11.0.0	^18.17.0 || >=20.5.0			https://www.npmjs.com/package/libnpmhook
+npm CLI build tooling	libnpmorg	7.0.0	7.0.0	9.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmorg
+npm CLI build tooling	libnpmpack	8.0.5	8.0.5	10.0.5	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmpack
+npm CLI build tooling	libnpmpublish	10.0.2	10.0.2	12.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmpublish
+npm CLI build tooling	libnpmsearch	8.0.0	8.0.0	10.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmsearch
+npm CLI build tooling	libnpmteam	7.0.0	7.0.0	9.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmteam
+npm CLI build tooling	libnpmversion	7.0.0	7.0.0	9.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/libnpmversion
+npm CLI build tooling	lru-cache	10.4.3	10.4.3	11.5.4	20 || >=22			https://www.npmjs.com/package/lru-cache
+npm CLI build tooling	make-fetch-happen	14.0.3	14.0.3	16.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/make-fetch-happen
+npm CLI build tooling	minimatch	9.0.9	9.0.9	11.0.9	20 || >=22	GHSA-g3hv-75wg-m249	GHSA-g3hv-75wg-m249	https://www.npmjs.com/package/minimatch
+npm CLI build tooling	minipass	3.3.6	3.3.6	7.1.3	>=16 || 14 >=14.17			https://www.npmjs.com/package/minipass
+npm CLI build tooling	minipass	7.1.3	7.1.3	7.1.3	>=16 || 14 >=14.17			https://www.npmjs.com/package/minipass
+npm CLI build tooling	minipass-collect	2.0.1	2.0.1	2.0.1	>=16 || 14 >=14.17			https://www.npmjs.com/package/minipass-collect
+npm CLI build tooling	minipass-fetch	4.0.1	4.0.1	6.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/minipass-fetch
+npm CLI build tooling	minipass-flush	1.0.5	1.0.5	2.0.1	>=16 || 14 >=14.17			https://www.npmjs.com/package/minipass-flush
+npm CLI build tooling	minipass-pipeline	1.2.4	1.2.4	3.0.1	>=18			https://www.npmjs.com/package/minipass-pipeline
+npm CLI build tooling	minipass-sized	1.0.3	1.0.3	2.0.0	>=8			https://www.npmjs.com/package/minipass-sized
+npm CLI build tooling	minizlib	3.1.0	3.1.0	3.1.0	>= 18			https://www.npmjs.com/package/minizlib
+npm CLI build tooling	ms	2.1.3	2.1.3	2.1.3				https://www.npmjs.com/package/ms
+npm CLI build tooling	mute-stream	2.0.0	2.0.0	4.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/mute-stream
+npm CLI build tooling	negotiator	1.0.0	1.0.0	1.1.0	>=18			https://www.npmjs.com/package/negotiator
+npm CLI build tooling	node-gyp	11.5.0	11.5.0	13.1.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/node-gyp
+npm CLI build tooling	nopt	8.1.0	8.1.0	10.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/nopt
+npm CLI build tooling	normalize-package-data	7.0.1	7.0.1	9.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/normalize-package-data
+npm CLI build tooling	npm	10.9.9	10.9.9	12.2.3	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm
+npm CLI build tooling	npm-audit-report	6.0.0	6.0.0	8.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-audit-report
+npm CLI build tooling	npm-bundled	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-bundled
+npm CLI build tooling	npm-install-checks	7.1.2	7.1.2	9.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-install-checks
+npm CLI build tooling	npm-normalize-package-bin	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-normalize-package-bin
+npm CLI build tooling	npm-package-arg	12.0.2	12.0.2	14.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-package-arg
+npm CLI build tooling	npm-packlist	9.0.0	9.0.0	11.3.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-packlist
+npm CLI build tooling	npm-pick-manifest	10.0.0	10.0.0	12.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-pick-manifest
+npm CLI build tooling	npm-profile	11.0.1	11.0.1	13.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-profile
+npm CLI build tooling	npm-registry-fetch	18.0.2	18.0.2	20.0.2	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-registry-fetch
+npm CLI build tooling	npm-user-validate	3.0.0	3.0.0	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/npm-user-validate
+npm CLI build tooling	p-map	7.0.4	7.0.4	7.1.1	>=18			https://www.npmjs.com/package/p-map
+npm CLI build tooling	package-json-from-dist	1.0.1	1.0.1	1.0.1				https://www.npmjs.com/package/package-json-from-dist
+npm CLI build tooling	pacote	19.0.2	19.0.2	22.0.1	^22.22.2 || ^24.15.0 || >=26.0.0	GHSA-w4pp-8pjf-rmxw	GHSA-w4pp-8pjf-rmxw	https://www.npmjs.com/package/pacote
+npm CLI build tooling	pacote	20.0.1	20.0.1	22.0.1	^22.22.2 || ^24.15.0 || >=26.0.0	GHSA-w4pp-8pjf-rmxw	GHSA-w4pp-8pjf-rmxw	https://www.npmjs.com/package/pacote
+npm CLI build tooling	parse-conflict-json	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/parse-conflict-json
+npm CLI build tooling	path-key	3.1.1	3.1.1	4.0.0	>=12			https://www.npmjs.com/package/path-key
+npm CLI build tooling	path-scurry	1.11.1	1.11.1	4.1.0	20 || >=22			https://www.npmjs.com/package/path-scurry
+npm CLI build tooling	picomatch	4.0.3	4.0.3	4.0.7	>=12	GHSA-3v7f-55p6-f55p GHSA-c2c7-rcm5-vvqj	GHSA-3v7f-55p6-f55p GHSA-c2c7-rcm5-vvqj	https://www.npmjs.com/package/picomatch
+npm CLI build tooling	postcss-selector-parser	7.1.1	7.1.1	7.2.1	>=4	GHSA-rj75-hqrm-r3gf GHSA-w9m9-85wc-3x92	GHSA-rj75-hqrm-r3gf GHSA-w9m9-85wc-3x92	https://www.npmjs.com/package/postcss-selector-parser
+npm CLI build tooling	proc-log	5.0.0	5.0.0	7.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/proc-log
+npm CLI build tooling	proggy	3.0.0	3.0.0	5.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/proggy
+npm CLI build tooling	promise-all-reject-late	1.0.1	1.0.1	1.0.1				https://www.npmjs.com/package/promise-all-reject-late
+npm CLI build tooling	promise-call-limit	3.0.2	3.0.2	3.0.2				https://www.npmjs.com/package/promise-call-limit
+npm CLI build tooling	promise-retry	2.0.1	2.0.1	2.0.1	>=10			https://www.npmjs.com/package/promise-retry
+npm CLI build tooling	promzard	2.0.0	2.0.0	4.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/promzard
+npm CLI build tooling	qrcode-terminal	0.12.0	0.12.0	0.12.0				https://www.npmjs.com/package/qrcode-terminal
+npm CLI build tooling	read	4.1.0	4.1.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/read
+npm CLI build tooling	read-cmd-shim	5.0.0	5.0.0	7.0.1	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/read-cmd-shim
+npm CLI build tooling	read-package-json-fast	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/read-package-json-fast
+npm CLI build tooling	retry	0.12.0	0.12.0	0.13.1	>= 4			https://www.npmjs.com/package/retry
+npm CLI build tooling	safer-buffer	2.1.2	2.1.2	2.1.2				https://www.npmjs.com/package/safer-buffer
+npm CLI build tooling	semver	7.7.4	7.7.4	7.8.6	>=10			https://www.npmjs.com/package/semver
+npm CLI build tooling	shebang-command	2.0.0	2.0.0	2.0.0	>=8			https://www.npmjs.com/package/shebang-command
+npm CLI build tooling	shebang-regex	3.0.0	3.0.0	4.0.0	^12.20.0 || ^14.13.1 || >=16.0.0			https://www.npmjs.com/package/shebang-regex
+npm CLI build tooling	signal-exit	4.1.0	4.1.0	4.1.0	>=14			https://www.npmjs.com/package/signal-exit
+npm CLI build tooling	sigstore	3.1.0	3.1.0	5.0.1	^22.22.2 || ^24.15.0 || >=26.0.0	GHSA-52v5-jr5w-gjxr	GHSA-52v5-jr5w-gjxr	https://www.npmjs.com/package/sigstore
+npm CLI build tooling	smart-buffer	4.2.0	4.2.0	4.2.0	>= 6.0.0			https://www.npmjs.com/package/smart-buffer
+npm CLI build tooling	socks	2.8.7	2.8.7	2.8.11	>= 10.0.0			https://www.npmjs.com/package/socks
+npm CLI build tooling	socks-proxy-agent	8.0.5	8.0.5	10.1.0	>= 20			https://www.npmjs.com/package/socks-proxy-agent
+npm CLI build tooling	spdx-correct	3.2.0	3.2.0	4.0.0				https://www.npmjs.com/package/spdx-correct
+npm CLI build tooling	spdx-exceptions	2.5.0	2.5.0	2.5.0				https://www.npmjs.com/package/spdx-exceptions
+npm CLI build tooling	spdx-expression-parse	3.0.1	3.0.1	5.0.0				https://www.npmjs.com/package/spdx-expression-parse
+npm CLI build tooling	spdx-expression-parse	4.0.0	4.0.0	5.0.0				https://www.npmjs.com/package/spdx-expression-parse
+npm CLI build tooling	spdx-license-ids	3.0.23	3.0.23	3.0.24				https://www.npmjs.com/package/spdx-license-ids
+npm CLI build tooling	ssri	12.0.0	12.0.0	14.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/ssri
+npm CLI build tooling	string-width	4.2.3	4.2.3	9.0.0	>=22			https://www.npmjs.com/package/string-width
+npm CLI build tooling	string-width	5.1.2	5.1.2	9.0.0	>=22			https://www.npmjs.com/package/string-width
+npm CLI build tooling	strip-ansi	6.0.1	6.0.1	7.2.0	>=12			https://www.npmjs.com/package/strip-ansi
+npm CLI build tooling	strip-ansi	7.2.0	7.2.0	7.2.0	>=12			https://www.npmjs.com/package/strip-ansi
+npm CLI build tooling	supports-color	9.4.0	9.4.0	11.0.0	>=22			https://www.npmjs.com/package/supports-color
+npm CLI build tooling	tar	7.5.22	7.5.22	8.0.2	>=22			https://www.npmjs.com/package/tar
+npm CLI build tooling	text-table	0.2.0	0.2.0	0.2.0				https://www.npmjs.com/package/text-table
+npm CLI build tooling	tiny-relative-date	1.3.0	1.3.0	2.0.2				https://www.npmjs.com/package/tiny-relative-date
+npm CLI build tooling	tinyglobby	0.2.15	0.2.15	0.2.17	>=12.0.0			https://www.npmjs.com/package/tinyglobby
+npm CLI build tooling	treeverse	3.0.0	3.0.0	3.0.0	^14.17.0 || ^16.13.0 || >=18.0.0			https://www.npmjs.com/package/treeverse
+npm CLI build tooling	tuf-js	3.1.0	3.1.0	6.0.3	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/tuf-js
+npm CLI build tooling	unique-filename	4.0.0	4.0.0	6.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/unique-filename
+npm CLI build tooling	unique-slug	5.0.0	5.0.0	7.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/unique-slug
+npm CLI build tooling	util-deprecate	1.0.2	1.0.2	1.0.2				https://www.npmjs.com/package/util-deprecate
+npm CLI build tooling	validate-npm-package-license	3.0.4	3.0.4	4.0.0				https://www.npmjs.com/package/validate-npm-package-license
+npm CLI build tooling	validate-npm-package-name	6.0.2	6.0.2	8.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/validate-npm-package-name
+npm CLI build tooling	walk-up-path	3.0.1	3.0.1	4.0.0	20 || >=22			https://www.npmjs.com/package/walk-up-path
+npm CLI build tooling	which	2.0.2	2.0.2	7.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/which
+npm CLI build tooling	which	5.0.0	5.0.0	7.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/which
+npm CLI build tooling	wrap-ansi	7.0.0	7.0.0	10.0.2	>=20			https://www.npmjs.com/package/wrap-ansi
+npm CLI build tooling	wrap-ansi	8.1.0	8.1.0	10.0.2	>=20			https://www.npmjs.com/package/wrap-ansi
+npm CLI build tooling	write-file-atomic	6.0.0	6.0.0	8.0.0	^22.22.2 || ^24.15.0 || >=26.0.0			https://www.npmjs.com/package/write-file-atomic
+npm CLI build tooling	yallist	4.0.0	4.0.0	5.0.0	>=18			https://www.npmjs.com/package/yallist
+npm CLI build tooling	yallist	5.0.0	5.0.0	5.0.0	>=18			https://www.npmjs.com/package/yallist

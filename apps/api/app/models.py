@@ -5,9 +5,11 @@ from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
+    FetchedValue,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -93,6 +95,47 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     mfa_enabled: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="false"
     )
+
+
+class UserMfa(TimestampMixin, Base):
+    """One active factor and one expiring replacement/enrollment per account."""
+    __tablename__ = "user_mfa"
+    __table_args__ = (
+        CheckConstraint("encryption_version = 1", name="encryption_version"),
+        CheckConstraint("(secret_ciphertext IS NULL) = (secret_nonce IS NULL)", name="active_pair"),
+        CheckConstraint("(pending_ciphertext IS NULL AND pending_nonce IS NULL AND pending_id IS NULL AND pending_expires_at IS NULL) OR (pending_ciphertext IS NOT NULL AND pending_nonce IS NOT NULL AND pending_id IS NOT NULL AND pending_expires_at IS NOT NULL)", name="pending_complete"),
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    encryption_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    secret_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    secret_nonce: Mapped[bytes | None] = mapped_column(LargeBinary)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_totp_step: Mapped[int | None] = mapped_column(BigInteger)
+    pending_ciphertext: Mapped[bytes | None] = mapped_column(LargeBinary)
+    pending_nonce: Mapped[bytes | None] = mapped_column(LargeBinary)
+    pending_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    pending_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pending_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfaRecoveryCode(UUIDPrimaryKeyMixin, Base):
+    __tablename__ = "mfa_recovery_codes"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_mfa.user_id", ondelete="CASCADE"), nullable=False, index=True)
+    verifier: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class MfaChallenge(Base):
+    __tablename__ = "mfa_challenges"
+    # One current attempt per account bounds storage and invalidates prior attempts.
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, unique=True)
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
 
 
 class Role(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -390,6 +433,7 @@ class ServiceType(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     icon_key: Mapped[str | None] = mapped_column(String(100))
+    accent_key: Mapped[str | None] = mapped_column(String(32))
     active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="true", index=True
     )
@@ -751,6 +795,8 @@ class BusinessFunction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     site_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
     name: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    icon_key: Mapped[str | None] = mapped_column(String(32))
+    accent_key: Mapped[str | None] = mapped_column(String(32))
     description: Mapped[str | None] = mapped_column(Text)
     owner_name: Mapped[str | None] = mapped_column(String(255))
     criticality_level_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -817,6 +863,14 @@ class ServiceBusinessFunction(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class Integration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "integrations"
     __table_args__ = (
+        UniqueConstraint("id", "customer_id", "site_id", name="uq_integrations_identity_scope"),
+        UniqueConstraint("customer_id", "site_id", "creation_key", name="uq_integrations_creation_key"),
+        UniqueConstraint("data_source_id", name="uq_integrations_data_source"),
+        ForeignKeyConstraint(["data_source_id", "customer_id", "site_id"],
+            ["data_sources.id", "data_sources.customer_id", "data_sources.site_id"],
+            name="fk_integrations_data_source_scope", ondelete="RESTRICT"),
+        CheckConstraint("connector_id IS NULL OR (data_source_id IS NOT NULL AND connector_version IS NOT NULL AND connector_digest IS NOT NULL AND config_schema_version IS NOT NULL)", name="generic_identity"),
+        CheckConstraint("schedule_preset IN ('manual','hourly','6_hours','12_hours','daily','weekly')", name="schedule_preset"),
         ForeignKeyConstraint(
             ["customer_id", "site_id"],
             ["sites.customer_id", "sites.id"],
@@ -840,14 +894,148 @@ class Integration(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, server_default="pending", index=True
     )
+    connector_id: Mapped[str | None] = mapped_column(String(100), index=True)
+    connector_version: Mapped[str | None] = mapped_column(String(64))
+    connector_digest: Mapped[str | None] = mapped_column(String(64))
+    data_source_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    creation_key: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    credential_reference: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("integration_secrets.id", ondelete="SET NULL", use_alter=True))
+    config_schema_version: Mapped[str | None] = mapped_column(String(16))
+    config_json: Mapped[dict] = mapped_column(JSONB, nullable=False, server_default="{}")
+    selected_scopes: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+    retired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_test_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_test_status: Mapped[str | None] = mapped_column(String(50))
+    source_version: Mapped[str | None] = mapped_column(String(100))
+    source_compatibility: Mapped[str | None] = mapped_column(String(32))
+    schedule_preset: Mapped[str] = mapped_column(String(16), nullable=False, server_default="manual")
+    next_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
+    debug_next_run: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+
+
+class IntegrationSecret(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "integration_secrets"
+    __table_args__ = (
+        ForeignKeyConstraint(["integration_id", "customer_id", "site_id"],
+            ["integrations.id", "integrations.customer_id", "integrations.site_id"], ondelete="RESTRICT"),
+        CheckConstraint("encryption_version = 1", name="encryption_version"),
+    )
+    integration_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    customer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    site_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    encryption_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+    encrypted_fields: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+
+class ConnectorMapping(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "connector_mappings"
+    __table_args__ = (
+        UniqueConstraint("connector_id", "connector_version", "kind", "source_key"),
+        CheckConstraint("kind IN ('asset', 'relationship')", name="mapping_kind"),
+        CheckConstraint("(ignored AND target_key IS NULL) OR NOT ignored", name="ignored_target"),
+        CheckConstraint("(kind = 'asset' AND target_key IS NOT DISTINCT FROM asset_type_key AND relationship_type_key IS NULL) OR (kind = 'relationship' AND target_key IS NOT DISTINCT FROM relationship_type_key AND asset_type_key IS NULL)", name="mapping_target_fk"),
+    )
+    connector_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    connector_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    kind: Mapped[str] = mapped_column(String(32), nullable=False)
+    source_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    target_key: Mapped[str | None] = mapped_column(String(100))
+    asset_type_key: Mapped[str | None] = mapped_column(ForeignKey("asset_types.key", ondelete="RESTRICT"))
+    relationship_type_key: Mapped[str | None] = mapped_column(ForeignKey("relationship_types.key", ondelete="RESTRICT"))
+    ignored: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+
+
+class ConnectorCatalogueRevision(Base):
+    """Append-only authenticated remote metadata; never an installed package."""
+    __tablename__ = "connector_catalogue_revisions"
+    __table_args__ = (
+        UniqueConstraint("sequence", "content_digest", name="uq_catalogue_revision_identity"),
+        CheckConstraint("sequence BETWEEN 1 AND 9007199254740991", name="sequence_range"),
+        CheckConstraint("length(content_digest) = 64", name="digest_length"),
+        CheckConstraint("octet_length(original_bytes) BETWEEN 1 AND 4194304", name="bounded_bytes"),
+        CheckConstraint("octet_length(verification_evidence::text) <= 65536", name="bounded_evidence"),
+    )
+    sequence: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    source: Mapped[str] = mapped_column(String(64), nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    content_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    original_bytes: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    verification_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    publication_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class ConnectorCatalogueState(Base):
+    """Singleton source checkpoint and expiring refresh ownership."""
+    __tablename__ = "connector_catalogue_state"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint("(highest_sequence IS NULL) = (highest_digest IS NULL)", name="checkpoint_pair"),
+        CheckConstraint("(operation_id IS NULL) = (lease_until IS NULL)", name="lease_pair"),
+        CheckConstraint("octet_length(identity_history::text) <= 2097152", name="bounded_history"),
+        ForeignKeyConstraint(["highest_sequence", "highest_digest"],
+            ["connector_catalogue_revisions.sequence", "connector_catalogue_revisions.content_digest"],
+            name="fk_catalogue_checkpoint"),
+    )
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    highest_sequence: Mapped[int | None] = mapped_column(BigInteger)
+    highest_digest: Mapped[str | None] = mapped_column(String(64))
+    identity_history: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_download_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_authenticity_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_confirmed_current_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    operation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_code: Mapped[str | None] = mapped_column(String(100))
+    source_conflict: Mapped[str | None] = mapped_column(String(100))
+
+
+class InstalledConnectorPackage(TimestampMixin, Base):
+    """Instance-global active identity; immutable catalogue content stays packaged.
+
+    One primary-key row per Connector serializes activation. Privileged lifecycle
+    audit events preserve earlier identities; the store retains verified bundles
+    for deliberate catalogue-driven rollback.
+    """
+
+    __tablename__ = "installed_connector_packages"
+    __table_args__ = (
+        CheckConstraint("verification_status = 'verified'", name="verified_only"),
+        CheckConstraint("status = 'active'", name="active_only"),
+        CheckConstraint("length(bundle_digest) = 64", name="digest_length"),
+    )
+
+    connector_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    bundle_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    manifest_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    protocol_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    publisher_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    trust_tier: Mapped[str] = mapped_column(String(32), nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    verification_evidence: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    runtime_baseline_id: Mapped[str] = mapped_column(String(100), nullable=False)
+    runtime_baseline_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, server_default="active")
+    installed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    activated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class DataSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "data_sources"
     __table_args__ = (
+        UniqueConstraint("id", "customer_id", "site_id", name="uq_data_sources_identity_scope"),
+        CheckConstraint("identity_epoch >= 0", name="identity_epoch"),
         CheckConstraint(
             "source_type IN ('manual', 'simulated_discovery', 'proxmox', 'pbs', "
-            "'docker', 'unifi', 'netbox', 'imported_file', 'generated_inference')",
+            "'docker', 'unifi', 'netbox', 'imported_file', 'generated_inference', 'connector')",
             name="valid_source_type",
         ),
         ForeignKeyConstraint(
@@ -868,6 +1056,7 @@ class DataSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         String(50), nullable=False, server_default="active", index=True
     )
     trust_level: Mapped[str | None] = mapped_column(String(50))
+    identity_epoch: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
@@ -876,12 +1065,47 @@ class DataSource(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class EntitySourceLink(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "entity_source_links"
     __table_args__ = (
-        CheckConstraint("entity_type IN ('asset')", name="valid_entity_type"),
+        CheckConstraint("entity_type IN ('asset','network','asset_interface')", name="valid_entity_type"),
+        CheckConstraint("(entity_type = 'asset' AND entity_id IS NOT NULL AND network_id IS NULL AND interface_id IS NULL AND interface_owner_id IS NULL) OR (entity_type = 'network' AND entity_id IS NULL AND network_id IS NOT NULL AND interface_id IS NULL AND interface_owner_id IS NULL) OR (entity_type = 'asset_interface' AND entity_id IS NULL AND network_id IS NULL AND interface_id IS NOT NULL AND interface_owner_id IS NOT NULL)", name="target_identity"),
+        ForeignKeyConstraint(["network_id", "customer_id", "site_id"],
+            ["networks.id", "networks.customer_id", "networks.site_id"],
+            name="fk_entity_source_links_network_context", ondelete="RESTRICT"),
+        ForeignKeyConstraint(["interface_id", "interface_owner_id"], ["asset_interfaces.id", "asset_interfaces.asset_id"],
+            name="fk_entity_source_links_interface_owner", ondelete="RESTRICT"),
+        ForeignKeyConstraint(["interface_owner_id", "customer_id", "site_id"], ["assets.id", "assets.customer_id", "assets.site_id"],
+            name="fk_entity_source_links_interface_context", ondelete="RESTRICT"),
+        CheckConstraint("opened_epoch >= 0", name="opened_epoch"),
+        CheckConstraint("ended_epoch IS NULL OR ended_epoch > opened_epoch", name="ended_epoch"),
+        Index(
+            "uq_entity_source_links_current_source_type_external",
+            "data_source_id",
+            "entity_type",
+            "external_id",
+            unique=True,
+            postgresql_where=text("ended_epoch IS NULL"),
+        ),
         UniqueConstraint(
             "data_source_id",
             "entity_type",
             "external_id",
-            name="uq_entity_source_links_source_type_external",
+            "opened_epoch",
+            name="uq_entity_source_links_source_type_external_epoch",
+        ),
+        Index(
+            "ix_entity_source_links_current_interface_owner",
+            "data_source_id",
+            "customer_id",
+            "site_id",
+            "interface_owner_id",
+            postgresql_where=text("entity_type = 'asset_interface' AND ended_epoch IS NULL"),
+        ),
+        ForeignKeyConstraint(
+            ["data_source_id", "ended_epoch"],
+            ["proxmox_guest_identity_decisions.data_source_id", "proxmox_guest_identity_decisions.identity_epoch"],
+            name="fk_entity_source_links_ended_decision",
+            deferrable=True,
+            initially="DEFERRED",
+            use_alter=True,
         ),
         ForeignKeyConstraint(
             ["entity_id", "customer_id", "site_id"],
@@ -905,9 +1129,14 @@ class EntitySourceLink(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("data_sources.id", ondelete="CASCADE"), nullable=False, index=True
     )
     entity_type: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
-    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
+    network_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    interface_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    interface_owner_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     external_id: Mapped[str] = mapped_column(String(1024), nullable=False, index=True)
     external_type: Mapped[str | None] = mapped_column(String(100), index=True)
+    opened_epoch: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    ended_epoch: Mapped[int | None] = mapped_column(BigInteger)
     first_observed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
@@ -919,6 +1148,15 @@ class EntitySourceLink(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class DiscoveryRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "discovery_runs"
     __table_args__ = (
+        CheckConstraint("(debug_enabled AND execution_provenance IS NOT NULL AND debug_expires_at IS NOT NULL AND debug_expires_at <= created_at + interval '48 hours') OR (NOT debug_enabled AND debug_expires_at IS NULL)", name="debug_intent"),
+        Index("uq_discovery_runs_active_integration", "integration_id", unique=True,
+            postgresql_where=text("execution_provenance IS NOT NULL AND (status IN ('pending', 'running') OR dispatch_state != 'settled')")),
+        CheckConstraint("dispatch_attempts >= 0 AND dispatch_attempts <= 3", name="dispatch_attempts"),
+        CheckConstraint("identity_epoch >= 0", name="identity_epoch"),
+        CheckConstraint("dispatch_state IN ('pending', 'dispatching', 'running', 'settled')", name="dispatch_state"),
+        ForeignKeyConstraint(["integration_id", "customer_id", "site_id"],
+            ["integrations.id", "integrations.customer_id", "integrations.site_id"],
+            name="fk_discovery_runs_integration_scope", ondelete="RESTRICT"),
         CheckConstraint(
             "status IN ('pending', 'running', 'completed', 'failed', 'cancelled')",
             name="valid_status",
@@ -941,6 +1179,7 @@ class DiscoveryRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     data_source_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("data_sources.id", ondelete="RESTRICT"), index=True
     )
+    identity_epoch: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
     customer_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("customers.id", ondelete="RESTRICT"), nullable=False, index=True
     )
@@ -974,6 +1213,49 @@ class DiscoveryRun(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     completeness_status: Mapped[str] = mapped_column(
         String(30), nullable=False, server_default="unknown", index=True
     )
+    # Immutable execution identity is separate from mutable progress. Never put
+    # credential values, ingestion tokens or private store paths in this JSON.
+    execution_provenance: Mapped[dict | None] = mapped_column(JSONB)
+    dispatch_state: Mapped[str] = mapped_column(String(16), nullable=False, server_default="pending")
+    dispatch_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    dispatch_after: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    runtime_job_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    ingestion_generation: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancellation_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finalisation_hash: Mapped[str | None] = mapped_column(String(64))
+    batch_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    observation_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    warning_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    source_version: Mapped[str | None] = mapped_column(String(100))
+
+    debug_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    debug_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    debug_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    diagnostics_summary: Mapped[dict | None] = mapped_column(JSONB)
+    diagnostics_events: Mapped[list | None] = mapped_column(JSONB)
+
+
+class DiscoveryRunDebugTrace(Base):
+    __tablename__ = "discovery_run_debug_traces"
+    __table_args__ = (CheckConstraint("jsonb_typeof(events) = 'array' AND jsonb_array_length(events) <= 8192 AND octet_length(events::text) <= 7340032", name="bounded_events"),)
+    discovery_run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("discovery_runs.id", ondelete="CASCADE"), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    events: Mapped[list] = mapped_column(JSONB, nullable=False)
+
+
+class DiscoveryBatchReceipt(Base):
+    """Canonical AIP receipt identity. Body and hash are immutable after acceptance."""
+
+    __tablename__ = "discovery_batch_receipts"
+    __table_args__ = (CheckConstraint("sequence BETWEEN 1 AND 10000", name="sequence"),)
+    discovery_run_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("discovery_runs.id", ondelete="RESTRICT"), primary_key=True)
+    sequence: Mapped[int] = mapped_column(Integer, primary_key=True)
+    body_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class RunObservedEntity(UUIDPrimaryKeyMixin, Base):
@@ -1064,6 +1346,7 @@ class KnowledgeAssertion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             name="valid_confirmation_status",
         ),
         CheckConstraint("confidence >= 0 AND confidence <= 1", name="valid_confidence"),
+        CheckConstraint("identity_epoch >= 0", name="identity_epoch"),
         ForeignKeyConstraint(
             ["customer_id", "site_id"],
             ["sites.customer_id", "sites.id"],
@@ -1078,10 +1361,10 @@ class KnowledgeAssertion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text(
                 "is_accepted = true AND retracted_at IS NULL "
-                "AND subject_id IS NOT NULL AND predicate IN "
-                "('name', 'hostname', 'asset_type', 'status', "
-                "'operational_state', 'observation_state', 'platform', "
-                "'lifecycle_state')"
+                "AND subject_id IS NOT NULL AND object_type IS NULL "
+                "AND predicate NOT IN ('interface_ip', 'interface', "
+                "'network_membership', 'relationship', 'owner', 'dependency') "
+                "AND predicate NOT LIKE 'interface.%'"
             ),
         ),
     )
@@ -1095,6 +1378,7 @@ class KnowledgeAssertion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     subject_external_id: Mapped[str | None] = mapped_column(String(1024), index=True)
     predicate: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     value_json: Mapped[Any | None] = mapped_column(JSONB)
+    fact_metadata: Mapped[dict | None] = mapped_column(JSONB)
     object_type: Mapped[str | None] = mapped_column(String(100), index=True)
     object_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), index=True)
     object_external_id: Mapped[str | None] = mapped_column(String(1024), index=True)
@@ -1113,6 +1397,7 @@ class KnowledgeAssertion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     evidence_record_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("evidence_records.id", ondelete="SET NULL"), index=True
     )
+    identity_epoch: Mapped[int | None] = mapped_column(BigInteger)
     confidence: Mapped[Decimal] = mapped_column(
         Numeric(5, 4), nullable=False, server_default="1.0"
     )
@@ -1126,6 +1411,10 @@ class KnowledgeAssertion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     valid_to: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     superseded_by_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("knowledge_assertions.id", ondelete="SET NULL"), index=True
+    )
+    acceptance_replaced_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("knowledge_assertions.id", ondelete="SET NULL",
+                   name="fk_knowledge_assertions_acceptance_replacement"), index=True
     )
     is_current: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default="true", index=True
@@ -1194,6 +1483,46 @@ class ReconciliationItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("users.id", ondelete="SET NULL"), index=True
     )
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ProxmoxGuestIdentityDecision(Base):
+    __tablename__ = "proxmox_guest_identity_decisions"
+    __table_args__ = (
+        UniqueConstraint("data_source_id", "identity_epoch", name="uq_proxmox_identity_decision_source_epoch"),
+        CheckConstraint("identity_epoch > 0", name="identity_epoch"),
+        CheckConstraint("retirement_revision >= 0", name="retirement_revision"),
+        CheckConstraint(
+            "(outcome = 'reactivate' AND replacement_binding_id IS NULL) OR "
+            "(outcome = 'replace' AND replacement_binding_id IS NOT NULL AND replacement_binding_id <> old_binding_id)",
+            name="outcome",
+        ),
+        Index("ix_proxmox_identity_decision_binding_epoch", "old_binding_id", text("identity_epoch DESC")),
+        Index("ix_proxmox_identity_decision_replacement", "replacement_binding_id"),
+        Index("ix_proxmox_identity_decision_assertion", "reviewed_assertion_id"),
+    )
+
+    reconciliation_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("reconciliation_items.id", name="fk_proxmox_identity_decision_item", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    data_source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("data_sources.id", name="fk_proxmox_identity_decision_source", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    identity_epoch: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    old_binding_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("entity_source_links.id", name="fk_proxmox_identity_decision_old_binding", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    replacement_binding_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("entity_source_links.id", name="fk_proxmox_identity_decision_replacement", ondelete="RESTRICT")
+    )
+    reviewed_assertion_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("knowledge_assertions.id", name="fk_proxmox_identity_decision_assertion", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    retirement_revision: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    outcome: Mapped[str] = mapped_column(String(16), nullable=False)
 
 
 class KnowledgeChange(UUIDPrimaryKeyMixin, Base):
@@ -1451,6 +1780,7 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="RESTRICT",
         ),
         Index("ix_assets_customer_type", "customer_id", "asset_type"),
+        CheckConstraint("identity_retirement_revision >= 0", name="identity_retirement_revision"),
     )
 
     workspace_id: Mapped[uuid.UUID] = mapped_column(
@@ -1479,6 +1809,9 @@ class Asset(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     ip_address: Mapped[str | None] = mapped_column(String(45), index=True)
     status: Mapped[str] = mapped_column(
         String(50), nullable=False, server_default="active", index=True
+    )
+    identity_retirement_revision: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default="0", server_onupdate=FetchedValue()
     )
     description: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(
@@ -1553,6 +1886,7 @@ class AssetRelationship(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class Network(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "networks"
     __table_args__ = (
+        UniqueConstraint("id", "customer_id", "site_id", name="uq_networks_identity_scope"),
         UniqueConstraint("customer_id", "site_id", "name", name="uq_networks_customer_site_name"),
         ForeignKeyConstraint(
             ["customer_id", "site_id"],
@@ -1581,6 +1915,7 @@ class Network(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class AssetInterface(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "asset_interfaces"
     __table_args__ = (
+        UniqueConstraint("id", "asset_id", name="uq_asset_interfaces_identity_owner"),
         UniqueConstraint("asset_id", "name", name="uq_asset_interfaces_asset_name"),
     )
 
@@ -1778,6 +2113,88 @@ class AuditEvent(UUIDPrimaryKeyMixin, Base):
     @property
     def change_summary(self) -> str | None:
         return self.summary
+
+
+class InstallationState(Base):
+    """Singleton first-run security boundary, serialized with a row lock."""
+
+    __tablename__ = "installation_state"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["onboarding_customer_id", "onboarding_site_id"], ["sites.customer_id", "sites.id"],
+            match="FULL", ondelete="SET NULL", onupdate="SET NULL",
+        ),
+        CheckConstraint("id = 1", name="singleton"),
+        CheckConstraint("setup_generation >= 0 AND failed_attempts >= 0", name="nonnegative"),
+        CheckConstraint("initialized_at IS NULL OR setup_code_hash IS NULL", name="no_initialized_verifier"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    initialized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    setup_code_hash: Mapped[str | None] = mapped_column(String(255))
+    setup_generation: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    onboarding_customer_id: Mapped[uuid.UUID | None]
+    onboarding_site_id: Mapped[uuid.UUID | None]
+
+
+class SiteOnboarding(UUIDPrimaryKeyMixin, Base):
+    """Shared workflow decisions for one authoritative Customer/Site pair."""
+
+    __tablename__ = "site_onboarding"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["customer_id", "site_id"], ["sites.customer_id", "sites.id"],
+            match="FULL", ondelete="SET NULL", onupdate="SET NULL",
+        ),
+        CheckConstraint("site_id IS NOT NULL OR draft_only", name="detached_draft_only"),
+        CheckConstraint(
+            "NOT draft_only OR (draft_profile IS NOT NULL AND environment_profile IS NULL "
+            "AND current_stage = 'environment' AND status <> 'completed')",
+            name="unconfirmed_draft",
+        ),
+        CheckConstraint("version > 0", name="positive_version"),
+        CheckConstraint("status IN ('in_progress', 'saved', 'completed')", name="valid_status"),
+        CheckConstraint("(status = 'completed') = (completed_at IS NOT NULL)", name="completed_timestamp"),
+    )
+
+    site_id: Mapped[uuid.UUID | None] = mapped_column(unique=True)
+    customer_id: Mapped[uuid.UUID | None]
+    environment_profile: Mapped[str | None] = mapped_column(String(50))
+    draft_profile: Mapped[str | None] = mapped_column(String(50))
+    capabilities_draft: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+    draft_only: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    current_stage: Mapped[str] = mapped_column(String(50), server_default="environment")
+    stage_decisions: Mapped[dict[str, str]] = mapped_column(JSONB, server_default="{}")
+    status: Mapped[str] = mapped_column(String(20), server_default="in_progress")
+    version: Mapped[int] = mapped_column(Integer, server_default="1")
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+
+
+class OnboardingCapabilitySubmission(Base):
+    """An Apply outcome keyed by the logical command, with no domain entity IDs."""
+
+    __tablename__ = "onboarding_capability_submissions"
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    onboarding_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("site_onboarding.id", ondelete="CASCADE"), index=True,
+    )
+    requested_version: Mapped[int]
+    outcome: Mapped[dict] = mapped_column(JSONB)
+
+
+class OnboardingInvitationDismissal(Base):
+    """A personal invitation preference, independent of shared progress."""
+
+    __tablename__ = "onboarding_invitation_dismissals"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    dismissed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class SystemSetting(UUIDPrimaryKeyMixin, TimestampMixin, Base):

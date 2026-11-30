@@ -18,6 +18,7 @@ from app.models import (
     ReconciliationItem,
     User,
 )
+from app.services.proxmox_guest_identity import PRESENCE_PREDICATE, REVIEW_REQUIRED, REVIEW_TYPE
 from app.utils.json_values import to_json_value
 
 ACCEPTED_RECONCILIATION_STATUSES = ("accepted", "merged", "exception")
@@ -106,7 +107,8 @@ def can_delete_discovery_run(db: Session, run: DiscoveryRun) -> DeletionSafety:
         db,
         select(func.count()).select_from(KnowledgeAssertion).where(
             KnowledgeAssertion.discovery_run_id != run.id,
-            KnowledgeAssertion.superseded_by_id.in_(assertion_ids),
+            or_(KnowledgeAssertion.superseded_by_id.in_(assertion_ids),
+                KnowledgeAssertion.acceptance_replaced_by_id.in_(assertion_ids)),
         ),
     )
 
@@ -156,6 +158,8 @@ def can_delete_discovery_run(db: Session, run: DiscoveryRun) -> DeletionSafety:
             db.scalars(
                 select(EntitySourceLink.entity_id).where(
                     EntitySourceLink.data_source_id == run.data_source_id,
+                    EntitySourceLink.customer_id == run.customer_id,
+                    EntitySourceLink.site_id == run.site_id,
                     EntitySourceLink.external_id.in_(external_ids),
                 )
             )
@@ -173,6 +177,8 @@ def can_delete_discovery_run(db: Session, run: DiscoveryRun) -> DeletionSafety:
         "later_dependencies": later_dependencies,
     }
     reasons = []
+    if run.execution_provenance is not None:
+        reasons.append("Integration discovery execution history must be archived")
     if not explicitly_deletable:
         reasons.append("Only simulated or manual discovery runs can be deleted")
     if confirmed_assertions:
@@ -282,7 +288,8 @@ def can_delete_assertion(db: Session, assertion: KnowledgeAssertion) -> Deletion
     history_references = _count(
         db,
         select(func.count()).select_from(KnowledgeAssertion).where(
-            KnowledgeAssertion.superseded_by_id == assertion.id
+            or_(KnowledgeAssertion.superseded_by_id == assertion.id,
+                KnowledgeAssertion.acceptance_replaced_by_id == assertion.id)
         ),
     )
     linked_entities = 0
@@ -295,8 +302,12 @@ def can_delete_assertion(db: Session, assertion: KnowledgeAssertion) -> Deletion
             db,
             select(func.count()).select_from(EntitySourceLink).where(
                 EntitySourceLink.data_source_id == assertion.data_source_id,
+                EntitySourceLink.customer_id == assertion.customer_id,
+                EntitySourceLink.site_id == assertion.site_id,
                 EntitySourceLink.external_id == assertion.subject_external_id,
-                EntitySourceLink.entity_id == assertion.subject_id,
+                EntitySourceLink.entity_type == assertion.subject_type,
+                ({"network": EntitySourceLink.network_id, "asset_interface": EntitySourceLink.interface_id}
+                    .get(assertion.subject_type, EntitySourceLink.entity_id)) == assertion.subject_id,
             ),
         )
     counts = {
@@ -305,6 +316,9 @@ def can_delete_assertion(db: Session, assertion: KnowledgeAssertion) -> Deletion
         "history_references": history_references,
     }
     reasons = []
+    identity_evidence = assertion.subject_type == REVIEW_TYPE and assertion.predicate == PRESENCE_PREDICATE
+    if identity_evidence:
+        reasons.append(REVIEW_REQUIRED)
     if assertion.is_accepted:
         reasons.append("The assertion is accepted Atlas knowledge")
     if assertion.confirmation_status not in DELETABLE_ASSERTION_STATUSES:
@@ -326,7 +340,7 @@ def can_delete_assertion(db: Session, assertion: KnowledgeAssertion) -> Deletion
             "discovery_run_id": assertion.discovery_run_id,
             "evidence_record_id": assertion.evidence_record_id,
         },
-        recommended_alternative="retract" if reasons else None,
+        recommended_alternative="retract" if reasons and not identity_evidence else None,
     )
 
 
@@ -353,6 +367,8 @@ def retract_assertion(
     reason: str,
     confirm_provenance_gap: bool,
 ) -> bool:
+    if assertion.subject_type == REVIEW_TYPE and assertion.predicate == PRESENCE_PREDICATE:
+        raise ValueError(REVIEW_REQUIRED)
     if assertion.retracted_at is not None:
         raise ValueError("Assertion is already retracted")
     provenance_gap = assertion_has_provenance_gap(db, assertion)

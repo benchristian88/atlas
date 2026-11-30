@@ -1,0 +1,1264 @@
+{
+  "authority": {
+    "maintainer_id": 93822871,
+    "owner_id": 93822871,
+    "publisher_app_id": 5422372,
+    "publisher_installation_id": 174027755,
+    "repository_id": 1414494920,
+    "verifier_app_id": 5424851,
+    "verifier_installation_id": 174088125
+  },
+  "execution": {
+    "acceptance_only": false,
+    "operation": "publish",
+    "run_attempt": 1,
+    "run_id": 42009358751,
+    "workflow": ".github/workflows/catalogue-publish.yml"
+  },
+  "freshness": {
+    "expires_at": 1793874710,
+    "issued_at": 1793873816,
+    "observation_completed": 1793873816,
+    "observation_started": 1793873810
+  },
+  "rulesets": {
+    "approved_bypass_actors": {
+      "atlas-bootstrap-lock": [],
+      "atlas-catalogue-current": [
+        {
+          "actor_id": 5422372,
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        }
+      ],
+      "atlas-history-lock": [],
+      "atlas-main": [],
+      "atlas-publication-tags": [
+        {
+          "actor_id": 5422372,
+          "actor_type": "Integration",
+          "bypass_mode": "always"
+        }
+      ]
+    },
+    "ids": {
+      "atlas-bootstrap-lock": 25628137,
+      "atlas-catalogue-current": 25618684,
+      "atlas-history-lock": 25618809,
+      "atlas-main": 25618213,
+      "atlas-publication-tags": 25618901
+    },
+    "observations": [
+      {
+        "_links": {
+          "html": {
+            "href": "https://github.com/benchristian88/atlas-connectors/rules/25628137"
+          },
+          "self": {
+            "href": "https://api.github.com/repos/benchristian88/atlas-connectors/rulesets/25628137"
+          }
+        },
+        "bypass_actors": [],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/tags/catalogue-bootstrap-root"
+            ]
+          }
+        },
+        "created_at": "2026-10-22T09:44:07.798Z",
+        "current_user_can_bypass": "never",
+        "enforcement": "active",
+        "id": 25628137,
+        "name": "atlas-bootstrap-lock",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5UT3rIzgGHDek",
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          },
+          {
+            "type": "update"
+          }
+        ],
+        "source": "benchristian88/atlas-connectors",
+        "source_type": "Repository",
+        "target": "tag",
+        "updated_at": "2026-10-22T09:44:07.833Z"
+      },
+      {
+        "_links": {
+          "html": {
+            "href": "https://github.com/benchristian88/atlas-connectors/rules/25618684"
+          },
+          "self": {
+            "href": "https://api.github.com/repos/benchristian88/atlas-connectors/rulesets/25618684"
+          }
+        },
+        "bypass_actors": [
+          {
+            "actor_id": 5422372,
+            "actor_type": "Integration",
+            "bypass_mode": "always"
+          }
+        ],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/heads/catalogue-current"
+            ]
+          }
+        },
+        "created_at": "2026-10-22T06:48:37.487Z",
+        "current_user_can_bypass": "never",
+        "enforcement": "active",
+        "id": 25618684,
+        "name": "atlas-catalogue-current",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5UT3rIzgGG6Pw",
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          },
+          {
+            "type": "update"
+          },
+          {
+            "type": "creation"
+          }
+        ],
+        "source": "benchristian88/atlas-connectors",
+        "source_type": "Repository",
+        "target": "branch",
+        "updated_at": "2026-10-22T07:11:52.099Z"
+      },
+      {
+        "_links": {
+          "html": {
+            "href": "https://github.com/benchristian88/atlas-connectors/rules/25618809"
+          },
+          "self": {
+            "href": "https://api.github.com/repos/benchristian88/atlas-connectors/rulesets/25618809"
+          }
+        },
+        "bypass_actors": [],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/heads/catalogue-current"
+            ]
+          }
+        },
+        "created_at": "2026-10-22T06:51:27.764Z",
+        "current_user_can_bypass": "never",
+        "enforcement": "active",
+        "id": 25618809,
+        "name": "atlas-history-lock",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5UT3rIzgGG6Xk",
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          }
+        ],
+        "source": "benchristian88/atlas-connectors",
+        "source_type": "Repository",
+        "target": "branch",
+        "updated_at": "2026-10-22T06:51:27.822Z"
+      },
+      {
+        "_links": {
+          "html": {
+            "href": "https://github.com/benchristian88/atlas-connectors/rules/25618213"
+          },
+          "self": {
+            "href": "https://api.github.com/repos/benchristian88/atlas-connectors/rulesets/25618213"
+          }
+        },
+        "bypass_actors": [],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/heads/main"
+            ]
+          }
+        },
+        "created_at": "2026-10-22T06:38:34.176Z",
+        "current_user_can_bypass": "never",
+        "enforcement": "active",
+        "id": 25618213,
+        "name": "atlas-main",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5UT3rIzgGG5yU",
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          },
+          {
+            "parameters": {
+              "allowed_merge_methods": [
+                "merge",
+                "squash",
+                "rebase"
+              ],
+              "dismiss_stale_reviews_on_push": true,
+              "require_code_owner_review": false,
+              "require_extra_approval_for_unattributed_changes": true,
+              "require_last_push_approval": false,
+              "required_approving_review_count": 0,
+              "required_review_thread_resolution": false,
+              "required_reviewers": []
+            },
+            "type": "pull_request"
+          },
+          {
+            "parameters": {
+              "do_not_enforce_on_create": false,
+              "required_status_checks": [
+                {
+                  "context": "validate",
+                  "integration_id": 15368
+                }
+              ],
+              "strict_required_status_checks_policy": true
+            },
+            "type": "required_status_checks"
+          }
+        ],
+        "source": "benchristian88/atlas-connectors",
+        "source_type": "Repository",
+        "target": "branch",
+        "updated_at": "2026-10-22T08:51:04.086Z"
+      },
+      {
+        "_links": {
+          "html": {
+            "href": "https://github.com/benchristian88/atlas-connectors/rules/25618901"
+          },
+          "self": {
+            "href": "https://api.github.com/repos/benchristian88/atlas-connectors/rulesets/25618901"
+          }
+        },
+        "bypass_actors": [
+          {
+            "actor_id": 5422372,
+            "actor_type": "Integration",
+            "bypass_mode": "always"
+          }
+        ],
+        "conditions": {
+          "ref_name": {
+            "exclude": [],
+            "include": [
+              "refs/tags/catalogue-*",
+              "refs/tags/*-v*"
+            ]
+          }
+        },
+        "created_at": "2026-10-22T06:54:07.715Z",
+        "current_user_can_bypass": "never",
+        "enforcement": "active",
+        "id": 25618901,
+        "name": "atlas-publication-tags",
+        "node_id": "RRS_lACqUmVwb3NpdG9yec5UT3rIzgGG6dU",
+        "rules": [
+          {
+            "type": "deletion"
+          },
+          {
+            "type": "non_fast_forward"
+          },
+          {
+            "type": "creation"
+          },
+          {
+            "type": "update"
+          }
+        ],
+        "source": "benchristian88/atlas-connectors",
+        "source_type": "Repository",
+        "target": "tag",
+        "updated_at": "2026-10-22T07:13:49.639Z"
+      }
+    ],
+    "sha256": "87975cd0cd8bdcbb8626c27e976a9213b8207a97435feb6da8684f13ef6b9cc4"
+  },
+  "schema": "atlas-publication-preflight/v2",
+  "security": {
+    "attempt": {
+      "actor": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "artifacts_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/artifacts",
+      "cancel_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/cancel",
+      "check_suite_id": 113832201685,
+      "check_suite_node_id": "CS_kwDOVE96yM8AAAAagO2N1Q",
+      "check_suite_url": "https://api.github.com/repos/benchristian88/atlas-connectors/check-suites/113832201685",
+      "conclusion": null,
+      "created_at": "2026-11-05T10:16:37Z",
+      "display_title": "Single-maintainer immutable catalogue publication",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_commit": {
+        "author": {
+          "email": "93822871+benchristian88@users.noreply.github.com",
+          "name": "Ben Christian"
+        },
+        "committer": {
+          "email": "noreply@github.com",
+          "name": "GitHub"
+        },
+        "id": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+        "message": "feat(catalogue): accept qualified Catalogue 2 signer (#51)",
+        "timestamp": "2026-11-05T10:08:48Z",
+        "tree_id": "166227eeb8b1dfceeb8a8bf7a832a55f6f99cb71"
+      },
+      "head_repository": {
+        "archive_url": "https://api.github.com/repos/benchristian88/atlas-connectors/{archive_format}{/ref}",
+        "assignees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/assignees{/user}",
+        "blobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/blobs{/sha}",
+        "branches_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches{/branch}",
+        "collaborators_url": "https://api.github.com/repos/benchristian88/atlas-connectors/collaborators{/collaborator}",
+        "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/comments{/number}",
+        "commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits{/sha}",
+        "compare_url": "https://api.github.com/repos/benchristian88/atlas-connectors/compare/{base}...{head}",
+        "contents_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contents/{+path}",
+        "contributors_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contributors",
+        "deployments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/deployments",
+        "description": "Atlas Connectors",
+        "downloads_url": "https://api.github.com/repos/benchristian88/atlas-connectors/downloads",
+        "events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/events",
+        "fork": false,
+        "forks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/forks",
+        "full_name": "benchristian88/atlas-connectors",
+        "git_commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits{/sha}",
+        "git_refs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/refs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/tags{/sha}",
+        "hooks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/hooks",
+        "html_url": "https://github.com/benchristian88/atlas-connectors",
+        "id": 1414494920,
+        "issue_comment_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/comments{/number}",
+        "issue_events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/events{/number}",
+        "issues_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues{/number}",
+        "keys_url": "https://api.github.com/repos/benchristian88/atlas-connectors/keys{/key_id}",
+        "labels_url": "https://api.github.com/repos/benchristian88/atlas-connectors/labels{/name}",
+        "languages_url": "https://api.github.com/repos/benchristian88/atlas-connectors/languages",
+        "merges_url": "https://api.github.com/repos/benchristian88/atlas-connectors/merges",
+        "milestones_url": "https://api.github.com/repos/benchristian88/atlas-connectors/milestones{/number}",
+        "name": "atlas-connectors",
+        "node_id": "R_kgDOVE96yA",
+        "notifications_url": "https://api.github.com/repos/benchristian88/atlas-connectors/notifications{?since,all,participating}",
+        "owner": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+          "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+          "followers_url": "https://api.github.com/users/benchristian88/followers",
+          "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+          "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/benchristian88",
+          "id": 93822871,
+          "login": "benchristian88",
+          "node_id": "U_kgDOBZeflw",
+          "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+          "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+          "repos_url": "https://api.github.com/users/benchristian88/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/benchristian88",
+          "user_view_type": "public"
+        },
+        "private": false,
+        "pulls_url": "https://api.github.com/repos/benchristian88/atlas-connectors/pulls{/number}",
+        "releases_url": "https://api.github.com/repos/benchristian88/atlas-connectors/releases{/id}",
+        "stargazers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/stargazers",
+        "statuses_url": "https://api.github.com/repos/benchristian88/atlas-connectors/statuses/{sha}",
+        "subscribers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscribers",
+        "subscription_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscription",
+        "tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/tags",
+        "teams_url": "https://api.github.com/repos/benchristian88/atlas-connectors/teams",
+        "trees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees{/sha}",
+        "url": "https://api.github.com/repos/benchristian88/atlas-connectors"
+      },
+      "head_sha": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+      "html_url": "https://github.com/benchristian88/atlas-connectors/actions/runs/42009358751",
+      "id": 42009358751,
+      "jobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/attempts/1/jobs",
+      "logs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/attempts/1/logs",
+      "name": "Single-maintainer immutable catalogue publication",
+      "node_id": "WFR_kwLOVE96yM8AAAAJx_Pxnw",
+      "path": ".github/workflows/catalogue-publish.yml",
+      "previous_attempt_url": null,
+      "pull_requests": [],
+      "referenced_workflows": [
+        {
+          "path": "benchristian88/atlas-connectors/.github/workflows/catalogue-verifier.yml@4be90c5292f931497473595a0958cc5e0f9d1beb",
+          "sha": "4be90c5292f931497473595a0958cc5e0f9d1beb"
+        }
+      ],
+      "repository": {
+        "archive_url": "https://api.github.com/repos/benchristian88/atlas-connectors/{archive_format}{/ref}",
+        "assignees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/assignees{/user}",
+        "blobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/blobs{/sha}",
+        "branches_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches{/branch}",
+        "collaborators_url": "https://api.github.com/repos/benchristian88/atlas-connectors/collaborators{/collaborator}",
+        "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/comments{/number}",
+        "commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits{/sha}",
+        "compare_url": "https://api.github.com/repos/benchristian88/atlas-connectors/compare/{base}...{head}",
+        "contents_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contents/{+path}",
+        "contributors_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contributors",
+        "deployments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/deployments",
+        "description": "Atlas Connectors",
+        "downloads_url": "https://api.github.com/repos/benchristian88/atlas-connectors/downloads",
+        "events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/events",
+        "fork": false,
+        "forks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/forks",
+        "full_name": "benchristian88/atlas-connectors",
+        "git_commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits{/sha}",
+        "git_refs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/refs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/tags{/sha}",
+        "hooks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/hooks",
+        "html_url": "https://github.com/benchristian88/atlas-connectors",
+        "id": 1414494920,
+        "issue_comment_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/comments{/number}",
+        "issue_events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/events{/number}",
+        "issues_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues{/number}",
+        "keys_url": "https://api.github.com/repos/benchristian88/atlas-connectors/keys{/key_id}",
+        "labels_url": "https://api.github.com/repos/benchristian88/atlas-connectors/labels{/name}",
+        "languages_url": "https://api.github.com/repos/benchristian88/atlas-connectors/languages",
+        "merges_url": "https://api.github.com/repos/benchristian88/atlas-connectors/merges",
+        "milestones_url": "https://api.github.com/repos/benchristian88/atlas-connectors/milestones{/number}",
+        "name": "atlas-connectors",
+        "node_id": "R_kgDOVE96yA",
+        "notifications_url": "https://api.github.com/repos/benchristian88/atlas-connectors/notifications{?since,all,participating}",
+        "owner": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+          "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+          "followers_url": "https://api.github.com/users/benchristian88/followers",
+          "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+          "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/benchristian88",
+          "id": 93822871,
+          "login": "benchristian88",
+          "node_id": "U_kgDOBZeflw",
+          "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+          "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+          "repos_url": "https://api.github.com/users/benchristian88/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/benchristian88",
+          "user_view_type": "public"
+        },
+        "private": false,
+        "pulls_url": "https://api.github.com/repos/benchristian88/atlas-connectors/pulls{/number}",
+        "releases_url": "https://api.github.com/repos/benchristian88/atlas-connectors/releases{/id}",
+        "stargazers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/stargazers",
+        "statuses_url": "https://api.github.com/repos/benchristian88/atlas-connectors/statuses/{sha}",
+        "subscribers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscribers",
+        "subscription_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscription",
+        "tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/tags",
+        "teams_url": "https://api.github.com/repos/benchristian88/atlas-connectors/teams",
+        "trees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees{/sha}",
+        "url": "https://api.github.com/repos/benchristian88/atlas-connectors"
+      },
+      "rerun_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/rerun",
+      "run_attempt": 1,
+      "run_number": 12,
+      "run_started_at": "2026-11-05T10:16:37Z",
+      "status": "in_progress",
+      "triggering_actor": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "updated_at": "2026-11-05T10:16:44Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751",
+      "workflow_id": 392548804,
+      "workflow_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/workflows/392548804"
+    },
+    "branch": {
+      "_links": {
+        "html": "https://github.com/benchristian88/atlas-connectors/tree/main",
+        "self": "https://api.github.com/repos/benchristian88/atlas-connectors/branches/main"
+      },
+      "commit": {
+        "author": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+          "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+          "followers_url": "https://api.github.com/users/benchristian88/followers",
+          "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+          "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/benchristian88",
+          "id": 93822871,
+          "login": "benchristian88",
+          "node_id": "U_kgDOBZeflw",
+          "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+          "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+          "repos_url": "https://api.github.com/users/benchristian88/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/benchristian88",
+          "user_view_type": "public"
+        },
+        "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits/f79f5815501d203b13c9079b9b1e09585a8e87bc/comments",
+        "commit": {
+          "author": {
+            "date": "2026-11-05T10:08:48Z",
+            "email": "93822871+benchristian88@users.noreply.github.com",
+            "name": "Ben Christian"
+          },
+          "comment_count": 0,
+          "committer": {
+            "date": "2026-11-05T10:08:48Z",
+            "email": "noreply@github.com",
+            "name": "GitHub"
+          },
+          "message": "feat(catalogue): accept qualified Catalogue 2 signer (#51)",
+          "tree": {
+            "sha": "166227eeb8b1dfceeb8a8bf7a832a55f6f99cb71",
+            "url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees/166227eeb8b1dfceeb8a8bf7a832a55f6f99cb71"
+          },
+          "url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits/f79f5815501d203b13c9079b9b1e09585a8e87bc",
+          "verification": {
+            "payload": "tree 166227eeb8b1dfceeb8a8bf7a832a55f6f99cb71\nparent 87f07f22c85fe96011248975118babfbe0e97554\nauthor Ben Christian <93822871+benchristian88@users.noreply.github.com> 1793873328 +1300\ncommitter GitHub <noreply@github.com> 1793873328 +1300\n\nfeat(catalogue): accept qualified Catalogue 2 signer (#51)",
+            "reason": "valid",
+            "signature": "-----BEGIN PGP SIGNATURE-----\n\nwsFcBAABCAAQBQJq7FWwCRC1aQ7uu5UhlAAAa68QADTSt1i2XQRjtXtuxI6f06ku\nLYRHzeE84LEkwQlCBLad0girtMv5uoQP6xQSZOBaFskAi48X3YvkvNlUln3AsEro\n2ka2vgdJrmqObhlnIIHjHFTQiV+vQ6wV4hHjYoKRbpbWZsKJpQoxUC+hsUOlxKbw\nPTeL446GOCu8UaYJXLqKYk20ysoJpmpABS69xH5LlyYN9IGLfB9500tBTxcz6hma\nz1nAwkw4QOTGJxxXH42X8nlS51St8LI2CL6e45JO0hF0Z9y8Dm7tVkONp5i17M83\nDCjKwBsvqvPw2VYZVjlVGOpzYqpyejP3dvsjQoe27o3hv6fsD523wj18z9ua6qv/\nDcWf+jd/jfUD4haIlt95YGFFIod3qsZMEeLOnCLraDAMfiAns7gbBO/kAz7A4rI5\nwExn2vCh9ahm0RiRaOCeTzedtVvocvFjpHWq6NbqbuuowXjtiXX/1HwZ1Vk9FsqJ\nSY8O9TDP2niwUulO0dQE8JwZfB9cZgkgI7OtGMM8mILYYzNf/ZRgE4ECWnxBTYLr\nzUYhWgS14z9p1/Ae7jKHfi4OIFlTpQgkRv+3p1LqlAUZmXLQuf7oH4dkqkcho7U5\ni2EpAh4O8qIRHz0ANxWxGB+nYB5TvB5FevADzgdLCmHjkcmmFiu9zHQF6ZqMVXDx\naXpX/CiaA5dZ46uJ8MD2\n=2YYj\n-----END PGP SIGNATURE-----\n",
+            "verified": true,
+            "verified_at": "2026-11-05T10:08:48Z"
+          }
+        },
+        "committer": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/19864447?v=4",
+          "events_url": "https://api.github.com/users/web-flow/events{/privacy}",
+          "followers_url": "https://api.github.com/users/web-flow/followers",
+          "following_url": "https://api.github.com/users/web-flow/following{/other_user}",
+          "gists_url": "https://api.github.com/users/web-flow/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/web-flow",
+          "id": 19864447,
+          "login": "web-flow",
+          "node_id": "MDQ6VXNlcjE5ODY0NDQ3",
+          "organizations_url": "https://api.github.com/users/web-flow/orgs",
+          "received_events_url": "https://api.github.com/users/web-flow/received_events",
+          "repos_url": "https://api.github.com/users/web-flow/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/web-flow/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/web-flow/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/web-flow",
+          "user_view_type": "public"
+        },
+        "html_url": "https://github.com/benchristian88/atlas-connectors/commit/f79f5815501d203b13c9079b9b1e09585a8e87bc",
+        "node_id": "C_kwDOVE96yNoAKGY3OWY1ODE1NTAxZDIwM2IxM2M5MDc5YjliMWUwOTU4NWE4ZTg3YmM",
+        "parents": [
+          {
+            "html_url": "https://github.com/benchristian88/atlas-connectors/commit/87f07f22c85fe96011248975118babfbe0e97554",
+            "sha": "87f07f22c85fe96011248975118babfbe0e97554",
+            "url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits/87f07f22c85fe96011248975118babfbe0e97554"
+          }
+        ],
+        "sha": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+        "url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits/f79f5815501d203b13c9079b9b1e09585a8e87bc"
+      },
+      "name": "main",
+      "protected": true,
+      "protection": {
+        "enabled": true,
+        "required_status_checks": {
+          "checks": [],
+          "contexts": [],
+          "enforcement_level": "off"
+        }
+      },
+      "protection_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches/main/protection"
+    },
+    "checks": {
+      "check_runs": [
+        {
+          "app": {
+            "client_id": "Iv1.05c79e9ad1f6bdfa",
+            "created_at": "2018-07-30T09:30:17Z",
+            "description": "Automate your workflow from idea to production",
+            "events": [
+              "branch_protection_rule",
+              "check_run",
+              "check_suite",
+              "create",
+              "delete",
+              "deployment",
+              "deployment_status",
+              "discussion",
+              "discussion_comment",
+              "fork",
+              "gollum",
+              "issues",
+              "issue_comment",
+              "label",
+              "merge_group",
+              "milestone",
+              "page_build",
+              "public",
+              "pull_request",
+              "pull_request_review",
+              "pull_request_review_comment",
+              "push",
+              "registry_package",
+              "release",
+              "repository",
+              "repository_dispatch",
+              "status",
+              "watch",
+              "workflow_dispatch",
+              "workflow_run"
+            ],
+            "external_url": "https://help.github.com/en/actions",
+            "html_url": "https://github.com/apps/github-actions",
+            "id": 15368,
+            "name": "GitHub Actions",
+            "node_id": "MDM6QXBwMTUzNjg=",
+            "owner": {
+              "avatar_url": "https://avatars.githubusercontent.com/u/9919?v=4",
+              "events_url": "https://api.github.com/users/github/events{/privacy}",
+              "followers_url": "https://api.github.com/users/github/followers",
+              "following_url": "https://api.github.com/users/github/following{/other_user}",
+              "gists_url": "https://api.github.com/users/github/gists{/gist_id}",
+              "gravatar_id": "",
+              "html_url": "https://github.com/github",
+              "id": 9919,
+              "login": "github",
+              "node_id": "MDEyOk9yZ2FuaXphdGlvbjk5MTk=",
+              "organizations_url": "https://api.github.com/users/github/orgs",
+              "received_events_url": "https://api.github.com/users/github/received_events",
+              "repos_url": "https://api.github.com/users/github/repos",
+              "site_admin": false,
+              "starred_url": "https://api.github.com/users/github/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/github/subscriptions",
+              "type": "Organization",
+              "url": "https://api.github.com/users/github",
+              "user_view_type": "public"
+            },
+            "permissions": {
+              "actions": "write",
+              "administration": "read",
+              "artifact_metadata": "write",
+              "attestations": "write",
+              "checks": "write",
+              "code_quality": "write",
+              "contents": "write",
+              "copilot_requests": "write",
+              "deployments": "write",
+              "discussions": "write",
+              "drives": "write",
+              "issues": "write",
+              "merge_queues": "write",
+              "metadata": "read",
+              "models": "read",
+              "packages": "write",
+              "pages": "write",
+              "pull_requests": "write",
+              "repository_hooks": "write",
+              "repository_projects": "write",
+              "security_events": "write",
+              "statuses": "write",
+              "vulnerability_alerts": "read"
+            },
+            "slug": "github-actions",
+            "updated_at": "2026-06-18T16:17:48Z"
+          },
+          "check_suite": {
+            "id": 113829231843
+          },
+          "completed_at": "2026-11-05T10:10:58Z",
+          "conclusion": "success",
+          "details_url": "https://github.com/benchristian88/atlas-connectors/actions/runs/42008251612/job/127180389673",
+          "external_id": "83e0ade5-54f9-5667-8917-ac92d28f5f66",
+          "head_sha": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+          "html_url": "https://github.com/benchristian88/atlas-connectors/actions/runs/42008251612/job/127180389673",
+          "id": 127180389673,
+          "name": "validate",
+          "node_id": "CR_kwDOVE96yM8AAAAdnIq9KQ",
+          "output": {
+            "annotations_count": 0,
+            "annotations_url": "https://api.github.com/repos/benchristian88/atlas-connectors/check-runs/127180389673/annotations",
+            "summary": null,
+            "text": null,
+            "title": null
+          },
+          "pull_requests": [],
+          "started_at": "2026-11-05T10:08:53Z",
+          "status": "completed",
+          "url": "https://api.github.com/repos/benchristian88/atlas-connectors/check-runs/127180389673"
+        }
+      ],
+      "total_count": 1
+    },
+    "environment": {
+      "can_admins_bypass": false,
+      "created_at": "2026-10-22T07:21:08Z",
+      "deployment_branch_policy": {
+        "custom_branch_policies": false,
+        "protected_branches": true
+      },
+      "html_url": "https://github.com/benchristian88/atlas-connectors/deployments/activity_log?environments_filter=catalogue-publication",
+      "id": 24999137498,
+      "name": "catalogue-publication",
+      "node_id": "EN_kwDOVE96yM8AAAAF0hCQ2g",
+      "protection_rules": [
+        {
+          "id": 69688418,
+          "node_id": "GA_kwDOVE96yM4EJ1xi",
+          "type": "branch_policy"
+        }
+      ],
+      "updated_at": "2026-10-22T07:26:32Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors/environments/catalogue-publication"
+    },
+    "immutable_releases": {
+      "enabled": true,
+      "enforced_by_owner": false
+    },
+    "publisher_app": {
+      "client_id": "Iv23li5e4F1t2J3mf7rd",
+      "created_at": "2026-10-22T07:03:02Z",
+      "description": "",
+      "events": [],
+      "external_url": "https://github.com/benchristian88/atlas-connectors",
+      "html_url": "https://github.com/apps/atlas-catalogue-publisher",
+      "id": 5422372,
+      "name": "Atlas Catalogue Publisher",
+      "node_id": "A_kwDOBZefl84AUr0k",
+      "owner": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "permissions": {
+        "actions": "read",
+        "administration": "read",
+        "contents": "write",
+        "metadata": "read"
+      },
+      "slug": "atlas-catalogue-publisher",
+      "updated_at": "2026-10-23T06:39:26Z"
+    },
+    "repository": {
+      "allow_auto_merge": false,
+      "allow_forking": true,
+      "allow_merge_commit": true,
+      "allow_rebase_merge": true,
+      "allow_squash_merge": true,
+      "allow_update_branch": false,
+      "archive_url": "https://api.github.com/repos/benchristian88/atlas-connectors/{archive_format}{/ref}",
+      "archived": false,
+      "assignees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/assignees{/user}",
+      "blobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/blobs{/sha}",
+      "branches_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches{/branch}",
+      "clone_url": "https://github.com/benchristian88/atlas-connectors.git",
+      "collaborators_url": "https://api.github.com/repos/benchristian88/atlas-connectors/collaborators{/collaborator}",
+      "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/comments{/number}",
+      "commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits{/sha}",
+      "compare_url": "https://api.github.com/repos/benchristian88/atlas-connectors/compare/{base}...{head}",
+      "contents_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contents/{+path}",
+      "contributors_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contributors",
+      "created_at": "2026-10-11T15:39:54Z",
+      "default_branch": "main",
+      "delete_branch_on_merge": false,
+      "deployments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/deployments",
+      "description": "Atlas Connectors",
+      "disabled": false,
+      "downloads_url": "https://api.github.com/repos/benchristian88/atlas-connectors/downloads",
+      "events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/events",
+      "fork": false,
+      "forks": 0,
+      "forks_count": 0,
+      "forks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/forks",
+      "full_name": "benchristian88/atlas-connectors",
+      "git_commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits{/sha}",
+      "git_refs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/refs{/sha}",
+      "git_tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/tags{/sha}",
+      "git_url": "git://github.com/benchristian88/atlas-connectors.git",
+      "has_discussions": false,
+      "has_downloads": false,
+      "has_issues": true,
+      "has_pages": false,
+      "has_projects": true,
+      "has_pull_requests": true,
+      "has_wiki": true,
+      "homepage": null,
+      "hooks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/hooks",
+      "html_url": "https://github.com/benchristian88/atlas-connectors",
+      "id": 1414494920,
+      "is_template": false,
+      "issue_comment_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/comments{/number}",
+      "issue_events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/events{/number}",
+      "issues_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues{/number}",
+      "keys_url": "https://api.github.com/repos/benchristian88/atlas-connectors/keys{/key_id}",
+      "labels_url": "https://api.github.com/repos/benchristian88/atlas-connectors/labels{/name}",
+      "language": "Python",
+      "languages_url": "https://api.github.com/repos/benchristian88/atlas-connectors/languages",
+      "license": {
+        "key": "apache-2.0",
+        "name": "Apache License 2.0",
+        "node_id": "MDc6TGljZW5zZTI=",
+        "spdx_id": "Apache-2.0",
+        "url": "https://api.github.com/licenses/apache-2.0"
+      },
+      "merge_commit_message": "PR_TITLE",
+      "merge_commit_title": "MERGE_MESSAGE",
+      "merges_url": "https://api.github.com/repos/benchristian88/atlas-connectors/merges",
+      "milestones_url": "https://api.github.com/repos/benchristian88/atlas-connectors/milestones{/number}",
+      "mirror_url": null,
+      "name": "atlas-connectors",
+      "network_count": 0,
+      "node_id": "R_kgDOVE96yA",
+      "notifications_url": "https://api.github.com/repos/benchristian88/atlas-connectors/notifications{?since,all,participating}",
+      "open_issues": 0,
+      "open_issues_count": 0,
+      "owner": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "permissions": {
+        "admin": false,
+        "maintain": false,
+        "pull": false,
+        "push": false,
+        "triage": false
+      },
+      "private": false,
+      "pull_request_creation_policy": "all",
+      "pulls_url": "https://api.github.com/repos/benchristian88/atlas-connectors/pulls{/number}",
+      "pushed_at": "2026-11-05T10:08:52Z",
+      "releases_url": "https://api.github.com/repos/benchristian88/atlas-connectors/releases{/id}",
+      "security_and_analysis": {
+        "dependabot_security_updates": {
+          "status": "disabled"
+        },
+        "secret_scanning": {
+          "status": "enabled"
+        },
+        "secret_scanning_non_provider_patterns": {
+          "status": "disabled"
+        },
+        "secret_scanning_push_protection": {
+          "status": "enabled"
+        },
+        "secret_scanning_validity_checks": {
+          "status": "disabled"
+        }
+      },
+      "size": 1435,
+      "squash_merge_commit_message": "COMMIT_MESSAGES",
+      "squash_merge_commit_title": "COMMIT_OR_PR_TITLE",
+      "ssh_url": "git@github.com:benchristian88/atlas-connectors.git",
+      "stargazers_count": 0,
+      "stargazers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/stargazers",
+      "statuses_url": "https://api.github.com/repos/benchristian88/atlas-connectors/statuses/{sha}",
+      "subscribers_count": 0,
+      "subscribers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscribers",
+      "subscription_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscription",
+      "svn_url": "https://github.com/benchristian88/atlas-connectors",
+      "tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/tags",
+      "teams_url": "https://api.github.com/repos/benchristian88/atlas-connectors/teams",
+      "temp_clone_token": "",
+      "topics": [],
+      "trees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees{/sha}",
+      "updated_at": "2026-11-05T10:08:54Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors",
+      "use_squash_pr_title_as_default": false,
+      "visibility": "public",
+      "watchers": 0,
+      "watchers_count": 0,
+      "web_commit_signoff_required": false
+    },
+    "run": {
+      "actor": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "artifacts_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/artifacts",
+      "cancel_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/cancel",
+      "check_suite_id": 113832201685,
+      "check_suite_node_id": "CS_kwDOVE96yM8AAAAagO2N1Q",
+      "check_suite_url": "https://api.github.com/repos/benchristian88/atlas-connectors/check-suites/113832201685",
+      "conclusion": null,
+      "created_at": "2026-11-05T10:16:37Z",
+      "display_title": "Single-maintainer immutable catalogue publication",
+      "event": "workflow_dispatch",
+      "head_branch": "main",
+      "head_commit": {
+        "author": {
+          "email": "93822871+benchristian88@users.noreply.github.com",
+          "name": "Ben Christian"
+        },
+        "committer": {
+          "email": "noreply@github.com",
+          "name": "GitHub"
+        },
+        "id": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+        "message": "feat(catalogue): accept qualified Catalogue 2 signer (#51)",
+        "timestamp": "2026-11-05T10:08:48Z",
+        "tree_id": "166227eeb8b1dfceeb8a8bf7a832a55f6f99cb71"
+      },
+      "head_repository": {
+        "archive_url": "https://api.github.com/repos/benchristian88/atlas-connectors/{archive_format}{/ref}",
+        "assignees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/assignees{/user}",
+        "blobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/blobs{/sha}",
+        "branches_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches{/branch}",
+        "collaborators_url": "https://api.github.com/repos/benchristian88/atlas-connectors/collaborators{/collaborator}",
+        "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/comments{/number}",
+        "commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits{/sha}",
+        "compare_url": "https://api.github.com/repos/benchristian88/atlas-connectors/compare/{base}...{head}",
+        "contents_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contents/{+path}",
+        "contributors_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contributors",
+        "deployments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/deployments",
+        "description": "Atlas Connectors",
+        "downloads_url": "https://api.github.com/repos/benchristian88/atlas-connectors/downloads",
+        "events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/events",
+        "fork": false,
+        "forks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/forks",
+        "full_name": "benchristian88/atlas-connectors",
+        "git_commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits{/sha}",
+        "git_refs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/refs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/tags{/sha}",
+        "hooks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/hooks",
+        "html_url": "https://github.com/benchristian88/atlas-connectors",
+        "id": 1414494920,
+        "issue_comment_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/comments{/number}",
+        "issue_events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/events{/number}",
+        "issues_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues{/number}",
+        "keys_url": "https://api.github.com/repos/benchristian88/atlas-connectors/keys{/key_id}",
+        "labels_url": "https://api.github.com/repos/benchristian88/atlas-connectors/labels{/name}",
+        "languages_url": "https://api.github.com/repos/benchristian88/atlas-connectors/languages",
+        "merges_url": "https://api.github.com/repos/benchristian88/atlas-connectors/merges",
+        "milestones_url": "https://api.github.com/repos/benchristian88/atlas-connectors/milestones{/number}",
+        "name": "atlas-connectors",
+        "node_id": "R_kgDOVE96yA",
+        "notifications_url": "https://api.github.com/repos/benchristian88/atlas-connectors/notifications{?since,all,participating}",
+        "owner": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+          "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+          "followers_url": "https://api.github.com/users/benchristian88/followers",
+          "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+          "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/benchristian88",
+          "id": 93822871,
+          "login": "benchristian88",
+          "node_id": "U_kgDOBZeflw",
+          "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+          "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+          "repos_url": "https://api.github.com/users/benchristian88/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/benchristian88",
+          "user_view_type": "public"
+        },
+        "private": false,
+        "pulls_url": "https://api.github.com/repos/benchristian88/atlas-connectors/pulls{/number}",
+        "releases_url": "https://api.github.com/repos/benchristian88/atlas-connectors/releases{/id}",
+        "stargazers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/stargazers",
+        "statuses_url": "https://api.github.com/repos/benchristian88/atlas-connectors/statuses/{sha}",
+        "subscribers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscribers",
+        "subscription_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscription",
+        "tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/tags",
+        "teams_url": "https://api.github.com/repos/benchristian88/atlas-connectors/teams",
+        "trees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees{/sha}",
+        "url": "https://api.github.com/repos/benchristian88/atlas-connectors"
+      },
+      "head_sha": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+      "html_url": "https://github.com/benchristian88/atlas-connectors/actions/runs/42009358751",
+      "id": 42009358751,
+      "jobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/jobs",
+      "logs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/logs",
+      "name": "Single-maintainer immutable catalogue publication",
+      "node_id": "WFR_kwLOVE96yM8AAAAJx_Pxnw",
+      "path": ".github/workflows/catalogue-publish.yml",
+      "previous_attempt_url": null,
+      "pull_requests": [],
+      "referenced_workflows": [
+        {
+          "path": "benchristian88/atlas-connectors/.github/workflows/catalogue-verifier.yml@4be90c5292f931497473595a0958cc5e0f9d1beb",
+          "sha": "4be90c5292f931497473595a0958cc5e0f9d1beb"
+        }
+      ],
+      "repository": {
+        "archive_url": "https://api.github.com/repos/benchristian88/atlas-connectors/{archive_format}{/ref}",
+        "assignees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/assignees{/user}",
+        "blobs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/blobs{/sha}",
+        "branches_url": "https://api.github.com/repos/benchristian88/atlas-connectors/branches{/branch}",
+        "collaborators_url": "https://api.github.com/repos/benchristian88/atlas-connectors/collaborators{/collaborator}",
+        "comments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/comments{/number}",
+        "commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/commits{/sha}",
+        "compare_url": "https://api.github.com/repos/benchristian88/atlas-connectors/compare/{base}...{head}",
+        "contents_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contents/{+path}",
+        "contributors_url": "https://api.github.com/repos/benchristian88/atlas-connectors/contributors",
+        "deployments_url": "https://api.github.com/repos/benchristian88/atlas-connectors/deployments",
+        "description": "Atlas Connectors",
+        "downloads_url": "https://api.github.com/repos/benchristian88/atlas-connectors/downloads",
+        "events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/events",
+        "fork": false,
+        "forks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/forks",
+        "full_name": "benchristian88/atlas-connectors",
+        "git_commits_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/commits{/sha}",
+        "git_refs_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/refs{/sha}",
+        "git_tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/tags{/sha}",
+        "hooks_url": "https://api.github.com/repos/benchristian88/atlas-connectors/hooks",
+        "html_url": "https://github.com/benchristian88/atlas-connectors",
+        "id": 1414494920,
+        "issue_comment_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/comments{/number}",
+        "issue_events_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues/events{/number}",
+        "issues_url": "https://api.github.com/repos/benchristian88/atlas-connectors/issues{/number}",
+        "keys_url": "https://api.github.com/repos/benchristian88/atlas-connectors/keys{/key_id}",
+        "labels_url": "https://api.github.com/repos/benchristian88/atlas-connectors/labels{/name}",
+        "languages_url": "https://api.github.com/repos/benchristian88/atlas-connectors/languages",
+        "merges_url": "https://api.github.com/repos/benchristian88/atlas-connectors/merges",
+        "milestones_url": "https://api.github.com/repos/benchristian88/atlas-connectors/milestones{/number}",
+        "name": "atlas-connectors",
+        "node_id": "R_kgDOVE96yA",
+        "notifications_url": "https://api.github.com/repos/benchristian88/atlas-connectors/notifications{?since,all,participating}",
+        "owner": {
+          "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+          "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+          "followers_url": "https://api.github.com/users/benchristian88/followers",
+          "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+          "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+          "gravatar_id": "",
+          "html_url": "https://github.com/benchristian88",
+          "id": 93822871,
+          "login": "benchristian88",
+          "node_id": "U_kgDOBZeflw",
+          "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+          "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+          "repos_url": "https://api.github.com/users/benchristian88/repos",
+          "site_admin": false,
+          "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+          "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+          "type": "User",
+          "url": "https://api.github.com/users/benchristian88",
+          "user_view_type": "public"
+        },
+        "private": false,
+        "pulls_url": "https://api.github.com/repos/benchristian88/atlas-connectors/pulls{/number}",
+        "releases_url": "https://api.github.com/repos/benchristian88/atlas-connectors/releases{/id}",
+        "stargazers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/stargazers",
+        "statuses_url": "https://api.github.com/repos/benchristian88/atlas-connectors/statuses/{sha}",
+        "subscribers_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscribers",
+        "subscription_url": "https://api.github.com/repos/benchristian88/atlas-connectors/subscription",
+        "tags_url": "https://api.github.com/repos/benchristian88/atlas-connectors/tags",
+        "teams_url": "https://api.github.com/repos/benchristian88/atlas-connectors/teams",
+        "trees_url": "https://api.github.com/repos/benchristian88/atlas-connectors/git/trees{/sha}",
+        "url": "https://api.github.com/repos/benchristian88/atlas-connectors"
+      },
+      "rerun_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751/rerun",
+      "run_attempt": 1,
+      "run_number": 12,
+      "run_started_at": "2026-11-05T10:16:37Z",
+      "status": "in_progress",
+      "triggering_actor": {
+        "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+        "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+        "followers_url": "https://api.github.com/users/benchristian88/followers",
+        "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+        "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+        "gravatar_id": "",
+        "html_url": "https://github.com/benchristian88",
+        "id": 93822871,
+        "login": "benchristian88",
+        "node_id": "U_kgDOBZeflw",
+        "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+        "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+        "repos_url": "https://api.github.com/users/benchristian88/repos",
+        "site_admin": false,
+        "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+        "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+        "type": "User",
+        "url": "https://api.github.com/users/benchristian88",
+        "user_view_type": "public"
+      },
+      "updated_at": "2026-11-05T10:16:44Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/runs/42009358751",
+      "workflow_id": 392548804,
+      "workflow_url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/workflows/392548804"
+    },
+    "user": {
+      "avatar_url": "https://avatars.githubusercontent.com/u/93822871?v=4",
+      "bio": "Experimenter with all things tech. ",
+      "blog": "www.ourplace.team",
+      "company": "Ourplace.Team",
+      "created_at": "2021-11-06T11:10:31Z",
+      "email": null,
+      "events_url": "https://api.github.com/users/benchristian88/events{/privacy}",
+      "followers": 2,
+      "followers_url": "https://api.github.com/users/benchristian88/followers",
+      "following": 2,
+      "following_url": "https://api.github.com/users/benchristian88/following{/other_user}",
+      "gists_url": "https://api.github.com/users/benchristian88/gists{/gist_id}",
+      "gravatar_id": "",
+      "hireable": null,
+      "html_url": "https://github.com/benchristian88",
+      "id": 93822871,
+      "location": "New Zealand",
+      "login": "benchristian88",
+      "name": "Ben Christian",
+      "node_id": "U_kgDOBZeflw",
+      "organizations_url": "https://api.github.com/users/benchristian88/orgs",
+      "public_gists": 0,
+      "public_repos": 5,
+      "received_events_url": "https://api.github.com/users/benchristian88/received_events",
+      "repos_url": "https://api.github.com/users/benchristian88/repos",
+      "site_admin": false,
+      "starred_url": "https://api.github.com/users/benchristian88/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/benchristian88/subscriptions",
+      "twitter_username": null,
+      "type": "User",
+      "updated_at": "2026-10-07T07:48:59Z",
+      "url": "https://api.github.com/users/benchristian88",
+      "user_view_type": "public"
+    },
+    "verification_environment": {
+      "can_admins_bypass": false,
+      "created_at": "2026-10-22T10:58:01Z",
+      "deployment_branch_policy": {
+        "custom_branch_policies": false,
+        "protected_branches": true
+      },
+      "html_url": "https://github.com/benchristian88/atlas-connectors/deployments/activity_log?environments_filter=catalogue-verification",
+      "id": 25016263801,
+      "name": "catalogue-verification",
+      "node_id": "EN_kwDOVE96yM8AAAAF0xXkeQ",
+      "protection_rules": [
+        {
+          "id": 69708098,
+          "node_id": "GA_kwDOVE96yM4EJ6lC",
+          "type": "branch_policy"
+        }
+      ],
+      "updated_at": "2026-10-22T10:59:56Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors/environments/catalogue-verification"
+    },
+    "workflow": {
+      "badge_url": "https://github.com/benchristian88/atlas-connectors/workflows/Single-maintainer%20immutable%20catalogue%20publication/badge.svg",
+      "created_at": "2026-10-22T06:33:05.000Z",
+      "html_url": "https://github.com/benchristian88/atlas-connectors/blob/main/.github/workflows/catalogue-publish.yml",
+      "id": 392548804,
+      "name": "Single-maintainer immutable catalogue publication",
+      "node_id": "W_kwDOVE96yM4XZdHE",
+      "path": ".github/workflows/catalogue-publish.yml",
+      "state": "active",
+      "updated_at": "2026-10-22T06:33:05.000Z",
+      "url": "https://api.github.com/repos/benchristian88/atlas-connectors/actions/workflows/392548804"
+    }
+  },
+  "source": {
+    "commit": "f79f5815501d203b13c9079b9b1e09585a8e87bc",
+    "policy_sha256": "c9a88eeb6c7e6d0a7f1a08eaa07eeed5ea251449db7104f7757626842cf1bbe9",
+    "signer_workflow": ".github/workflows/catalogue-verifier.yml",
+    "verifier_revision": "4be90c5292f931497473595a0958cc5e0f9d1beb"
+  }
+}

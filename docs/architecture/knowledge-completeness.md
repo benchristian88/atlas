@@ -1,7 +1,7 @@
 # Knowledge completeness architecture
 
 Current baseline: implemented for Assets and Services. The original v1 Asset
-foundation described below was extended by Release C1 using the same requirement,
+foundation described below was extended to Services using the same requirement,
 gap, summary, and evaluator concepts.
 
 Atlas separates three kinds of knowledge state:
@@ -12,7 +12,7 @@ Atlas separates three kinds of knowledge state:
 
 ## Data model
 
-`KnowledgeRequirementDefinition` stores database-driven, non-executable rules. Applicability is partitioned by `entity_type`: Asset profiles include only Asset requirements and Service profiles include only Service requirements. Within that entity type, a null `asset_type_id` (Asset) or `service_type_id` (Service) is global; otherwise the immutable type UUID anchors a type profile. Human-readable type and relationship names are resolved at read time, so renames do not break rules. References use restrictive foreign keys and are validated before persistence.
+`KnowledgeRequirementDefinition` stores database-driven, non-executable rules. Applicability is partitioned by `entity_type`: Asset profiles include only Asset requirements and Service profiles include only Service requirements. Within that entity type, a null `asset_type_id` (Asset) or `service_type_id` (Service) is global; otherwise the immutable type UUID anchors a type profile. Customer and Site grants scope access to entities and their results. Requirement definitions are managed globally. Human-readable type and relationship names are resolved at read time, so renames do not break rules. References use restrictive foreign keys and are validated before persistence.
 
 `KnowledgeGap` stores the lifecycle of a failed rule for an entity. A PostgreSQL partial unique index permits only one active (`open`, `deferred`, or `exception`) gap for a requirement/entity pair while retaining resolved and superseded history.
 
@@ -24,7 +24,45 @@ All three use Atlas's Python `uuid4` model convention and PostgreSQL `gen_random
 
 The deterministic evaluator loads active global requirements plus the profile for the asset's current Asset Type. It validates each structured rule, evaluates current operational state, opens or updates one gap, resolves satisfied gaps, supersedes no-longer-applicable gaps, processes expired exceptions/deferrals, and refreshes the summary in one transaction.
 
-Direct mutations use a database savepoint. An unexpected evaluator defect leaves the valid operational edit intact and records `not_evaluated` rather than false completeness. Profile-wide reevaluation is bounded; no new broker or background system is introduced.
+Direct knowledge mutations use a database savepoint. An unexpected evaluator defect leaves the valid operational edit intact and records `not_evaluated` rather than false completeness. Explicit bulk reevaluation remains bounded.
+
+## Requirement lifecycle and upgrade repair
+
+Policy changes flush the requirement state before evaluation and rebuild all
+affected current summaries in the same transaction as the configuration audit.
+Deactivation supersedes open, deferred and excepted gaps. The original rows,
+assignments, deferral and exception dispositions, and audit remain available.
+Reactivation checks current knowledge and opens a fresh gap where an applicable
+requirement still fails. The earlier gap keeps its history and disposition.
+The policy pass transitions gaps only for entities it has locked for evaluation.
+Deleting an eligible mistaken Service supersedes its outstanding gaps in the
+deletion transaction before the Service is tombstoned. Deletion preserves the
+gap records, initial declarations, and audit history. A mistaken Service remains
+eligible for deletion after automatic supersession on requirement deactivation,
+subject to the usual history checks.
+
+PostgreSQL evaluations hold a shared transaction advisory lock for their
+entity kind. Policy writers try an exclusive lock before selecting entities
+and lock those rows in UUID order without waiting. A writer encountering a
+conflict returns the existing retryable conflict response. This avoids waiting
+on entities already locked by evaluations, moves or knowledge edits. An
+evaluation of a concurrently inserted entity reads committed policy after the
+writer finishes. The synchronous policy pass covers the whole affected profile,
+including entities beyond the limit used by the explicit batch endpoint.
+
+On startup and during encrypted backup restore finalization, Atlas checks the
+database for the repair's system audit marker. When it is absent, Atlas
+rebuilds affected live profiles with inactive requirements and supersedes active
+gaps left on retired Assets. Legacy gaps retained on tombstoned Services keep
+their stored status and history through policy changes and repair. The repair
+includes summaries that counted a previously satisfied inactive requirement.
+The repair and marker commit together before normal access resumes.
+During restore they share the finalization transaction
+with the restore completion audit. A repair failure follows the existing
+[restore rollback and recovery path](encrypted-backup-restore.md#quiescence-failure-and-key-portability).
+The marker travels with an encrypted backup and prevents replay on restore.
+The repair uses the current schema and the normal evaluator. Reads perform no
+repair writes.
 
 Statuses are:
 
@@ -48,6 +86,64 @@ The generic entity type/ID boundary and
 Function completeness remains unimplemented. Future analysis may use scoped
 gaps and exceptions as qualifiers, but completeness is not Impact Analysis and
 does not prove health, outage behavior, protection, or recoverability.
+
+## Customer and site transfers
+
+Gap and completeness reads require the stored customer and site to match the
+live Asset or Service. Gap mutations and reevaluation take the same entity row
+lock as transfers and check scope before changing state.
+
+A transfer supersedes the entity's active gaps in their original scope in the
+same transaction as the move. Reevaluation opens fresh gaps in the destination
+for requirements that still fail. Previous assignments, deferrals and exceptions
+stay on the retained rows, along with existing Changes, audit events and evidence.
+If reevaluation fails, the move retains the supersession and the destination
+summary reports `not_evaluated`.
+
+Gap APIs require a live entity in the recorded scope, including for historical
+rows. Historical rows retain their original scope in storage pending a product
+decision about cross-scope Gap history visibility. Where an earlier move left
+active gaps in the wrong scope, Atlas also hides summaries that could still
+count those gaps. A successful reevaluation supersedes the mismatched rows and
+creates current gaps as needed.
+
+## Retired Assets
+
+Manual and reconciliation retirement supersede active gaps in the same
+transaction while retaining the previous summary and gap history. Current
+completeness reads, metrics and assessment filters exclude retired Assets.
+Asset detail labels their gap history and pauses assessment. Explicit
+restoration checks current knowledge and creates fresh gaps where applicable.
+Assets that are missing or temporarily no longer observed remain eligible
+unless an operator retires them.
+
+## Knowledge Gaps workspace
+
+In a Site workspace, **Knowledge Gaps** includes gaps from the selected Site
+and from records without a Site in the selected Customer, subject to the
+user's existing grants. In **Filters**, turn off **Include customer-wide**
+to view the selected Site only. The URL retains this selection. **Reset filters**
+restores customer-wide inclusion and the default active statuses (open,
+deferred and exception). A requirement filter is cleared when scoped queries
+confirm it is unavailable in the new scope. Atlas keeps the selected filter
+visible while checking or when availability cannot be confirmed.
+
+The page loads up to 500 gaps after applying the list filters. At that limit,
+the page labels the loaded count and indicates that additional records may
+exist. Pagination covers the loaded records.
+
+The Dashboard counts required and conditional gaps that are open or deferred.
+Its Knowledge Gaps links open that same subset with customer-wide inclusion.
+Choose **All levels** to see recommended gaps as well, or reset to the default
+view to include active exceptions.
+
+`GET /api/knowledge-gaps` and `GET /api/knowledge-gaps/summary` accept
+`include_customer_wide=true` with the same selected-Site behavior as
+`GET /api/dashboard/summary`. The API defaults remain Site-only when a Site is
+selected. The flag has no effect without a selected Site. All three routes
+intersect the workspace with the caller's `knowledge_gaps.view` grants.
+The list supports `requirement_level=required_or_conditional` and
+`status=open_or_deferred` for the Dashboard drill-down.
 
 ## Knowledge profile administration
 
@@ -77,7 +173,9 @@ existing create, patch, activate/deactivate and delete APIs and authorization.
 The global list supplies `can_delete` using the existing system-defined/history
 rules. Delete is offered only for custom requirements without gap history; the
 DELETE endpoint rechecks eligibility. Built-in requirements and requirements with
-history can still be deactivated. An empty global Asset list is valid and never
+history can still be deactivated, and global management identifies the reason
+each restriction applies. Affected-entity counts respect the caller's inventory
+view grants. An empty global Asset list is valid and never
 creates baseline requirements automatically. No database schema changes or new
 permissions are needed.
 

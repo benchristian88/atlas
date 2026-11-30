@@ -8,6 +8,7 @@ from app.audit import add_audit_event
 from app.authorization import Principal, RequestContext, require_permission, require_scope, scope_condition
 from app.database import get_db
 from app.models import Asset, AssetRelationship, Customer, RelationshipType, Site
+from app.services.knowledge_locks import concurrent_decision, lock_subjects
 from app.routes.crud_helpers import apply_changes, commit, flush, not_found
 from app.services.knowledge_changes import record_change
 from app.schemas import (
@@ -118,6 +119,7 @@ def list_asset_relationships(
 
 
 @router.post("", response_model=AssetRelationshipResponse, status_code=status.HTTP_201_CREATED)
+@concurrent_decision
 def create_asset_relationship(
     payload: AssetRelationshipCreate,
     request: Request,
@@ -127,6 +129,7 @@ def create_asset_relationship(
 ):
     if payload.source_asset_id == payload.target_asset_id:
         raise HTTPException(status_code=422, detail="Source and target assets must be different")
+    lock_subjects(db, {"asset": {payload.source_asset_id, payload.target_asset_id}})
     source = db.get(Asset, payload.source_asset_id)
     target = db.get(Asset, payload.target_asset_id)
     if source is None or target is None:
@@ -208,8 +211,8 @@ def create_asset_relationship(
         summary=f"Added {relationship.relationship_type} relationship from {source.name} to {target.name}",
     )
     from app.services.knowledge_completeness import evaluate_asset_safely
-    evaluate_asset_safely(db, source, trigger_context="relationship_created", actor_user_id=principal.user.id)
-    evaluate_asset_safely(db, target, trigger_context="relationship_created", actor_user_id=principal.user.id)
+    for asset in sorted((source, target), key=lambda item: item.id):
+        evaluate_asset_safely(db, asset, trigger_context="relationship_created", actor_user_id=principal.user.id)
     commit(db, "Asset relationship")
     db.refresh(relationship)
     return relationship_response(db, relationship)
@@ -287,9 +290,8 @@ def update_asset_relationship(
         summary=f"Updated {relationship.relationship_type} relationship from {source.name}",
     )
     from app.services.knowledge_completeness import evaluate_asset_safely
-    evaluate_asset_safely(db, source, trigger_context="relationship_updated", actor_user_id=principal.user.id)
-    if target:
-        evaluate_asset_safely(db, target, trigger_context="relationship_updated", actor_user_id=principal.user.id)
+    for asset in sorted((item for item in (source, target) if item is not None), key=lambda item: item.id):
+        evaluate_asset_safely(db, asset, trigger_context="relationship_updated", actor_user_id=principal.user.id)
     commit(db, "Asset relationship")
     db.refresh(relationship)
     return relationship_response(db, relationship)
@@ -324,9 +326,7 @@ def delete_asset_relationship(
     db.delete(relationship)
     flush(db, "Asset relationship")
     from app.services.knowledge_completeness import evaluate_asset_safely
-    if source:
-        evaluate_asset_safely(db, source, trigger_context="relationship_deleted", actor_user_id=principal.user.id)
-    if target:
-        evaluate_asset_safely(db, target, trigger_context="relationship_deleted", actor_user_id=principal.user.id)
+    for asset in sorted((item for item in (source, target) if item is not None), key=lambda item: item.id):
+        evaluate_asset_safely(db, asset, trigger_context="relationship_deleted", actor_user_id=principal.user.id)
     commit(db, "Asset relationship")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

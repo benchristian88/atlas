@@ -3,13 +3,15 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.audit import add_audit_event
 from app.authorization import Principal, RequestContext, require_permission, require_scope, scope_condition
 from app.database import get_db
 from app.models import Asset, AssetInterface, Network
 from app.routes.crud_helpers import apply_changes, commit, flush, not_found
-from app.schemas import AssetInterfaceCreate, AssetInterfaceResponse, AssetInterfaceUpdate
+from app.services.knowledge_locks import concurrent_decision
+from app.schemas import AssetInterfaceCreate, AssetInterfaceReadResponse, AssetInterfaceResponse, AssetInterfaceUpdate
 
 router = APIRouter(prefix="/asset-interfaces", tags=["asset interfaces"])
 
@@ -46,16 +48,19 @@ def _scoped_interface_query(principal: Principal, permission: str):
     )
 
 
-@router.get("", response_model=list[AssetInterfaceResponse])
+@router.get("", response_model=list[AssetInterfaceReadResponse], response_model_exclude_unset=True)
 def list_asset_interfaces(
     context: RequestContext,
     principal: Principal = Depends(require_permission("networks.view")),
     asset_id: uuid.UUID | None = None,
+    include_knowledge: bool = False,
     limit: int = Query(default=500, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
     query = _scoped_interface_query(principal, "networks.view")
+    if include_knowledge and asset_id is None:
+        raise HTTPException(422, "Interface knowledge requires an Asset")
     if asset_id is not None:
         asset = db.get(Asset, asset_id)
         if asset is None:
@@ -63,17 +68,22 @@ def list_asset_interfaces(
         require_scope(
             principal, "networks.view", asset.customer_id, asset.site_id, hide_existence=True
         )
+        if include_knowledge:
+            require_scope(principal, "assets.view", asset.customer_id, asset.site_id, hide_existence=True)
         query = query.where(AssetInterface.asset_id == asset_id)
     if context.customer_id is not None:
         query = query.where(Asset.customer_id == context.customer_id)
     if context.site_id is not None:
         query = query.where(Asset.site_id == context.site_id)
-    return list(
-        db.scalars(query.order_by(AssetInterface.name).limit(limit).offset(offset))
-    )
+    interfaces = list(db.scalars(query.order_by(AssetInterface.name, AssetInterface.id).limit(limit).offset(offset)))
+    if include_knowledge:
+        from app.services.interface_knowledge import interface_details
+        return interface_details(db, asset, interfaces, principal)
+    return interfaces
 
 
 @router.post("", response_model=AssetInterfaceResponse, status_code=status.HTTP_201_CREATED)
+@concurrent_decision
 def create_asset_interface(
     payload: AssetInterfaceCreate,
     request: Request,
@@ -81,7 +91,7 @@ def create_asset_interface(
     principal: Principal = Depends(require_permission("networks.create")),
     db: Session = Depends(get_db),
 ):
-    asset = db.get(Asset, payload.asset_id)
+    asset = db.get(Asset, payload.asset_id, with_for_update=True, populate_existing=True)
     if asset is None:
         raise not_found("Asset")
     require_scope(
@@ -193,7 +203,13 @@ def delete_asset_interface(
         request=request,
     )
     db.delete(interface)
-    flush(db, "Asset interface")
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "fk_entity_source_links_interface_owner":
+            raise HTTPException(409, "This interface is linked to retained discovery history and cannot be deleted. If its asset is out of service, use Retire in reconciliation when available. Retirement preserves history and does not enable interface deletion.") from exc
+        raise HTTPException(409, "Asset interface conflicts with an existing record or dependency") from exc
     from app.services.knowledge_completeness import evaluate_asset_safely
     evaluate_asset_safely(db, asset, trigger_context="asset_interface_deleted", actor_user_id=principal.user.id)
     commit(db, "Asset interface")

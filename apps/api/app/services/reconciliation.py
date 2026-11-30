@@ -16,6 +16,8 @@ from app.models import (
     AssetRelationship,
     AssetType,
     Customer,
+    DataSource,
+    DiscoveryRun,
     KnowledgeAssertion,
     Network,
     ReconciliationItem,
@@ -27,10 +29,16 @@ from app.services.entity_resolution import (
     AssetResolution,
     ensure_asset_link,
     resolve_asset_identity,
+    ensure_technical_link,
+    technical_link,
 )
 from app.services.knowledge_assertions import accept_assertion, confirm, reject
 from app.services.knowledge_changes import record_assertion_change
+from app.services.proxmox_guest_identity import require_applicable_proposal, require_ordinary_item
 from app.services.predicate_definitions import ASSET_FIELD_PREDICATES
+from app.services.proxmox_guest_bindings import (
+    STALE_PROPOSAL, GuestBindings, historical_relationship_link, recorded_relationship_endpoint,
+)
 from app.utils.json_values import to_json_value
 
 
@@ -44,6 +52,34 @@ SAFE_ASSET_FIELDS = {
     "ip_address",
     "description",
 }
+
+
+def canonical_asset_field(item):
+    if item.entity_type != "asset":
+        return None
+    if item.category == "no_longer_observed":
+        return "status"
+    observed = item.observed_value_json if isinstance(item.observed_value_json, dict) else {}
+    field = observed.get("field")
+    if item.category in {"changed", "contradiction"} and isinstance(field, str) and field in SAFE_ASSET_FIELDS:
+        return field
+    return None
+
+
+def canonical_asset_snapshot(item, asset):
+    """The authorized canonical state reviewed by both presentation and decisions.
+
+    The persisted proposal snapshot remains historical. Never use it as a live
+    value or as the predecessor of a newly approved canonical field change.
+    Callers serialize decisions by locking/reloading the Asset before using this.
+    """
+    field = canonical_asset_field(item)
+    if (field is None or asset is None
+            or (asset.customer_id, asset.site_id) != (item.customer_id, item.site_id)):
+        return None
+    if item.category == "no_longer_observed":
+        return {"status": asset.status}
+    return to_json_value({"field": field, "value": getattr(asset, field)})
 
 
 class RelationshipResolutionError(Exception):
@@ -91,6 +127,16 @@ def create_item(
         observed_value_json=to_json_value(observed_value),
         recommended_action=recommended_action,
     )
+    if canonical_asset_field(item) and category in {"changed", "contradiction"}:
+        identifier = entity_id or assertion.subject_id
+        asset = db.get(Asset, identifier) if identifier else None
+        if (canonical_asset_snapshot(item, asset) is not None and asset.updated_at is not None
+                and isinstance(item.current_value_json, dict)):
+            # A legacy versionless decision needs the exact original canonical
+            # epoch, not updated_at > created_at: PostgreSQL now() is transaction
+            # start and concurrent PATCH transactions may predate this proposal.
+            item.current_value_json = {**item.current_value_json,
+                "_canonical_updated_at": to_json_value(asset.updated_at)}
     db.add(item)
     db.flush()
     return item, True
@@ -134,6 +180,36 @@ def _assertion_for_item(db: Session, item: ReconciliationItem) -> KnowledgeAsser
     return assertion
 
 
+def _current_link_assertion(db, item):
+    assertion = _assertion_for_item(db, item)
+    if ((assertion.customer_id, assertion.site_id) != (item.customer_id, item.site_id)
+            or assertion.subject_type != item.entity_type
+            or not item.candidate_external_id
+            or assertion.subject_external_id != item.candidate_external_id):
+        raise HTTPException(409, "The source identity context does not match")
+    if assertion.retracted_at or assertion.superseded_by_id or assertion.is_source_current is False:
+        raise HTTPException(409, "This proposal is stale; review the latest observation")
+    return assertion
+
+
+def technical_configuration(target):
+    """Accepted values for review; canonical IDs are never source bridge names."""
+    fields = (["name", "network_type", "vlan_id", "cidr", "gateway"] if isinstance(target, Network)
+              else ["name", "asset_id", "network_id", "ip_address", "mac_address", "is_primary"])
+    return to_json_value({field: getattr(target, field) for field in fields})
+
+
+def interface_configuration_fields(value, *, asset_id, network_id):
+    """Canonical apply/preview fields; caller supplies resolved or retained IDs.
+
+    AIP accepts a nonempty reference or omission, never explicit null. Older
+    Atlas configuration assertions normalize omission to None; neither stored
+    representation is an instruction to clear an operator's Network assignment.
+    """
+    return {**{name: value.get(name) for name in ["name", "ip_address", "mac_address", "is_primary"]},
+            "asset_id": asset_id, "network_id": network_id}
+
+
 def _attach_external_identity(
     db: Session,
     *,
@@ -151,6 +227,7 @@ def _attach_external_identity(
         external_type=(item.observed_value_json or {}).get("asset_type"),
         observed_at=assertion.last_observed_at,
     )
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
     for related_assertion in db.scalars(
         select(KnowledgeAssertion).where(
             KnowledgeAssertion.customer_id == item.customer_id,
@@ -161,7 +238,8 @@ def _attach_external_identity(
             KnowledgeAssertion.is_source_current.is_(True),
         )
     ):
-        related_assertion.subject_id = asset.id
+        if not bindings or (related_assertion.subject_id is None and not bindings.stale(related_assertion)):
+            related_assertion.subject_id = asset.id
     for object_assertion in db.scalars(
         select(KnowledgeAssertion).where(
             KnowledgeAssertion.customer_id == item.customer_id,
@@ -172,40 +250,13 @@ def _attach_external_identity(
             KnowledgeAssertion.is_source_current.is_(True),
         )
     ):
-        object_assertion.object_id = asset.id
+        if not bindings or (object_assertion.object_id is None and not bindings.stale(object_assertion)):
+            object_assertion.object_id = asset.id
     item.entity_id = asset.id
 
 
-def _accept_new_asset(db: Session, item: ReconciliationItem) -> Asset:
-    value = dict(item.observed_value_json or {})
-    site = db.get(Site, item.site_id) if item.site_id else None
-    customer = db.get(Customer, item.customer_id)
-    if customer is None or site is None or site.customer_id != customer.id:
-        raise HTTPException(status_code=409, detail="A valid customer and site are required")
-    assertion = _assertion_for_item(db, item)
-    if assertion.data_source_id is None or not item.candidate_external_id:
-        raise HTTPException(status_code=409, detail="The discovered identity is incomplete")
-    resolution = resolve_asset_identity(
-        db,
-        data_source_id=assertion.data_source_id,
-        customer_id=item.customer_id,
-        site_id=item.site_id,
-        external_id=item.candidate_external_id,
-        name=value.get("name"),
-        asset_type=value.get("asset_type"),
-        hostname=(value.get("facts") or {}).get("hostname"),
-        observed_at=assertion.last_observed_at,
-    )
-    if resolution.asset is not None:
-        _attach_external_identity(
-            db, item=item, assertion=assertion, asset=resolution.asset
-        )
-        return resolution.asset
-    if resolution.status == "possible_duplicate":
-        raise HTTPException(
-            status_code=409,
-            detail="Multiple existing assets match; link the intended asset explicitly",
-        )
+def construct_discovered_asset(db, customer, site, external_id, value, *, icon_url=None):
+    """Construct an Asset without resolving aliases or applying optional associations."""
     _active_asset_type(db, value["asset_type"])
     facts = value.get("facts") or {}
     asset = Asset(
@@ -213,9 +264,10 @@ def _accept_new_asset(db: Session, item: ReconciliationItem) -> Asset:
         customer_id=customer.id,
         site_id=site.id,
         source_integration_id=None,
-        external_id=item.candidate_external_id,
+        external_id=external_id,
         name=value["name"],
         asset_type=value["asset_type"],
+        icon_url=icon_url,
         hostname=facts.get("hostname"),
         status=facts.get("status") or "active",
         vendor=facts.get("vendor"),
@@ -229,34 +281,96 @@ def _accept_new_asset(db: Session, item: ReconciliationItem) -> Asset:
     )
     db.add(asset)
     db.flush()
+    return asset
+
+
+def resolve_asset_proposal(db, item, assertion, *, persist_link=False, inventory=None):
+    """Use one resolver for the reviewed outcome and canonical application."""
+    if assertion.data_source_id is None or not item.candidate_external_id:
+        raise HTTPException(status_code=409, detail="The discovered identity is incomplete")
+    value = dict(item.observed_value_json or {})
+    return resolve_asset_identity(
+        db,
+        data_source_id=assertion.data_source_id,
+        customer_id=item.customer_id,
+        site_id=item.site_id,
+        external_id=item.candidate_external_id,
+        name=value.get("name"),
+        asset_type=value.get("asset_type"),
+        hostname=(value.get("facts") or {}).get("hostname"),
+        observed_at=assertion.last_observed_at,
+        persist_link=persist_link,
+        inventory=inventory,
+    )
+
+
+def _accept_new_asset(db: Session, item: ReconciliationItem, *, icon_url: str | None = None) -> Asset:
+    value = dict(item.observed_value_json or {})
+    site = db.get(Site, item.site_id) if item.site_id else None
+    customer = db.get(Customer, item.customer_id)
+    if customer is None or site is None or site.customer_id != customer.id:
+        raise HTTPException(status_code=409, detail="A valid customer and site are required")
+    assertion = _assertion_for_item(db, item)
+    resolution = resolve_asset_proposal(db, item, assertion, persist_link=icon_url is None)
+    if resolution.asset is not None:
+        if icon_url is not None:
+            raise HTTPException(409, "This proposal now matches an existing Asset; review it again")
+        _attach_external_identity(
+            db, item=item, assertion=assertion, asset=resolution.asset
+        )
+        return resolution.asset
+    if resolution.status == "possible_duplicate":
+        raise HTTPException(
+            status_code=409,
+            detail="Multiple existing assets match; link the intended asset explicitly",
+        )
+    asset = construct_discovered_asset(db, customer, site, item.candidate_external_id, value, icon_url=icon_url)
     _create_interfaces(db, asset, value.get("interfaces") or [])
     _attach_external_identity(db, item=item, assertion=assertion, asset=asset)
-    for related in db.scalars(
-        select(ReconciliationItem).where(
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+    for related, claim in db.execute(
+        select(ReconciliationItem, KnowledgeAssertion).where(
             ReconciliationItem.customer_id == item.customer_id,
             ReconciliationItem.site_id == item.site_id,
             ReconciliationItem.entity_type == "asset",
             ReconciliationItem.candidate_external_id == item.candidate_external_id,
             ReconciliationItem.entity_id.is_(None),
-        )
+        ).join(KnowledgeAssertion, KnowledgeAssertion.id == ReconciliationItem.assertion_id).where(
+            KnowledgeAssertion.data_source_id == assertion.data_source_id)
     ):
-        related.entity_id = asset.id
+        if not bindings or not bindings.stale(claim, item=related):
+            related.entity_id = asset.id
     return asset
 
 
-def _accept_changed_fact(db: Session, item: ReconciliationItem) -> Asset:
-    asset = db.get(Asset, item.entity_id) if item.entity_id else None
+def _accept_changed_fact(db: Session, item: ReconciliationItem) -> tuple[Asset, Any]:
+    assertion = _assertion_for_item(db, item)
+    identifier = item.entity_id or assertion.subject_id
+    if identifier is None and assertion.data_source_id:
+        link = technical_link(db, data_source_id=assertion.data_source_id,
+            customer_id=item.customer_id, site_id=item.site_id, entity_type="asset",
+            external_id=assertion.subject_external_id or item.candidate_external_id)
+        identifier = link.entity_id if link else None
+    asset = db.get(Asset, identifier, with_for_update=True) if identifier else None
     if asset is None:
         raise HTTPException(status_code=409, detail="The target asset no longer exists")
+    if (asset.customer_id, asset.site_id) != (item.customer_id, item.site_id):
+        raise HTTPException(409, "The target asset is outside this reconciliation context")
+    item.entity_id = assertion.subject_id = asset.id
     value = dict(item.observed_value_json or {})
     field = value.get("field")
+    if assertion.fact_metadata is not None and field == assertion.predicate and "." in field:
+        # Accepted namespaced facts live in the existing assertion knowledge
+        # model. They are never aliases for canonical Asset columns.
+        return asset, item.current_value_json
     if field not in SAFE_ASSET_FIELDS:
         raise HTTPException(status_code=422, detail="This fact cannot be applied automatically")
     if field == "asset_type":
         _active_asset_type(db, value.get("value"))
+    previous = canonical_asset_snapshot(item, asset)
     setattr(asset, field, value.get("value"))
     asset.last_seen_at = datetime.now(timezone.utc)
-    return asset
+    return asset, previous
 
 
 def _accept_matching_asset_assertions(
@@ -268,6 +382,7 @@ def _accept_matching_asset_assertions(
     accepted_at: datetime,
 ) -> None:
     """Accept all reconciled scalar observations represented by a new asset."""
+    bindings = GuestBindings.for_scope(db, source_assertion, source_assertion.data_source_id)
 
     for candidate in db.scalars(
         select(KnowledgeAssertion).where(
@@ -278,6 +393,11 @@ def _accept_matching_asset_assertions(
             KnowledgeAssertion.predicate.in_(ASSET_FIELD_PREDICATES),
         )
     ):
+        if bindings and bindings.stale(candidate):
+            continue
+        # An independent reconciliation proposal always needs its own decision.
+        if db.scalar(select(ReconciliationItem).where(ReconciliationItem.assertion_id == candidate.id)) is not None:
+            continue
         if getattr(asset, candidate.predicate, None) == candidate.value_json:
             accept_assertion(
                 db,
@@ -299,6 +419,8 @@ def _accept_absence(
     asset = db.get(Asset, item.entity_id) if item.entity_id else None
     if asset is None:
         raise HTTPException(status_code=409, detail="The target asset no longer exists")
+    if (asset.customer_id, asset.site_id) != (item.customer_id, item.site_id):
+        raise HTTPException(409, "The target asset is outside this reconciliation context")
     disposition = disposition or "mark_missing"
     status_by_disposition = {
         "mark_missing": "missing",
@@ -312,12 +434,25 @@ def _accept_absence(
         raise HTTPException(status_code=422, detail="Unsupported absence disposition")
     previous_status = asset.status
     asset.status = status_by_disposition[disposition]
+    assertion = _assertion_for_item(db, item)
+    change_assertion = assertion
+    if disposition not in {"keep_active", "exception"}:
+        # This is a new, explicit operator declaration, not a discovered status
+        # or a rewrite of the prior manual assertion. Normal replacement retains
+        # the old declaration and records its independent acceptance lineage.
+        from app.services.data_sources import manual_inventory_source
+        from app.services.knowledge_assertions import record_assertion
+        source = manual_inventory_source(db, asset.customer_id, asset.site_id)
+        change_assertion, _ = record_assertion(db, customer_id=asset.customer_id,
+            site_id=asset.site_id, subject_type="asset", subject_id=asset.id,
+            predicate="status", value=asset.status, truth_classification="declared", data_source_id=source.id)
+        accept_assertion(db, change_assertion, user_id=actor_user_id)
     item.decision_reason = reason or {
         "mark_missing": "Marked missing after complete discovery snapshot",
         "mark_inactive": "Marked inactive after complete discovery snapshot",
         "mark_retired": "Retired after complete discovery snapshot",
         "retire": "Retired after complete discovery snapshot",
-        "keep_active": "Kept active despite not being observed",
+        "keep_active": "Kept the existing status despite not being observed",
         "exception": "Exception recorded for the missing observation",
     }[disposition]
     if disposition == "exception":
@@ -326,24 +461,24 @@ def _accept_absence(
         current["exception_review_at"] = exception_review_at
         current["disposition"] = disposition
         item.current_value_json = to_json_value(current)
-    assertion = _assertion_for_item(db, item)
     record_assertion_change(
         db,
-        assertion=assertion,
+        assertion=change_assertion,
         item=item,
         change_type=("exception_recorded" if disposition == "exception" else "lifecycle_changed"),
         entity_name=asset.name,
         summary=(
             f"Recorded a no-longer-observed exception for {asset.name}"
             if disposition == "exception"
-            else f"Kept {asset.name} active after absence review"
+            else f"Retained {asset.name}'s {asset.status} status after absence review"
             if disposition == "keep_active"
             else f"{asset.name}: {previous_status} → {asset.status}"
         ),
         actor_user_id=actor_user_id,
         previous_value=previous_status,
         new_value=asset.status,
-        metadata={"disposition": disposition, "exception_review_at": exception_review_at},
+        metadata={"disposition": disposition, "exception_review_at": exception_review_at,
+                  "origin": "absence_review", "observation_assertion_id": assertion.id},
         occurred_at=datetime.now(timezone.utc),
     )
     return asset
@@ -376,13 +511,20 @@ def _pending_resolution_status(
 
 
 def relationship_resolution(
-    db: Session, item: ReconciliationItem, *, persist_links: bool = True
+    db: Session, item: ReconciliationItem, *, persist_links: bool = True, refresh: bool = False,
+    bindings: GuestBindings | None = None, principal=None,
 ) -> dict[str, Any]:
     assertion = _assertion_for_item(db, item)
     value = dict(item.observed_value_json or {})
+    historical = bindings is not None and not persist_links and not refresh
+    original_run = db.get(DiscoveryRun, assertion.discovery_run_id) if assertion.identity_epoch and assertion.discovery_run_id else None
+    released = original_run is not None and assertion.identity_epoch > original_run.identity_epoch
     source_external_id = value.get("source_external_id")
     target_external_id = value.get("target_external_id")
-    if assertion.data_source_id is None or not source_external_id or not target_external_id:
+    if historical:
+        source_external_id = assertion.subject_external_id or source_external_id
+        target_external_id = assertion.object_external_id or target_external_id
+    elif assertion.data_source_id is None or not source_external_id or not target_external_id:
         return {
             **value,
             "source_external_id": source_external_id,
@@ -393,14 +535,25 @@ def relationship_resolution(
             "current_relationship_id": None,
         }
 
-    def resolve(external_id: str) -> AssetResolution:
+    def resolve(external_id, side) -> AssetResolution:
+        if historical:
+            identifier = recorded_relationship_endpoint(assertion, value, side)
+            if identifier is None:
+                link = historical_relationship_link(
+                    db, assertion, bindings.links.get(("asset", external_id), ()), proxmox=True)
+                identifier = link.entity_id if link else None
+            asset = db.get(Asset, identifier) if identifier else None
+            if (asset and (asset.customer_id, asset.site_id) == (item.customer_id, item.site_id)
+                    and (principal is None or principal.can("assets.view", asset.customer_id, asset.site_id))):
+                return AssetResolution("resolved_link", asset)
+            return AssetResolution("unresolved")
         result = resolve_asset_identity(
             db,
             data_source_id=assertion.data_source_id,
             customer_id=item.customer_id,
             site_id=item.site_id,
             external_id=external_id,
-            allow_external_name_hint=True,
+            allow_external_name_hint=not released,
             observed_at=assertion.last_observed_at,
             persist_link=persist_links,
         )
@@ -413,8 +566,8 @@ def relationship_resolution(
             )
         return result
 
-    source = resolve(source_external_id)
-    target = resolve(target_external_id)
+    source = resolve(source_external_id, "source")
+    target = resolve(target_external_id, "target")
     current = None
     if source.asset is not None and target.asset is not None:
         current = db.scalar(
@@ -435,8 +588,9 @@ def relationship_resolution(
             )
             if len(competing) == 1:
                 current = competing[0]
-        assertion.subject_id = source.asset.id
-        assertion.object_id = target.asset.id
+        if persist_links or refresh:
+            assertion.subject_id = source.asset.id
+            assertion.object_id = target.asset.id
     unresolved = []
     if source.asset is None:
         unresolved.append(f"source {source_external_id} ({source.status})")
@@ -460,6 +614,8 @@ def relationship_resolution(
         "current_relationship_id": current.id if current else None,
     }
     safe_result = to_json_value(result)
+    if not persist_links and not refresh:
+        return safe_result
     item.observed_value_json = safe_result
     item.current_value_json = to_json_value(
         {
@@ -547,15 +703,23 @@ def accept_item(
     disposition: str | None = None,
     reason: str | None = None,
     exception_review_at: datetime | None = None,
+    new_asset_icon_url: str | None = None,
 ) -> object:
     if item.status not in {"open", "deferred"}:
         raise HTTPException(status_code=409, detail="This item has already been decided")
     assertion = _assertion_for_item(db, item)
+    if (assertion.customer_id, assertion.site_id) != (item.customer_id, item.site_id):
+        raise HTTPException(409, "The source assertion context does not match")
+    require_applicable_proposal(db, item, assertion)
+    if assertion.retracted_at or assertion.superseded_by_id or assertion.is_source_current is False:
+        raise HTTPException(409, "This proposal is stale; review the latest observation")
     previous_value = item.current_value_json
-    if item.entity_type == "asset" and item.category in {"newly_discovered", "possible_duplicate"}:
-        result = _accept_new_asset(db, item)
+    if item.entity_type in {"network", "asset_interface"}:
+        result, previous_value = _accept_technical(db, item, assertion)
+    elif item.entity_type == "asset" and item.category in {"newly_discovered", "possible_duplicate"}:
+        result = _accept_new_asset(db, item, icon_url=new_asset_icon_url)
     elif item.entity_type == "asset" and item.category in {"changed", "contradiction"}:
-        result = _accept_changed_fact(db, item)
+        result, previous_value = _accept_changed_fact(db, item)
     elif item.entity_type == "asset_relationship":
         result = _accept_relationship(db, item)
     elif item.entity_type == "asset" and item.category == "no_longer_observed":
@@ -591,6 +755,11 @@ def accept_item(
         )
     if item.category != "no_longer_observed":
         name = getattr(result, "name", None) or item.candidate_external_id or item.entity_type
+        new_value = canonical_asset_snapshot(item, result) if isinstance(result, Asset) else None
+        if item.entity_type == "asset_interface" and assertion.predicate == "configuration" and assertion.fact_metadata is None:
+            new_value = technical_configuration(result)
+        if new_value is None:
+            new_value = item.observed_value_json
         change_type = (
             "relationship_added"
             if item.entity_type == "asset_relationship"
@@ -598,6 +767,10 @@ def accept_item(
             if item.category in {"newly_discovered", "possible_duplicate"}
             else "fact_changed"
         )
+        comparison_value = new_value if item.entity_type == "asset_interface" else item.observed_value_json
+        if (change_type == "fact_changed" and isinstance(previous_value, dict)
+                and previous_value == comparison_value):
+            change_type = "assertion_confirmed"
         record_assertion_change(
             db,
             assertion=assertion,
@@ -607,10 +780,126 @@ def accept_item(
             summary=f"Accepted {item.category.replace('_', ' ')} for {name}",
             actor_user_id=user.id,
             previous_value=previous_value,
-            new_value=item.observed_value_json,
+            new_value=new_value,
             occurred_at=item.decided_at,
         )
     return result
+
+
+def _accept_technical(db, item, assertion):
+    source = db.get(DataSource, assertion.data_source_id) if assertion.data_source_id else None
+    if source is None or source.customer_id != item.customer_id or source.site_id not in {None, item.site_id}:
+        raise HTTPException(409, "The technical source context is unavailable")
+    kind = item.entity_type
+    link = technical_link(db, data_source_id=source.id, customer_id=item.customer_id, site_id=item.site_id,
+        entity_type=kind, external_id=item.candidate_external_id)
+    target_id = (link.network_id if kind == "network" else link.interface_id) if link else None
+    target = db.get(Network if kind == "network" else AssetInterface, target_id, with_for_update=True) if target_id else None
+    previous_value = technical_configuration(target) if kind == "asset_interface" and target is not None and assertion.fact_metadata is None else item.current_value_json
+    if target is not None:
+        owner = db.get(Asset, target.asset_id) if kind == "asset_interface" else target
+        if owner is None or (owner.customer_id, owner.site_id) != (item.customer_id, item.site_id):
+            raise HTTPException(409, "The technical source context is unavailable")
+    value = assertion.value_json
+    if assertion.fact_metadata is not None:
+        if target is None:
+            raise HTTPException(409, "Accept the technical entity before its source facts")
+    elif kind == "network":
+        fields = {name: value.get(name) for name in ["name", "network_type", "vlan_id", "cidr", "gateway"]}
+        if target is None:
+            existing = db.scalar(select(Network).where(Network.customer_id == item.customer_id,
+                Network.site_id == item.site_id, Network.name == fields["name"]))
+            if existing:
+                raise HTTPException(409, "An existing network has this name; explicitly link the source identity before applying changes")
+            target = Network(customer_id=item.customer_id, site_id=item.site_id, **fields)
+            db.add(target)
+            db.flush()
+        else:
+            for name, field_value in fields.items():
+                setattr(target, name, field_value)
+    else:
+        asset_link = technical_link(db, data_source_id=source.id, customer_id=item.customer_id,
+            site_id=item.site_id, entity_type="asset", external_id=value["asset_external_id"])
+        if asset_link is None:
+            raise HTTPException(409, "Accept or link the source Asset before its interface")
+        # The owner lock serializes competing interface-name checks across sources.
+        db.get(Asset, asset_link.entity_id, with_for_update=True)
+        network_link = technical_link(db, data_source_id=source.id, customer_id=item.customer_id,
+            site_id=item.site_id, entity_type="network", external_id=value["network_external_id"]) if value.get("network_external_id") else None
+        if value.get("network_external_id") and network_link is None:
+            raise HTTPException(409, "Accept or link the source Network before its interface")
+        fields = interface_configuration_fields(value, asset_id=asset_link.entity_id,
+            network_id=network_link.network_id if network_link else target.network_id if target else None)
+        if target is None:
+            existing = db.scalar(select(AssetInterface).where(AssetInterface.asset_id == fields["asset_id"], AssetInterface.name == fields["name"]))
+            if existing:
+                raise HTTPException(409, "An existing interface has this name; explicitly link its source identity before applying changes")
+            target = AssetInterface(**fields)
+            db.add(target)
+            db.flush()
+        else:
+            if target.asset_id != fields["asset_id"]:
+                raise HTTPException(409, "Interface ownership changes require explicit review")
+            for name, field_value in fields.items():
+                setattr(target, name, field_value)
+    ensure_technical_link(db, source=source, target=target, entity_type=kind,
+        external_id=item.candidate_external_id, observed_at=assertion.last_observed_at)
+    item.entity_id = assertion.subject_id = target.id
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+    for claim in db.scalars(select(KnowledgeAssertion).where(KnowledgeAssertion.data_source_id == source.id,
+            KnowledgeAssertion.subject_type == kind, KnowledgeAssertion.subject_external_id == item.candidate_external_id,
+            KnowledgeAssertion.customer_id == item.customer_id, KnowledgeAssertion.site_id == item.site_id)):
+        if not bindings or (claim.subject_id is None and claim.is_source_current and not bindings.stale(claim)):
+            claim.subject_id = target.id
+    return target, previous_value
+
+
+def link_item_to_technical(db, *, item, target, user, reason=None):
+    """Explicit source association preserves the manually curated configuration."""
+    if item.status not in {"open", "deferred"} or item.category != "newly_discovered":
+        raise HTTPException(409, "This technical identity has already been resolved")
+    if item.entity_type not in {"network", "asset_interface"}:
+        raise HTTPException(422, "This item cannot link a technical identity")
+    assertion = _current_link_assertion(db, item)
+    require_applicable_proposal(db, item, assertion)
+    source = db.get(DataSource, assertion.data_source_id)
+    if (source is None or assertion.predicate != "configuration" or assertion.fact_metadata is not None
+            or not isinstance(target, Network if item.entity_type == "network" else AssetInterface)):
+        raise HTTPException(422, "This item cannot link a technical identity")
+    owner = db.get(Asset, target.asset_id) if item.entity_type == "asset_interface" else target
+    if owner is None or (owner.customer_id, owner.site_id) != (item.customer_id, item.site_id):
+        raise HTTPException(404, "Technical entity not found")
+    if item.entity_type == "asset_interface":
+        owner = db.get(Asset, target.asset_id)
+        value = assertion.value_json
+        owner_link = technical_link(db, data_source_id=source.id, customer_id=item.customer_id,
+            site_id=item.site_id, entity_type="asset", external_id=value["asset_external_id"])
+        if owner is None or owner_link is None or owner_link.entity_id != owner.id:
+            raise HTTPException(409, "The source and target interface must have the same accepted Asset owner")
+    ensure_technical_link(db, source=source, target=target, entity_type=item.entity_type,
+        external_id=item.candidate_external_id, observed_at=assertion.last_observed_at)
+    item.entity_id = assertion.subject_id = target.id
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+    for claim in db.scalars(select(KnowledgeAssertion).where(
+            KnowledgeAssertion.customer_id == item.customer_id, KnowledgeAssertion.site_id == item.site_id,
+            KnowledgeAssertion.data_source_id == source.id, KnowledgeAssertion.subject_type == item.entity_type,
+            KnowledgeAssertion.subject_external_id == item.candidate_external_id,
+            KnowledgeAssertion.is_source_current.is_(True))):
+        if not bindings or (claim.subject_id is None and not bindings.stale(claim)):
+            claim.subject_id = target.id
+    item.status, item.decision_reason = "accepted", reason or "Linked source identity; accepted configuration retained"
+    item.decided_by_user_id, item.decided_at = user.id, datetime.now(timezone.utc)
+    # Production disables autoflush. Close the identity review before looking
+    # for an open review of this same assertion, within this transaction.
+    db.flush()
+    # Identity association is not acceptance of the observed configuration.
+    record_assertion_change(db, assertion=assertion, item=item, change_type="source_linked",
+        entity_name=target.name, summary="Linked technical source identity to " + target.name,
+        actor_user_id=user.id, new_value={"entity_id": target.id}, occurred_at=item.decided_at)
+    create_item(db, assertion=assertion, category="changed", entity_type=item.entity_type, entity_id=target.id,
+        candidate_external_id=item.candidate_external_id, current_value=technical_configuration(target),
+        observed_value=assertion.value_json, recommended_action="Review source configuration after linking")
+    return target
 
 
 def link_item_to_asset(
@@ -621,6 +910,7 @@ def link_item_to_asset(
     user: User,
     reason: str | None,
 ) -> Asset:
+    require_ordinary_item(item)
     if item.status not in {"open", "deferred"}:
         raise HTTPException(status_code=409, detail="This item has already been decided")
     if item.entity_type != "asset" or item.category not in {
@@ -630,14 +920,22 @@ def link_item_to_asset(
         raise HTTPException(status_code=422, detail="This item cannot be linked to an asset")
     if asset.customer_id != item.customer_id or asset.site_id != item.site_id:
         raise HTTPException(status_code=422, detail="The asset must be in the same customer and site")
-    assertion = _assertion_for_item(db, item)
+    assertion = _current_link_assertion(db, item)
+    require_applicable_proposal(db, item, assertion)
     _attach_external_identity(db, item=item, assertion=assertion, asset=asset)
     item.status = "accepted"
     item.decision_reason = reason or "Linked discovered identity to existing asset"
     item.decided_by_user_id = user.id
     item.decided_at = datetime.now(timezone.utc)
-    confirm(assertion)
-    accept_assertion(db, assertion, user_id=user.id, accepted_at=item.decided_at)
+    db.flush()
+    if assertion.predicate == "name" and assertion.value_json != asset.name:
+        create_item(db, assertion=assertion, category="changed", entity_type="asset", entity_id=asset.id,
+            candidate_external_id=item.candidate_external_id, current_value={"field": "name", "value": asset.name},
+            observed_value={"field": "name", "value": assertion.value_json},
+            recommended_action="Review source name after linking")
+    else:
+        confirm(assertion)
+        accept_assertion(db, assertion, user_id=user.id, accepted_at=item.decided_at)
     record_assertion_change(
         db,
         assertion=assertion,
@@ -650,23 +948,52 @@ def link_item_to_asset(
         new_value={"asset_id": asset.id, "external_id": item.candidate_external_id},
         occurred_at=item.decided_at,
     )
+    # Identity acceptance does not select otherwise unreviewed field claims.
+    # Make matching corroboration as well as disagreements explicitly reviewable.
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+    for claim in db.scalars(select(KnowledgeAssertion).where(
+            KnowledgeAssertion.customer_id == item.customer_id, KnowledgeAssertion.site_id == item.site_id,
+            KnowledgeAssertion.data_source_id == assertion.data_source_id, KnowledgeAssertion.subject_type == "asset",
+            KnowledgeAssertion.subject_external_id == item.candidate_external_id,
+            KnowledgeAssertion.predicate.in_(ASSET_FIELD_PREDICATES), KnowledgeAssertion.is_source_current.is_(True))):
+        if (claim.id == assertion.id or claim.is_accepted or claim.retracted_at
+                or claim.confirmation_status in {"rejected", "superseded"} or bindings and bindings.stale(claim)):
+            continue
+        current = getattr(asset, claim.predicate)
+        create_item(db, assertion=claim, category="changed" if current == claim.value_json else "contradiction",
+            entity_type="asset", entity_id=asset.id, candidate_external_id=item.candidate_external_id,
+            current_value={"field": claim.predicate, "value": current},
+            observed_value={"field": claim.predicate, "value": claim.value_json},
+            recommended_action="Review source field after linking")
     for related in db.scalars(
-        select(ReconciliationItem).where(
+        select(ReconciliationItem).join(KnowledgeAssertion,
+            KnowledgeAssertion.id == ReconciliationItem.assertion_id).where(
             ReconciliationItem.customer_id == item.customer_id,
             ReconciliationItem.site_id == item.site_id,
             ReconciliationItem.entity_type == "asset_relationship",
             ReconciliationItem.status.in_(("open", "deferred")),
+            KnowledgeAssertion.data_source_id == assertion.data_source_id,
+            (KnowledgeAssertion.subject_external_id == item.candidate_external_id)
+            | (KnowledgeAssertion.object_external_id == item.candidate_external_id),
         )
     ):
-        relationship_resolution(db, related)
+        # Refresh only this identity's source-local dependants. Read-only
+        # resolution must not acquire another DataSource lock under ours.
+        claim = _assertion_for_item(db, related)
+        if not bindings or not bindings.stale(claim, item=related):
+            relationship_resolution(db, related, persist_links=False, refresh=True)
     return asset
 
 
 def reject_item(db: Session, item: ReconciliationItem, user: User, reason: str | None) -> None:
+    require_ordinary_item(item)
     if item.status not in {"open", "deferred"}:
         raise HTTPException(status_code=409, detail="This item has already been decided")
     assertion = db.get(KnowledgeAssertion, item.assertion_id)
     if assertion is not None:
+        bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+        if bindings and bindings.stale(assertion, item=item):
+            raise HTTPException(409, STALE_PROPOSAL)
         if item.category in {"changed", "contradiction"}:
             # The user rejected the proposed operational change, not the
             # source observation itself. Preserve it as current-from-source so
@@ -701,8 +1028,13 @@ def reject_item(db: Session, item: ReconciliationItem, user: User, reason: str |
 
 
 def defer_item(db: Session, item: ReconciliationItem, user: User, reason: str | None) -> None:
+    require_ordinary_item(item)
     if item.status != "open":
         raise HTTPException(status_code=409, detail="Only open items can be deferred")
+    assertion = _assertion_for_item(db, item)
+    bindings = GuestBindings.for_scope(db, item, assertion.data_source_id)
+    if bindings and bindings.stale(assertion, item=item):
+        raise HTTPException(409, STALE_PROPOSAL)
     item.status = "deferred"
     item.decision_reason = reason
     item.decided_by_user_id = user.id

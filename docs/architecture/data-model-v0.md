@@ -1,8 +1,23 @@
-# Atlas data model v0
+# Atlas data model
 
-Current baseline: foundation relational model plus the Release C1 extension
-summarized below. This document does not imply that planned C2 graph contracts
-are persisted; the operational graph remains a derived read model.
+PostgreSQL is Atlas's durable system of record. The following model explains
+how to locate a concept in the schema. Atlas derives graph and topology
+responses from current authorized records.
+
+| Model area | Durable records |
+| --- | --- |
+| Ownership and access | Customers, Sites, users, roles, permissions and scoped access assignments. |
+| Inventory | Assets, Asset Types, Interfaces, Networks, relationship endpoints and typed custom field values. |
+| Services | Services, Business Functions, support links, provider dependencies and temporal dependency groups. |
+| Discovery | Connector package identity, approved Catalogue revisions, scoped Integrations and credential revisions, DataSources, run intent, receipts and evidence. |
+| Knowledge lifecycle | Assertions, entity-source bindings, reconciliation and identity decisions, Changes, requirements, summaries and Knowledge Gaps. |
+| Installation and operations | Setup state, per-Site guided progress, application settings and audit events. |
+
+The diagrams below cover the relational foundation and Service extension. For
+the detailed discovery and workflow records, see
+[knowledge and reconciliation](knowledge-changes-and-reconciliation.md),
+[guided onboarding](guided-onboarding.md) and
+[Catalogue persistence](../deployment/official-catalogue.md#persistence-history-and-restore).
 
 ## Entity relationships
 
@@ -385,7 +400,7 @@ The foundation migration preserves existing data and seeds stable definitions:
 - Seed/backfill operations are idempotent and never depend on dropping the
   database.
 
-## Release C1 Service extension
+## Service and capability model
 
 Migration `20260720_0013` adds the current Service/capability model:
 
@@ -416,7 +431,10 @@ ending a link preserves history. Service self-dependency is prohibited, while
 cycles among different Services are allowed. Relationship Type applicability
 declares valid endpoint-kind pairs.
 
-The same migration extends completeness to Services and retains C1 text owner,
+The same migration extends completeness to Services and retains text owner,
 contact, runbook, recovery, RTO, and RPO fields. Structured People/Teams,
-Knowledge Objects, Backup/Recovery records, dependency-group semantics, and
-Impact Analysis results are not part of the current schema.
+formal Knowledge Objects and infrastructure protection/recovery records remain
+deferred. Dependency groups and memberships are persisted separately; hypothetical
+analysis results are read-only outputs, not a second operational store. See
+[dependency semantics](service-dependencies.md), [MFA state](local-two-factor-authentication.md)
+and [backup state inventory](encrypted-backup-restore.md) for the current extensions.

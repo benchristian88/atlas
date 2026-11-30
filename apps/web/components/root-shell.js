@@ -1,14 +1,18 @@
 "use client";
 
+import { Button } from "./button";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { getCurrentUser } from "../lib/auth";
+import { getSetupStatus } from "../lib/setup";
 import {
   checkSession,
   checkingSessionState,
   publicSessionState,
 } from "../lib/session-state.mjs";
 import { AppShell } from "./app-shell";
+import { BuildInfoProvider } from "./build-info-context";
 import { useResolvedThemeMode } from "./theme-mode";
 import {
   authenticatedHome,
@@ -22,13 +26,14 @@ import {
 import { WorkspaceContextProvider } from "./workspace-context";
 
 function isPublicRoute(pathname) {
-  return pathname === "/login";
+  return pathname === "/login" || pathname === "/setup";
 }
 
 export function RootShell({ children }) {
   const pathname = usePathname();
   const router = useRouter();
   const publicRoute = isPublicRoute(pathname);
+  const onboarding = pathname === "/onboarding" || pathname.startsWith("/onboarding/");
   const [authState, setAuthState] = useState(checkingSessionState);
   const [retryKey, setRetryKey] = useState(0);
   const resolvedThemeMode = useResolvedThemeMode(authState.user?.theme_mode);
@@ -46,9 +51,18 @@ export function RootShell({ children }) {
     let active = true;
     setAuthState(checkingSessionState);
     async function protectRoute() {
-      const nextState = await checkSession(getCurrentUser, () => active);
+      const nextState = await checkSession(async () => {
+        const setup = await getSetupStatus();
+        if (setup.state === "UNINITIALISED") {
+          const error = new Error("Atlas requires first-run setup");
+          error.status = 428;
+          throw error;
+        }
+        return getCurrentUser();
+      }, () => active);
       if (!nextState) return;
       setAuthState(nextState);
+      if (nextState.status === "setup") router.replace("/setup");
       if (nextState.status === "unauthenticated") {
         router.replace("/login");
       }
@@ -101,13 +115,14 @@ export function RootShell({ children }) {
           <p>The Atlas API could not complete the session check. Check API routing and availability, then try again.</p>
           <p className="session-error-detail">{authState.error}</p>
           <div className="form-actions">
-            <button className="button button-primary" onClick={() => setRetryKey((value) => value + 1)} type="button">Try again</button>
-            <button className="button button-secondary" onClick={() => router.replace("/login")} type="button">Go to sign in</button>
+            <Button variant="primary" onClick={() => setRetryKey((value) => value + 1)} type="button">Try again</Button>
+            <Button variant="secondary" onClick={() => router.replace("/login")} type="button">Go to sign in</Button>
           </div>
         </section>
       </main>
     );
   }
+  if (authState.status === "setup") return <main className="route-loading" aria-live="polite">Opening Atlas setup…</main>;
   if (authState.status === "unauthenticated") {
     return (
       <main className="route-loading" aria-live="polite">
@@ -126,9 +141,11 @@ export function RootShell({ children }) {
   }
   return (
     <AuthContext.Provider value={authValue}>
-      <WorkspaceContextProvider user={authState.user}>
-        <AppShell>{children}</AppShell>
-      </WorkspaceContextProvider>
+      <BuildInfoProvider key={authState.user.id}>
+        <WorkspaceContextProvider focused={onboarding} user={authState.user}>
+          <AppShell focused={onboarding}>{children}</AppShell>
+        </WorkspaceContextProvider>
+      </BuildInfoProvider>
     </AuthContext.Provider>
   );
 }

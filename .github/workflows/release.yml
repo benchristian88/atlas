@@ -1,0 +1,116 @@
+name: Atlas release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: atlas-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  qualification:
+    name: Full release qualification
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      release-qualification: true
+
+  build:
+    needs: qualification
+    if: >-
+      ${{ !cancelled() && needs.qualification.result == 'success' &&
+      needs.qualification.outputs.qualified-sha == github.sha }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - name: Validate metadata and deliberate release tag
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [ "$EVENT_NAME" = push ]; then
+            python infra/release/release.py metadata --tag "$RELEASE_TAG"
+            test "$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")" = "$GITHUB_SHA"
+            git merge-base --is-ancestor HEAD origin/dev
+          else
+            python infra/release/release.py metadata
+          fi
+      - name: Build packages and manifest using the local dry-run implementation
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = push ]; then
+            python infra/release/release.py build --dry-run --tag "$RELEASE_TAG" --output dist/release
+          else
+            python infra/release/release.py build --dry-run --output dist/release
+          fi
+          python infra/release/release.py verify --require-committed --output dist/release
+          cd dist/release
+          sha256sum -c SHA256SUMS
+      - name: Validate and build the packaged Compose contexts without publishing
+        run: |
+          mkdir "$RUNNER_TEMP/atlas-package"
+          tar -xzf dist/release/atlas-docker-compose-*.tar.gz -C "$RUNNER_TEMP/atlas-package"
+          trap 'rm -f "$RUNNER_TEMP/atlas-package.env"' EXIT
+          python infra/install/configuration.py --method docker_compose --output "$RUNNER_TEMP/atlas-package.env"
+          docker compose --env-file "$RUNNER_TEMP/atlas-package.env" -f "$RUNNER_TEMP"/atlas-package/atlas-docker-compose-*/infra/docker/docker-compose.yml config --quiet
+          docker compose --env-file "$RUNNER_TEMP/atlas-package.env" -f "$RUNNER_TEMP"/atlas-package/atlas-docker-compose-*/infra/docker/docker-compose.yml build gateway api web worker postgres redis runtime runtime-init connector-bootstrap
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: atlas-release-assets-${{ github.run_attempt }}
+          path: dist/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [qualification, build]
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      github.repository == 'benchristian88/atlas' && needs.qualification.result == 'success' &&
+      needs.qualification.outputs.qualified-sha == github.sha && needs.build.result == 'success' &&
+      needs.build.outputs.artifact-id != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact-id }}
+          path: dist/release
+      - name: Reverify validated artifacts before publication
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 infra/release/release.py verify --require-committed --tag "$RELEASE_TAG" --output dist/release
+      - name: Publish exactly the validated release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: python3 infra/release/publish.py --tag "$RELEASE_TAG" --output dist/release

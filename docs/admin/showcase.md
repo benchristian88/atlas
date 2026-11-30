@@ -5,6 +5,8 @@ Showcase is a deterministic presentation/export projection of existing Atlas
 knowledge. Its subject and title are the current Site, with the existing Atlas
 light-background logo. **Export PNG** produces an image at exactly twice the
 poster dimensions, named from the Site, for example `the-workshop-atlas-showcase.png`.
+See the [example Showcase export](../screenshots.md#showcase) for a populated
+homelab Site.
 
 The preferred composition is 1920×1080 (16:9), exporting at 3840×2160. Wide site
 structures select the minimum readable width up to 3024 logical
