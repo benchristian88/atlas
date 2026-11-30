@@ -3,7 +3,7 @@
 The assessment below is withdrawn. Independent review reproduced F1–F5 using
 production session settings and multi-source races. Its test counts describe the
 earlier run only and do not establish acceptance of the defective implementation.
-The current [remediation acceptance record](../../testing/cross-source-reconciliation.md)
+The current [remediation acceptance record](cross-source-reconciliation-r4-n1.md)
 supersedes it. This copy preserves investigation provenance.
 
 # Cross-source reconciliation acceptance — 2026-11-01

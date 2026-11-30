@@ -38,7 +38,7 @@ I2 implements mappings and update gates; I3 extends predicate/fact/reference
 handling deliberately. Preserve current reference-data FKs/activity/applicability,
 legacy sync tests and manually accepted knowledge. I0 implements only contracts.
 
-See the [Integration alignment audit](../architecture/integrations/integration-alignment-matrix.md),
+See the [Integration alignment audit](../history/integrations/integration-alignment-matrix.md),
 [active v1.3 design](../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 and [staged contracts](../architecture/integrations/contracts/README.md).
 Implementation status remains in the feature ledger; acceptance of this decision

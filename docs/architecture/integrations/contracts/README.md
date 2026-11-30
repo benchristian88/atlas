@@ -17,8 +17,8 @@ probe package is executable only through its declared fixed Test Connection entr
 This is a Manifest 1.x evolution, not an AIP change or architecture redesign.
 
 The I0 examples below remain specification fixtures, not executable packages.
-See the historical [I0](../i0-completion-report.md)/[I1](../i1-completion-report.md)
-records and the current [I3 implementation evidence](../i3-completion-report.md).
+See the historical [I0](../../../history/integrations/i0-completion-report.md)/[I1](../../../history/integrations/i1-completion-report.md)
+records and the current [I3 implementation evidence](../../../history/integrations/i3-completion-report.md).
 
 ## Artifacts and validation
 

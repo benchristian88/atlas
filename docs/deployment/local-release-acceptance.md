@@ -5,8 +5,7 @@ remediation [ADR 0015](../decisions/0015-local-release-execution-authority.md), 
 the recovery supplement [ADR 0016](../decisions/0016-local-release-recovery.md). This procedure is
 for an independently isolated test deployment. It is explicit, temporary local
 installation authority. It does not publish, select, qualify or automatically
-update a Connector. **Proxmox 0.2.2 has not been operationally accepted on the LXC
-by this implementation task. No live deployment was performed.**
+update a Connector. See [ordinary Connector setup](connectors.md) for a supported Atlas deployment.
 
 ## Operator boundary and preparation
 
@@ -37,8 +36,8 @@ infrastructure inspection is the root operator's responsibility; the application
 cannot independently prove remote Redis/host/credential isolation. No environment
 flag substitutes for the protected binding, signed grant and database checkpoint.
 
-Have a human review and record the complete implementation commit first. This
-task leaves Git uncommitted. Deploy only the reviewed clean commit and use its
+Review and record the exact test deployment commit first. Deploy only the
+reviewed clean commit and use its
 actual `ATLAS_BUILD_ID`; do not label modified files with an old reviewed commit.
 Back up the test database/state using the established Atlas backup procedure.
 Do not change production selectors, credentials, releases or catalogue files.
@@ -285,8 +284,9 @@ Use the following explicit procedure; do not delete the active row or its eviden
    this separate store read-only; it cannot install a missing replacement there.
 2. With the original local-release Compose configuration still selected, inspect
    the bundled catalogue version/digest and review a restoration plan. The
-   original bundled Proxmox probe is version `0.1.0`; use its catalogue digest,
-   never the local candidate digest. For a probe-only replacement, explicitly
+   original acceptance checkpoint used the bundled `0.1.0` probe. The commands
+   below apply to that checkpoint. For a different enrolled build, use the exact
+   eligible package of that build and its bundled digest. For a probe-only replacement, explicitly
    select `--clear-scopes`. Original discovery-scope selections are retained in
    signed evidence; configuration values and credentials are retained unchanged.
 

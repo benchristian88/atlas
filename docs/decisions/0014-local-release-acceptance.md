@@ -74,4 +74,4 @@ Renewal, key/build rotation and cross-instance restore require a separately
 reviewed procedure; no automatic reenrollment, renewal or updates are added.
 
 See the [operator procedure](../deployment/local-release-acceptance.md) and
-[engineering evidence](../architecture/integrations/local-release-acceptance.md).
+[engineering evidence](../history/integrations/local-release-acceptance-engineering-report.md).

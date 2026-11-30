@@ -82,4 +82,4 @@ evidence rewrite is authorized. There was no live enrolled LXC deployment in thi
 implementation task.
 
 See the [operator procedure](../deployment/local-release-acceptance.md) and
-[remediation evidence](../architecture/integrations/local-release-security-remediation.md).
+[remediation evidence](../history/integrations/local-release-security-remediation.md).

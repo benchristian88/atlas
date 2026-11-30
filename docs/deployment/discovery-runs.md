@@ -1,8 +1,8 @@
 # Integration discovery runs
 
 Atlas ships the approved Proxmox 0.2.2 Connector for Test Connection and read-only
-inventory discovery. An installed historical 0.1.0 package remains available for
-Test Connection. Its detail page explains that inventory discovery is unavailable.
+inventory discovery. A historical 0.1.0 package can still run Test Connection where already
+installed. Its detail page explains that inventory discovery is unavailable.
 [Offline package and activation](official-catalogue.md#offline-connector-baseline)
 
 For a discovery-capable package, configure its authorized
@@ -69,13 +69,12 @@ and Networks before dependent Interfaces. Matching a manual Asset requires an
 explicit source link decision. Namespaced source facts never write arbitrary
 Asset fields or infer Services, Business Functions or business recovery metadata.
 
-For a Network or Interface already entered manually, the scoped
-`POST /api/reconciliation-items/{item_id}/link-technical` endpoint takes
-`entity_id` and optional `reason`. It requires reconciliation decision and
-`networks.edit` permissions in the same Customer/Site. Interface ownership must
-resolve to the same accepted Asset. Linking preserves manual configuration and
-creates a separate configuration review. The new source association picker is
-API-only; the normal accept/reject/defer review remains in the existing UI.
+For an existing Network or Interface, select **Link existing network** or
+**Link existing interface** on the matching review card. The action needs
+reconciliation decision and Network edit permissions in the same scope.
+An Interface must belong to the same accepted Asset. Linking preserves
+existing configuration and creates a separate configuration review.
+See [cross-source review](../admin/cross-source-reconciliation.md).
 
 Only explicitly successful, complete full coverage with a matching prior baseline
 can create Asset no-longer-observed review items. Partial, failed, cancelled,
@@ -105,14 +104,3 @@ database. Restore revokes imported token generations and fails restored active
 runs. The separate installation-local signing file is retained across normal
 upgrade/restart and excluded from database backups. See [backup/restore](backup-restore.md)
 and [runtime deployment](integration-runtime.md).
-
-Local acceptance uses real PostgreSQL/Redis, real Ansible children/private HTTP
-callbacks and the production browser build with intercepted deterministic API
-state. Actual I3 Docker/LXC build/deployment, migration, retained I2 probes,
-signing-state restart preservation and inspected isolation/hardening are
-operator-confirmed. Native Debian/systemd LIVE acceptance has not been performed
-and remains outstanding. Proxmox inventory discovery, 9.2.11 qualification and
-remote package consumption remained future boundaries at that I3 checkpoint.
-[B1.2](attestation-verification.md) now verifies supplied GitHub/Sigstore evidence
-offline; it does not enable remote installation or alter discovery. See
-[validation](../architecture/integrations/i3-completion-report.md).

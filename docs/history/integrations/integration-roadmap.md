@@ -24,7 +24,7 @@ response). The [qualification fix record](i4c-live-qualification-fixes.md) track
 the unqualified 0.2.0-i4b.2 candidate and reconciliation/UI fixes from that work.
 The original alignment on 11 October 2026 used
 `90e04a76982c314fff2191e84ca6bd1a8cabcb07`.
-The [v1.3 design](Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
+The [v1.3 design](../../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 is the single active Integration specification; the
 [alignment matrix](integration-alignment-matrix.md) determines current owners.
 Accepted decisions/contracts do not establish end-to-end implementation.

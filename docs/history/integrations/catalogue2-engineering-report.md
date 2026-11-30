@@ -17,8 +17,8 @@ feature branch was created as explicitly requested from clean `dev`.
 
 Do not interpret passing synthetic future tests as owner approval or genuine
 Catalogue 2 signing/publication evidence. Production remains limited to the
-unchanged sequence-one approval. [Proposed ADR 0018](decisions/0018-catalogue-durable-publication-evidence.md)
-and the [operator runbook](deployment/catalogue2.md) are review material.
+unchanged sequence-one approval. [Proposed ADR 0018](../../decisions/0018-catalogue-durable-publication-evidence.md)
+and the [operator runbook](../../deployment/catalogue2.md) are review material.
 
 ## B. Baseline and preserved work
 
@@ -227,7 +227,7 @@ That evidence does not approve a future catalogue or new installation.
 
 ## I. Operator actions and closure blockers
 
-Follow the [exact staged procedure](deployment/catalogue2.md): review two coherent
+Follow the [exact staged procedure](../../deployment/catalogue2.md): review two coherent
 implementation PRs; decide contracts; freeze S; prepare/review both workflow
 outputs; separately approve pins and gates; obtain genuine successor evidence;
 build/sign at final C; publish once; independently verify seven immutable assets

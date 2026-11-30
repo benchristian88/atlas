@@ -60,6 +60,11 @@ Ordinary API requests retain the smaller gateway limit.
 4. Choose **Create encrypted backup** and wait for readiness.
 5. Download the `.atlasbackup` file and keep its passphrase separately.
 
+Keep the matching Atlas package, deployment configuration and operator-managed
+certificates in separate protected storage. Rehearse recovery on a disposable
+installation and check sign-in, permissions and representative knowledge after
+restoration.
+
 The server allows one download, expiring 15 minutes after readiness. A failed or
 interrupted generation can be requested again. Credentials are never part of
 the download URL. Browser progress does not reveal internal encryption material.
@@ -224,7 +229,7 @@ test recovery on disposable data before relying on it for a real incident.
 ## Integration credentials after restore
 
 Official catalogue revisions and the instance-global highest-sequence checkpoint
-are included in PostgreSQL backups. The [B1.3 refresh service](official-catalogue.md)
+are included in PostgreSQL backups. The [Catalogue refresh service](official-catalogue.md)
 holds the existing normal-operation lock throughout retrieval and finalization;
 restore drains this operation and cannot replace the database underneath it.
 Finalization checks maintenance and lease ownership again. Expired imported
@@ -233,8 +238,8 @@ from retained revisions never establishes fresh current-channel confirmation.
 
 Restoring the **entire database** may restore an older catalogue high-water mark.
 Absolute rollback resistance requires a checkpoint outside the restored trust
-database; B1.3 adds no external witness. Preserve independent incident/acceptance
-records and review restored trust history before future remote installation.
+database. Atlas does not maintain that external checkpoint. Preserve independent
+incident and acceptance records and review restored trust history before future remote installation.
 
 The destination retains its data key. The existing rewrap registry handles every
 Integration credential field with fresh nonces and unchanged ownership/revision

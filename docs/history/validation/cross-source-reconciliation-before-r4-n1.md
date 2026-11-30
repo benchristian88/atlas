@@ -4,7 +4,7 @@ Archived on 2 November 2026. The broad R4 acceptance claim below is withdrawn:
 the subsequent independent review reproduced natural Network/Interface assertion
 deadlocks and an authenticated discovery-completion HTTP 500. Executed tests
 remain evidence of their narrower cases. This is historical evidence, not the
-current acceptance verdict. See the [current A–J report](../../testing/cross-source-reconciliation.md).
+current acceptance verdict. See the [current A–J report](cross-source-reconciliation-r4-n1.md).
 
 ---
 

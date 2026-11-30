@@ -45,8 +45,8 @@ operation was performed. Neither adjacent repository was modified.
 | [release-critical.sh](../../../infra/ci/release-critical.sh) | Include deterministic secure-reader regression |
 | [official-catalogue.md](../../deployment/official-catalogue.md) | Complete API, transport, trust, database, error and operator contract |
 | [b1-3-publication-plan.md](b1-3-publication-plan.md) | Separate required publisher-side plan |
-| [official-catalogue-v1.md](official-catalogue-v1.md) | Link consumer while preserving the B1.1 structural boundary |
-| [v1.3 architecture](Atlas_Integration_Architecture_and_Design_Specification_v1.3.md) | Truthful B1.3 evidence and limitations |
+| [official-catalogue-v1.md](../../architecture/integrations/official-catalogue-v1.md) | Link consumer while preserving the B1.1 structural boundary |
+| [v1.3 architecture](../../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md) | Truthful B1.3 evidence and limitations |
 | [integration-roadmap.md](integration-roadmap.md) | Delivered foundations and outstanding publication/B2/B3 work |
 | [attestation-verification.md](../../deployment/attestation-verification.md) | Integrate B1.3 without overstating build provenance |
 | [backup-restore.md](../../deployment/backup-restore.md) | Trust-table retention, restore locking and whole-database rollback caveat |

@@ -1,28 +1,19 @@
 # Atlas package installation and upgrades
 
-The B1.3 additive migration `20261021_0031` creates instance-global official
-catalogue revisions/state without network access or changes to integrations,
-credentials or installed packages. Existing package inclusion covers the new
-API sources, migration and opt-in acceptance script in Docker and native releases.
-Downgrade refuses to discard accepted catalogue history. See the
-[consumer/operator contract](official-catalogue.md) for publication prerequisites,
-safe diagnostics and restore limitations; no startup refresh is introduced.
+Run the upgrade helper from the **new verified package** for your installation
+method. Keep the old package, protected configuration and a verified encrypted
+backup for recovery. Start with [Before every upgrade](#before-every-upgrade).
+Use the sections for [Docker Compose](#docker-compose-upgrade) or
+[native/systemd](#nativesystemd-upgrade) to run the helper.
 
-Obtain the matching artifact, manifest and `SHA256SUMS` from the
-[official release page](https://github.com/benchristian88/atlas/releases).
-[Verify checksums](releases.md#assets-and-validation) before extraction.
-Packages have one versioned root. Fresh installation invokes the
-installer inside that root: `python3 infra/install/compose.py` for Docker, or
-`sudo python3 infra/install/native.py` on a prepared Debian/Ubuntu systemd host.
-Keep the [installation prerequisites](installation.md) and proxy/one-ingress contract.
-Git is no longer a production installation prerequisite.
+Verify the archive, release manifest and `SHA256SUMS` from the
+[official release page](https://github.com/benchristian88/atlas/releases)
+before extraction. See [package verification](releases.md#assets-and-validation)
+and [installation prerequisites](installation.md).
 
 ## Reconciliation integrity migration 0032
 
-`20261101_0032` is an unmerged, unreleased migration on the reconciliation fix
-branch. Its amendment was authorized by the remediation request; no deployed
-migration was rewritten and the enrolled acceptance instance was not accessed.
-It adds independent acceptance lineage and the complete scalar uniqueness index.
+`20261101_0032` adds independent acceptance lineage and the complete scalar uniqueness index.
 
 Use a maintenance window. An ACCESS EXCLUSIVE assertion-table lock freezes
 writers before preflight and remains through transactional DDL/index creation.
@@ -103,10 +94,13 @@ before using the ordinary upgrade instructions below.
 1. Create and download an [encrypted backup](backup-restore.md) and retain
    its passphrase separately. Retain the matching old release for recovery.
 2. Verify the new release package and read release/migration notes.
-3. Preserve protected configuration; never run a fresh installer against an
+3. Check that your database meets the PostgreSQL version requirement.
+   Preserve protected configuration; never run a fresh installer against an
    existing deployment and never regenerate secrets to perform an upgrade.
 4. Schedule a maintenance window, execute the supported helper below and confirm
    health, login/MFA, representative data and version/build identity afterward.
+   For configured discovery, check the runtime and package health before
+   resuming schedules.
 
 Upgrades do not perform automatic rollback. If an upgrade fails, keep traffic closed,
 inspect service logs and recover using the matching release and encrypted restore procedure.
@@ -120,8 +114,8 @@ A failed upgrade does not require discarding the backup or creating new keys.
 
 ## Migrate an existing PostgreSQL 16 installation
 
-Atlas requires PostgreSQL 17 or later for its guided inventory transaction
-deadline. Migrate the database before upgrading Atlas. Use a separate
+Atlas requires PostgreSQL 17 or later. Docker Compose uses a PostgreSQL 17
+data directory. Migrate the database before upgrading Atlas. Use a separate
 PostgreSQL 17 data directory or volume. Preserve the old cluster, protected
 Atlas configuration, keys, and a verified encrypted backup made with the
 matching older Atlas release.
@@ -144,7 +138,7 @@ matching older Atlas release.
    stopped and preserve it for recovery.
 4. Verify the target reports a PostgreSQL 17 server and that the Atlas role can
    read its data. Bring the original application up on the migrated database
-   with traffic restricted, then run the candidate installer with
+   with traffic restricted, then run the candidate upgrade helper with
    `--validate-only`. Proceed with the Atlas upgrade after it passes.
 5. Confirm login, inventory, encrypted backup and lease/approval behavior on
    the migrated installation before reopening traffic. Keep the old cluster

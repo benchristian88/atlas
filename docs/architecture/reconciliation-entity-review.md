@@ -214,7 +214,7 @@ remain intentionally non-atomic at group level. Source-link knowledge changes
 and reconciliation security audit events commit with the decision.
 
 See the [operator procedure](../admin/cross-source-reconciliation.md) and
-[regression acceptance record](../testing/cross-source-reconciliation.md).
+[regression acceptance record](../history/validation/cross-source-reconciliation-r4-n1.md).
 
 Asset identity linking now makes unaccepted core-field claims independently
 reviewable, including matching Asset Types. It does not silently accept them.
@@ -335,5 +335,5 @@ uses the existing transaction-conflict boundary: SQLSTATE 23505/40001/40P01/55P0
 rolls back the request and returns generic HTTP 409 without automatic retry.
 Unknown database failures propagate. A failed completion does not seal the Run,
 advance source success, publish partial claims or create a success audit.
-The [current acceptance report](../testing/cross-source-reconciliation.md) records
+The [current acceptance report](../history/validation/cross-source-reconciliation-r4-n1.md) records
 natural concurrent races, real HTTP lock-timeout and post-flush rollback evidence.

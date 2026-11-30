@@ -141,7 +141,7 @@ Catalogue matching compares required collection kind/name/version/digest to
 the canonical compatible identities; declarations cannot trigger installation.
 Python version maps remain insufficient to satisfy a Python artefact digest.
 This is an additive private health implementation change, not an SDK/AIP schema
-change or a new execution operation. See the [baseline review](../i4a-runtime-baseline.md).
+change or a new execution operation. See the [baseline review](../../../history/integrations/i4a-runtime-baseline.md).
 
 ## Bounded capability diagnostics and retained source endpoints
 

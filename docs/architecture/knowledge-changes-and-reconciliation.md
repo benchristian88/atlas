@@ -238,7 +238,7 @@ must never be paired with an old displayed value. Source evidence is unchanged.
 Canonical subject locks, refresh-after-lock ordering, explicit flushes with
 production autoflush disabled, and conflict responses are specified in
 [ADR 0017](../decisions/0017-reconciliation-knowledge-integrity.md) and verified by
-the [remediation acceptance record](../testing/cross-source-reconciliation.md).
+the [remediation acceptance record](../history/validation/cross-source-reconciliation-r4-n1.md).
 
 New canonical-field proposals retain their exact original Asset update timestamp
 in private proposal context for safe versionless validation. Field, value and
@@ -281,5 +281,5 @@ uses the existing transaction-conflict boundary: SQLSTATE 23505/40001/40P01/55P0
 rolls back the request and returns generic HTTP 409 without automatic retry.
 Unknown database failures propagate. A failed completion does not seal the Run,
 advance source success, publish partial claims or create a success audit.
-The [current acceptance report](../testing/cross-source-reconciliation.md) records
+The [current acceptance report](../history/validation/cross-source-reconciliation-r4-n1.md) records
 natural concurrent races, real HTTP lock-timeout and post-flush rollback evidence.

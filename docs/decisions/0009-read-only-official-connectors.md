@@ -36,7 +36,7 @@ I4–I6 qualify actual read paths/identity/coverage/source compatibility. I8 aud
 source permissions and runtime behavior; read-only declaration alone does not prove
 safe executable code. Existing plugin tests remain a compatibility baseline.
 
-See the [Integration alignment audit](../architecture/integrations/integration-alignment-matrix.md),
+See the [Integration alignment audit](../history/integrations/integration-alignment-matrix.md),
 [active v1.3 design](../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 and [staged contracts](../architecture/integrations/contracts/README.md).
 Implementation status remains in the feature ledger; acceptance of this decision

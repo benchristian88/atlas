@@ -6,7 +6,7 @@ only untracked integration design/history/assets supplied by the operator.
 Recent relevant history includes core hardening acceptance (`5a1652d`), public
 licence/documentation (`32dc6e8`), and release packaging (`d66426b`). This audit
 was written before designing the staged contracts. Code and tests establish
-current behaviour; the [v1.3 design](Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
+current behaviour; the [v1.3 design](../../architecture/integrations/Atlas_Integration_Architecture_and_Design_Specification_v1.3.md)
 establishes target policy. No production code changes are part of I0.
 
 Paths below are repository-relative. Test names identify actual checked-in

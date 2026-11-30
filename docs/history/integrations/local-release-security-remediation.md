@@ -9,7 +9,7 @@ HEAD: `808ee0f76f77c11e17a6c403806ce0666e30074e` (unchanged; implementation unco
 The original local-release implementation was already present as working-tree
 changes. This task preserves it and remediates the review findings. No commit,
 push, merge, catalogue publication, LXC deployment or live source call was made.
-The [original engineering report](local-release-acceptance.md) is historical.
+The [original engineering report](local-release-acceptance-engineering-report.md) is historical.
 Current decisions and human operating instructions are in [ADR 0015](../../decisions/0015-local-release-execution-authority.md)
 and the [operator procedure](../../deployment/local-release-acceptance.md).
 

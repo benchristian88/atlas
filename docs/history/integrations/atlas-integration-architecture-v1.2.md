@@ -1076,7 +1076,7 @@ The CSS should use Atlas theme variables rather than hard-coded blue; the mock-u
 
 ## 11.1 Integrations overview
 
-![Proposed configured integrations screen](../../architecture/integrations/assets/integrations-overview.png)
+![Proposed configured integrations screen](assets/integrations-overview.png)
 
 
 Recommended page structure:
@@ -1114,7 +1114,7 @@ Avoid conflating source operational status with integration connection status.
 
 ## 11.2 Catalogue
 
-![Proposed integration catalogue](../../architecture/integrations/assets/connector-catalogue.png)
+![Proposed integration catalogue](assets/connector-catalogue.png)
 
 
 Connector catalogue cards show:
@@ -1139,7 +1139,7 @@ Initial categories:
 
 ## 11.3 Add Integration wizard
 
-![Proposed Proxmox connection wizard](../../architecture/integrations/assets/add-proxmox-wizard.png)
+![Proposed Proxmox connection wizard](assets/add-proxmox-wizard.png)
 
 
 Wizard stages:
@@ -1169,7 +1169,7 @@ Secret fields are never re-populated after save. Edit shows `Configured` and pro
 
 ## 11.4 Integration detail
 
-![Proposed integration detail screen](../../architecture/integrations/assets/integration-detail.png)
+![Proposed integration detail screen](assets/integration-detail.png)
 
 
 The integration detail page should provide:
@@ -1202,7 +1202,7 @@ The normal user should not need to open the execution runtime. An Advanced secti
 
 ## 11.5 Runtime settings
 
-![Proposed Integration Runtime settings](../../architecture/integrations/assets/runtime-settings.png)
+![Proposed Integration Runtime settings](assets/runtime-settings.png)
 
 Location: **System Settings → Integration Runtime** or the Runtime tab under Integrations. The visual layout can remain as shown, but the fields/status are Ansible-specific. The normal Homelab user should not need to configure or open Ansible directly.
 

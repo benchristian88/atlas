@@ -1,7 +1,8 @@
 # Installation and first-run setup
 
-Production installation methods are **Docker Compose** and **native/systemd**.
-Direct execution is for developers; manual production installation is unsupported.
+Install using a verified published package for **Docker Compose** or
+**native/systemd**. PostgreSQL 17 is the minimum on both paths. For local
+source development, use the [developer workflow](../development/from-source.md).
 Both installers provide direct single-origin LAN access and support an optional HTTPS
 reverse proxy as described in [single-origin deployment](single-origin.md).
 The installer works in an SSH/LXC terminal and does not open a browser.
@@ -187,7 +188,8 @@ attestation verifier at build/install time. No host GitHub CLI, login or startup
 download is needed. [Verifier deployment and rotation](attestation-verification.md)
 describes fixed paths, platform hashes, offline build inputs and fail-closed
 behavior. The execution runtime and discovery worker do not need the binary.
-This does not enable remote Connector installation.
+Remote package eligibility is governed separately by the
+[official Catalogue policy](catalogue2.md).
 
 ## First-run browser experience
 
@@ -201,7 +203,8 @@ output as a temporary installation credential.
 Verification issues a separate ten-minute HttpOnly/SameSite=Lax setup cookie
 with the deployment's Secure policy. Five failures impose a database-backed
 fifteen-minute lockout. Creation uses the existing password policy and global
-Master Administrator role. Account, assignment, context, audit and initialization
+Master Administrator role. A new installation also creates an initial Customer
+and Site when none exist. Account, assignment, context, audit and initialization
 commit together under a singleton row lock. Success clears the verifier and
 invalidates every setup authorization, then opens normal sign in. Alternatively,
 choose [encrypted fresh restore](backup-restore.md)
@@ -295,55 +298,6 @@ systemd, add the same value to `/etc/atlas/atlas.env` and run
 process environment and restart it. Remove the override or set it to `true`
 to re-enable access to existing progress, drafts, completion and dismissals.
 
-Confirm the Site, import or skip
-Capabilities, then open Add Integrations. Existing Site integrations and their
-discovery history appear automatically. Installed and applicable bundled
-connectors are available offline. Global connector administrators can
-explicitly refresh the official Connector Catalogue and approve instance-wide
-package activation. Both installation packages include the verified Proxmox
-0.2.2 bundle for connection testing and read-only inventory discovery. When
-installation requires mappings, choose **Resolve mappings**, select active Atlas
-types for the listed required classes, and use **Return to Guided setup** to
-resume. The same actions are available in **Integrations → Catalogue** when
-working outside setup. Use the shared configuration form to test the connection
-and select **Save & discover**. Atlas stores the integration and shows the
-discovery status. If dispatch fails after the save, retry discovery from the
-saved integration. **Save & exit** retains Site progress and **Resume** loads
-the latest records. **Continue without integrations** also opens Discovery
-Review. Review the confirmed Site's outstanding proposals and discovery
-status. **Review proposal** opens the existing individual decision
-controls. **Accept all eligible on this page** requires confirmation and
-adds the reviewed eligible proposals to canonical knowledge. Resolve
-identity and lifecycle exceptions individually. After acceptance, review
-the result and separately approve any newly eligible proposals.
-
-Manual setups can continue with an empty review. When work remains,
-acknowledge it or select **Skip Discovery Review**. Both paths preserve
-outstanding proposals and open **Link Services**. Choose a Customer-wide or
-Site Service, select the Assets that support it at this Site and confirm
-**Add selected Assets**. Atlas saves each mapping as you go. Use **Remove**
-and confirm to end a mapping at this Site. Mappings shown for other Sites
-are read-only here. Review unconfirmed results with **Check current mappings**
-before trying again. **Save & exit** preserves committed mappings and shared
-progress. Unsubmitted checkbox selections clear when you leave the step.
-**Continue to Review & Ready** allows you to acknowledge outstanding work
-and advance to the advisory review. **Skip** also advances and keeps existing
-mappings.
-
-**Review & Ready** shows the five saved stage decisions and the current
-configuration you can see at the confirmed Site. Review outstanding
-discovery decisions, unmapped Services, Integration issues and required
-Knowledge Gaps using the suggested actions. **Save & exit** lets you resume
-the review with current information. **Continue to Showcase** is available
-even while work remains outstanding. **Showcase** presents your current
-Business Functions, Services, Assets, Networks, and recorded connections.
-Its exploration actions let you visit Atlas and return to setup. Use
-**Finish setup & explore Atlas** when you are ready to complete guided
-setup. You can finish with gaps or other outstanding work and address them
-later. After completion the Dashboard heading offers **Guided setup** to
-review the saved setup or revisit an earlier stage.
-
-The integration configuration form supports direct LAN HTTP and HTTPS.
-The Connector's own endpoint and certificate requirements still apply when it
-connects to the source. [Connector catalogue operations](official-catalogue.md#offline-connector-baseline)
-[Guided onboarding](../architecture/guided-onboarding.md).
+For the full sequence from Environment through Showcase, see
+[Set up your first Site](../user/guided-setup.md). For authorized administrators,
+[Connector setup](connectors.md) covers activation and mapping before discovery.

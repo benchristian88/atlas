@@ -14,7 +14,7 @@ No commit, push, merge, release, deployment or live source operation is performe
 Generic private sidecar diagnostics, permanent normal provenance, administrator-only
 next-run debug, immutable intent, expiring debug storage/purge/deletion, backup
 exclusion and run-detail/Integration controls are implemented. See the
-[contract](discovery-diagnostics.md). Migration: **20261018_0030**. Routes and run
+[contract](../../architecture/integrations/discovery-diagnostics.md). Migration: **20261018_0030**. Routes and run
 responses evolve additively; AIP/SDK and source privileges are unchanged.
 
 The .3 diagnostic candidate is **UNQUALIFIED**, qualified_versions is empty.

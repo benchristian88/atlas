@@ -1,7 +1,7 @@
 # Withdrawn F1–F5 remediation acceptance record
 
 The following assessment is superseded by the second independent review and
-the [R1–R5 final remediation record](../../testing/cross-source-reconciliation.md).
+the [R1–R5 final remediation record](cross-source-reconciliation-r4-n1.md).
 Its unqualified freshness, lock-order and migration-history claims were disproved.
 It remains historical test evidence, not current release acceptance.
 

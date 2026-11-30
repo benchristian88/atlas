@@ -71,7 +71,7 @@ validation evidence follows; historical I1/I2 live evidence is not I3 live accep
   extend existing review services and technical source identity. Connector source
   matches require deliberate identity linking rather than automatic name merging.
 
-See [implementation detail](i3-implementation.md) and [operator workflow](../../deployment/discovery-runs.md).
+See [implementation detail](../../architecture/integrations/i3-implementation.md) and [operator workflow](../../deployment/discovery-runs.md).
 No accepted ADR was rewritten and neither canonical contract repository needed a change.
 
 ## Database, contracts and lifecycle
@@ -361,20 +361,20 @@ changed; generated acceptance artifacts reside outside the repository.
 | [apps/web/tests/discovery.test.mjs](../../../apps/web/tests/discovery.test.mjs) | Existing capability-gated discovery UI, shared behavior and browser/unit regression. |
 | [apps/worker/Dockerfile](../../../apps/worker/Dockerfile) | Non-root worker with canonical SDK/API domain code and baseline. |
 | [apps/worker/worker/main.py](../../../apps/worker/worker/main.py) | Existing worker owns bounded scheduling, dispatch and durable recovery. |
-| [docs/README.md](../../../docs/README.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/contracts/README.md](../../../docs/architecture/integrations/contracts/README.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/contracts/integration-runtime.md](../../../docs/architecture/integrations/contracts/integration-runtime.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/contracts/secret-provider.md](../../../docs/architecture/integrations/contracts/secret-provider.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/i3-completion-report.md](../../../docs/architecture/integrations/i3-completion-report.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/i3-implementation.md](../../../docs/architecture/integrations/i3-implementation.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/architecture/integrations/integration-roadmap.md](../../../docs/architecture/integrations/integration-roadmap.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/deployment/backup-restore.md](../../../docs/deployment/backup-restore.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/deployment/discovery-runs.md](../../../docs/deployment/discovery-runs.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/deployment/installation.md](../../../docs/deployment/installation.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/deployment/integration-runtime.md](../../../docs/deployment/integration-runtime.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/product/feature-ledger.md](../../../docs/product/feature-ledger.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/product/status.md](../../../docs/product/status.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
-| [docs/testing/continuous-integration.md](../../../docs/testing/continuous-integration.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/README.md](../../README.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/contracts/README.md](../../architecture/integrations/contracts/README.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/contracts/integration-runtime.md](../../architecture/integrations/contracts/integration-runtime.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/contracts/secret-provider.md](../../architecture/integrations/contracts/secret-provider.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/i3-completion-report.md](i3-completion-report.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/i3-implementation.md](../../architecture/integrations/i3-implementation.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/architecture/integrations/integration-roadmap.md](integration-roadmap.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/deployment/backup-restore.md](../../deployment/backup-restore.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/deployment/discovery-runs.md](../../deployment/discovery-runs.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/deployment/installation.md](../../deployment/installation.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/deployment/integration-runtime.md](../../deployment/integration-runtime.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/product/feature-ledger.md](../../product/feature-ledger.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/product/status.md](../../product/status.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
+| [docs/testing/continuous-integration.md](../../testing/continuous-integration.md) | Truthful current implementation, deployment/operator guidance and validation evidence. |
 | [infra/ci/prepare-postgres.py](../../../infra/ci/prepare-postgres.py) | Complete isolated I3/runtime/database and release-critical CI coverage. |
 | [infra/ci/release-critical.sh](../../../infra/ci/release-critical.sh) | Complete isolated I3/runtime/database and release-critical CI coverage. |
 | [infra/docker/docker-compose.yml](../../../infra/docker/docker-compose.yml) | Intentional worker read-only/private access and bounded/reaping runtime. |

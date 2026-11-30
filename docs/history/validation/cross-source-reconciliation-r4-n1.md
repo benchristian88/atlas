@@ -22,7 +22,7 @@ this code-integrity verdict. No Git mutation, PR or deployment action occurred.
 The earlier broad R4 acceptance claim was disproved by the final independent
 review. That report and its evidence under
 `/private/tmp/atlas-independent-final-review/` remain unchanged. The prior
-engineering record is [archived with its R4 claim withdrawn](../history/validation/cross-source-reconciliation-before-r4-n1.md).
+engineering record is [archived with its R4 claim withdrawn](cross-source-reconciliation-before-r4-n1.md).
 Earlier F1–F5 and pre-remediation archives remain intact.
 
 ## B. Finding disposition and before/after evidence

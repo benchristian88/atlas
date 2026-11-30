@@ -1,7 +1,23 @@
 # Atlas data model
 
-This reference covers the relational foundation and Service extension. Graph
-contracts are not persisted; the operational graph remains a derived read model.
+PostgreSQL is Atlas's durable system of record. The following model explains
+how to locate a concept in the schema. Atlas derives graph and topology
+responses from current authorized records.
+
+| Model area | Durable records |
+| --- | --- |
+| Ownership and access | Customers, Sites, users, roles, permissions and scoped access assignments. |
+| Inventory | Assets, Asset Types, Interfaces, Networks, relationship endpoints and typed custom field values. |
+| Services | Services, Business Functions, support links, provider dependencies and temporal dependency groups. |
+| Discovery | Connector package identity, approved Catalogue revisions, scoped Integrations and credential revisions, DataSources, run intent, receipts and evidence. |
+| Knowledge lifecycle | Assertions, entity-source bindings, reconciliation and identity decisions, Changes, requirements, summaries and Knowledge Gaps. |
+| Installation and operations | Setup state, per-Site guided progress, application settings and audit events. |
+
+The diagrams below cover the relational foundation and Service extension. For
+the detailed discovery and workflow records, see
+[knowledge and reconciliation](knowledge-changes-and-reconciliation.md),
+[guided onboarding](guided-onboarding.md) and
+[Catalogue persistence](../deployment/official-catalogue.md#persistence-history-and-restore).
 
 ## Entity relationships
 

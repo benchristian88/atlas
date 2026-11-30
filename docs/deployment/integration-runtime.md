@@ -1,15 +1,5 @@
 # Local integration runtime and Connector catalogue
 
-Discovery diagnostics use a runtime-created private sidecar, parsed on terminal
-paths before workspace cleanup and returned through authenticated job status.
-No user-selected trace destination or raw log stream is accepted. Debug is armed
-for one Integration's next run only, with administrator-only access and 48-hour
-expiry. The existing worker purges stored debug rows; portable backups exclude
-them. Deploy API/worker migration `20261018_0030` and the matching runtime together.
-Older Connectors remain compatible and report diagnostics unavailable. See
-[discovery operations](discovery-runs.md) and the
-[diagnostic contract](../architecture/integrations/discovery-diagnostics.md).
-
 Normal Docker Compose and native/systemd installations include an isolated Atlas
 Ansible Runtime. Open **Integrations → Catalogue** to inspect the bundled offline
 catalogue, or **Runtime** with a global runtime-view grant to inspect health,
@@ -32,7 +22,7 @@ and read-only discovery. Docker + Compose and UniFi Network remain metadata only
 Activate the approved package as a global package administrator, then use **Add
 integration** with Customer/Site-scoped `integrations.manage` permission. Runtime
 health and package compatibility must pass before activation/configuration.
-See [official catalogue operations](catalogue2.md) for qualified remote installation
+See [official catalogue operations](catalogue2.md) for eligible remote installation
 and its trust checks. No archive upload, download URL, Git, playbook or Galaxy input exists.
 
 ## Configure and test
@@ -60,10 +50,10 @@ can stage one exact unqualified prerelease in a separate test instance/store.
 It is unavailable through catalogue/customer installation APIs and does not change
 production bootstrap, source qualification or the ordinary rejection policy.
 
-TLS verifies certificates by default. For a self-signed deployment, choose
-fingerprint and obtain the SHA-256 certificate fingerprint through a trusted
-channel; it is checked before token transmission. An explicit insecure exception
-is visibly warned and is never an automatic fallback. HTTPS is mandatory. Userinfo,
+Proxmox 0.2.2 requires HTTPS and verifies certificates by default. For a
+self-signed deployment, obtain the SHA-256 certificate fingerprint through a
+trusted channel and choose fingerprint verification. The runtime verifies the
+fingerprint before token transmission. Userinfo,
 query/fragment, redirect following, loopback/link-local/metadata endpoints and
 invalid ports are refused. Private LAN/ULA addresses are allowed. DNS results are
 checked and the connection uses a vetted numeric peer with the original TLS
@@ -164,10 +154,10 @@ give the runtime PostgreSQL access or add arbitrary writable source/socket mount
 
 ## Docker source-connectivity verification
 
-Apply the updated Compose file in the existing deployed checkout. Reuse the
-existing environment file, project name and override files; these examples run
-from the checkout root with `.env` and the default `atlas` project. Recreate only
-runtime and its one-shot prerequisites to apply network membership and stage the
+Use the active package directory, retained environment file, project name and
+overrides. The example assumes package-root `.env` and the default `atlas`
+project. Replace `192.0.2.10` with your Proxmox endpoint for the TCP check.
+Recreate only runtime and its one-shot prerequisites to apply network membership and stage the
 packaged Connector while preserving the running API, control credential and
 Connector store. A container restart alone does not apply the network change.
 
@@ -185,8 +175,8 @@ docker network inspect atlas_runtime_private atlas_runtime_source --format '{{.N
 
 atlas_compose exec -T runtime python - <<'PY'
 import socket
-with socket.create_connection(("192.168.99.28", 8006), timeout=5):
-    print("TCP connected to 192.168.99.28:8006")
+with socket.create_connection(("192.0.2.10", 8006), timeout=5):
+    print("TCP connected to the Proxmox endpoint")
 PY
 
 atlas_compose exec -T api python - <<'PY'

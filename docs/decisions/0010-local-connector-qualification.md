@@ -52,4 +52,4 @@ revokes permission, settles jobs and restores the ordinary store/configuration;
 history is retained. Live acceptance is a separate operator gate.
 
 See [operator procedure](../deployment/connector-qualification.md) and
-[preparation evidence](../architecture/integrations/i4c-a-preparation.md).
+[preparation evidence](../history/integrations/i4c-a-preparation.md).
