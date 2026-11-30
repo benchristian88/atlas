@@ -2,9 +2,9 @@
 
 **Status:** Historical audit and rationale. Future UI work follows [the canonical UI architecture guide](../../architecture/ui-architecture.md); this review is not an implementation-status record.
 
-**Review date:** 28 September 2026  
-**Scope:** `apps/web` in the supplied Atlas Impact source tree  
-**Purpose:** Establish a single, polished and maintainable UI language across Atlas Impact before a dedicated design-cleanup release.  
+**Review date:** 28 September 2026
+**Scope:** `apps/web` in the supplied Atlas Impact source tree
+**Purpose:** Establish a single, polished and maintainable UI language across Atlas Impact before a dedicated design-cleanup release.
 **Revised direction:** Preserve Atlas's richer visual identity — especially the Asset experience — while standardising typography, interaction behaviour and reusable frontend architecture. Consistency means shared standards and code assets, not visual sameness.
 
 ---
@@ -698,7 +698,7 @@ Define explicit variants and sizes:
 - Icon-only
 - Text/link action
 
-Default desktop control height: **36px**.  
+Default desktop control height: **36px**.
 Touch-oriented layouts: **40–44px** where practical.
 
 Do not let each feature invent its own clickable dimensions.
@@ -780,7 +780,7 @@ The 244px sidebar, grouped navigation, active state and top context bar provide 
 
 `components/app-shell.js:42` renders:
 
-`Atlas Impact`  
+`Atlas Impact`
 `Local development`
 
 This is appropriate during development but should not remain as ordinary production UI. It immediately makes a polished application feel like a developer build.
@@ -1102,8 +1102,8 @@ Info/success/warning/error, with consistent icon/semantic colour.
 
 ## 22.1 Dashboard
 
-**Keep:** compact operations-oriented composition.  
-**Change:** use standard H1/type tokens, standard Section/Surface primitives, ensure all entity references use shared identity/status.  
+**Keep:** compact operations-oriented composition.
+**Change:** use standard H1/type tokens, standard Section/Surface primitives, ensure all entity references use shared identity/status.
 **Avoid:** making dashboard cards a separate global visual system.
 
 ## 22.2 Assets
@@ -1519,4 +1519,3 @@ The cleanup should therefore be judged by a simple test:
 > A user should be able to move from Dashboard → Assets → Asset detail → Service → Business Function → Knowledge Graph → Topology without encountering a change in the application’s visual grammar, even though each screen performs a different job.
 
 Atlas is close enough that this does not require a wholesale redesign. It requires **consolidation, tokenisation and disciplined reuse**. That is the right cleanup before adding another major layer of product functionality.
-
