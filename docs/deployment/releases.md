@@ -4,6 +4,8 @@ Obtain packages from the [official Atlas Impact releases](https://github.com/ben
 Choose Docker Compose or native/systemd and keep API/frontend components from
 that same package together. If no release asset is published yet, use the separate
 development workflow or wait for the packaged beta.
+The [0.9.0 beta release notes](../releases/0.9.0-beta.md) cover compatibility,
+upgrade considerations and qualification.
 
 ## Version and source
 
@@ -19,11 +21,11 @@ is informational and does not install anything.
 
 ## Assets and validation
 
-A release contains:
+Release `v0.9.0` contains these four assets:
 
-- `atlas-docker-compose-<version>.tar.gz`;
-- `atlas-systemd-<version>.tar.gz`;
-- `atlas-release-<version>.json`;
+- `atlas-docker-compose-0.9.0.tar.gz`
+- `atlas-systemd-0.9.0.tar.gz`
+- `atlas-release-0.9.0.json`
 - `SHA256SUMS`, covering both archives and the release manifest.
 
 Download **your chosen archive, the release manifest and `SHA256SUMS` from the
@@ -34,7 +36,7 @@ The unrelated archive is not required.
 Set the exact downloaded version and package type:
 
 ```bash
-ATLAS_VERSION='<version in the downloaded package filename>'
+ATLAS_VERSION=0.9.0
 ATLAS_PACKAGE=docker-compose
 ```
 

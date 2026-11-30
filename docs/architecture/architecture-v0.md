@@ -135,5 +135,5 @@ semantics. Packaged discovery uses the verified runtime and evidence pipeline.
 Docker + Compose and UniFi Network remain catalogue metadata. Structured people
 and team ownership, formal Knowledge Objects, recovery evidence, intended-state
 simulation and broader Impact Analysis are future capabilities. See the
-[feature ledger](../product/feature-ledger.md) and [draft beta notes](../releases/0.9.0-beta.md)
+[feature ledger](../product/feature-ledger.md) and [beta release notes](../releases/0.9.0-beta.md)
 for implementation and qualification boundaries.

@@ -24,8 +24,9 @@ mappings. Staging does not change the active package or the accepted official
 Catalogue checkpoint. Compatible Connectors can still ship independently through
 the official Catalogue. [Connector catalogue operations](../deployment/official-catalogue.md#offline-connector-baseline)
 
-The current `0.1.0` / `beta` split is retained. Versions follow SemVer 2.0.0;
-tags are exactly `v<version>`. Stable metadata forbids a SemVer prerelease.
+The first public beta uses version `0.9.0`, channel `beta` and tag `v0.9.0`.
+Versions follow SemVer 2.0.0, and tags are exactly `v<version>`. Stable metadata
+forbids a SemVer prerelease.
 Beta permits numeric versions or `-beta.<number>` prereleases. Build metadata
 does not affect precedence. At equal semantic version, stable supersedes beta.
 Changing a beta numeric release to stable requires a new version/tag because
