@@ -1,0 +1,1141 @@
+scope	image	package	installed version	advisory	severity	fix state	fixed version	advisory source
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-0990	Medium	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-0990
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	nginx	zlib	1.3.2-r1	CVE-2026-4738	Critical	fixed	1.4-r0	https://security.alpinelinux.org/vuln/CVE-2026-4738
+upstream base	nginx	libexpat	2.10.0-r0	CVE-2026-134703	Medium	fixed	2.11.0-r0	https://security.alpinelinux.org/vuln/CVE-2026-134703
+upstream base	nginx	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	nginx	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	nginx	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-0989	Low	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-0989
+upstream base	nginx	libexpat	2.10.0-r0	CVE-2026-124317	Medium	fixed	2.11.0-r0	https://security.alpinelinux.org/vuln/CVE-2026-124317
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86143	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86143
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-1757	Medium	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-1757
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86138	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86138
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86139	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86139
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86140	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86140
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86142	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86142
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-11979	High	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-11979
+upstream base	nginx	libcrypto3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	nginx	libssl3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86137	Medium	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86137
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-0992	Low	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-0992
+upstream base	nginx	libexpat	2.10.0-r0	CVE-2026-128241	Medium	fixed	2.11.0-r0	https://security.alpinelinux.org/vuln/CVE-2026-128241
+upstream base	nginx	libxml2	2.13.9-r3	CVE-2026-86141	Low	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86141
+upstream base	node	brace-expansion	2.0.2	GHSA-mh99-v99m-4gvg	High	fixed	2.1.3	https://github.com/advisories/GHSA-mh99-v99m-4gvg
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	node	brace-expansion	2.0.2	GHSA-rgw5-rvv9-x895	High	fixed	2.1.4	https://github.com/advisories/GHSA-rgw5-rvv9-x895
+upstream base	node	pacote	19.0.2	GHSA-w4pp-8pjf-rmxw	High	fixed	21.5.1	https://github.com/advisories/GHSA-w4pp-8pjf-rmxw
+upstream base	node	pacote	20.0.1	GHSA-w4pp-8pjf-rmxw	High	fixed	21.5.1	https://github.com/advisories/GHSA-w4pp-8pjf-rmxw
+upstream base	node	picomatch	4.0.3	GHSA-c2c7-rcm5-vvqj	High	fixed	4.0.4	https://github.com/advisories/GHSA-c2c7-rcm5-vvqj
+upstream base	node	brace-expansion	2.0.2	GHSA-f886-m6hf-6m8v	Medium	fixed	2.0.3	https://github.com/advisories/GHSA-f886-m6hf-6m8v
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	node	brace-expansion	2.0.2	GHSA-qhr7-859c-m2p7	High	fixed	2.1.6	https://github.com/advisories/GHSA-qhr7-859c-m2p7
+upstream base	node	brace-expansion	2.0.2	GHSA-6j4f-fj2g-mc7p	High	fixed	2.1.5	https://github.com/advisories/GHSA-6j4f-fj2g-mc7p
+upstream base	node	ip-address	10.1.0	GHSA-mwp4-54f8-5fhr	High	fixed	10.3.1	https://github.com/advisories/GHSA-mwp4-54f8-5fhr
+upstream base	node	zlib	1.3.2-r1	CVE-2026-4738	Critical	fixed	1.4-r0	https://security.alpinelinux.org/vuln/CVE-2026-4738
+upstream base	node	glob	10.5.0	GHSA-3g3m-2fjr-6pw4	Medium	fixed	14.0.2	https://github.com/advisories/GHSA-3g3m-2fjr-6pw4
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	node	picomatch	4.0.3	GHSA-3v7f-55p6-f55p	Medium	fixed	4.0.4	https://github.com/advisories/GHSA-3v7f-55p6-f55p
+upstream base	node	minimatch	9.0.9	GHSA-g3hv-75wg-m249	Medium	fixed	11.0.1	https://github.com/advisories/GHSA-g3hv-75wg-m249
+upstream base	node	brace-expansion	2.0.2	GHSA-3jxr-9vmj-r5cp	High	fixed	2.1.2	https://github.com/advisories/GHSA-3jxr-9vmj-r5cp
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	node	ip-address	10.1.0	GHSA-h3mg-xc3c-68pw	Medium	fixed	10.7.1	https://github.com/advisories/GHSA-h3mg-xc3c-68pw
+upstream base	node	ip-address	10.1.0	GHSA-rpw4-54j3-4h4q	Medium	fixed	10.5.1	https://github.com/advisories/GHSA-rpw4-54j3-4h4q
+upstream base	node	ip-address	10.1.0	GHSA-j6r3-76f7-8jcv	Medium	fixed	10.7.1	https://github.com/advisories/GHSA-j6r3-76f7-8jcv
+upstream base	node	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	node	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	node	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	node	postcss-selector-parser	7.1.1	GHSA-rj75-hqrm-r3gf	Medium	fixed	7.1.6	https://github.com/advisories/GHSA-rj75-hqrm-r3gf
+upstream base	node	ip-address	10.1.0	GHSA-v2v4-37r5-5v8g	Medium	fixed	10.1.1	https://github.com/advisories/GHSA-v2v4-37r5-5v8g
+upstream base	node	ip-address	10.1.0	GHSA-rxp7-6hxx-x8q5	Medium	fixed	10.7.4	https://github.com/advisories/GHSA-rxp7-6hxx-x8q5
+upstream base	node	brace-expansion	2.0.2	GHSA-q2hr-2g5m-vwhr	Medium	fixed	2.1.7	https://github.com/advisories/GHSA-q2hr-2g5m-vwhr
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	node	postcss-selector-parser	7.1.1	GHSA-w9m9-85wc-3x92	Low	fixed	7.1.3	https://github.com/advisories/GHSA-w9m9-85wc-3x92
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	node	sigstore	3.1.0	GHSA-52v5-jr5w-gjxr	High	fixed	4.1.1	https://github.com/advisories/GHSA-52v5-jr5w-gjxr
+upstream base	node	@sigstore/core	2.0.0	GHSA-jfc7-64v2-mr8c	Medium	fixed	3.2.1	https://github.com/advisories/GHSA-jfc7-64v2-mr8c
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	node	libcrypto3	3.5.9-r0	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	node	libssl3	3.5.9-r0	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-0990	Medium	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-0990
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	postgres	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	postgres	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	postgres	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-0989	Low	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-0989
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86143	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86143
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-1757	Medium	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-1757
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86144	High	fixed	2.13.9-r3	https://security.alpinelinux.org/vuln/CVE-2026-86144
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86138	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86138
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86139	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86139
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86140	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86140
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86142	High	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86142
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-11979	High	fixed	2.13.9-r5	https://security.alpinelinux.org/vuln/CVE-2026-11979
+upstream base	postgres	libcrypto3	3.5.9-r0	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	postgres	libssl3	3.5.9-r0	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86137	Medium	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86137
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-0992	Low	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-0992
+upstream base	postgres	libxml2	2.13.9-r2	CVE-2026-86141	Low	fixed	2.13.9-r4	https://security.alpinelinux.org/vuln/CVE-2026-86141
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+upstream base	python	libncursesw6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+upstream base	python	libtinfo6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+upstream base	python	ncurses-base	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+upstream base	python	ncurses-bin	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+upstream base	python	perl-base	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+upstream base	python	python	3.12.16	CVE-2025-12781	Medium	fixed	3.13.10 3.14.1 3.15.0a2	https://nvd.nist.gov/vuln/detail/CVE-2025-12781
+upstream base	python	perl-base	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+upstream base	python	python	3.12.16	CVE-2025-15366	Medium	fixed	3.13.15 3.14.7 3.15.0a6	https://nvd.nist.gov/vuln/detail/CVE-2025-15366
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+upstream base	python	pip	25.0.1	GHSA-4xh5-x5gv-qwph	Medium	fixed	25.3	https://github.com/advisories/GHSA-4xh5-x5gv-qwph
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+upstream base	python	python	3.12.16	CVE-2025-15367	Medium	fixed	3.15.0a6	https://nvd.nist.gov/vuln/detail/CVE-2025-15367
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+upstream base	python	python	3.12.16	CVE-2026-6019	Medium	fixed	3.13.14 3.14.5rc1 3.15.0b1	https://nvd.nist.gov/vuln/detail/CVE-2026-6019
+upstream base	python	pip	25.0.1	GHSA-wf93-45jw-7689	Medium	fixed	26.1.2	https://github.com/advisories/GHSA-wf93-45jw-7689
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119591	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119591
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119379	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119379
+upstream base	python	pip	25.0.1	GHSA-qwm4-qh6w-59xr	Medium	fixed	26.2.0	https://github.com/advisories/GHSA-qwm4-qh6w-59xr
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+upstream base	python	libzstd1	1.5.7+dfsg-1	CVE-2026-124851	Unknown	fixed	1.5.7+dfsg-1+deb13u1	https://security-tracker.debian.org/tracker/CVE-2026-124851
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119375	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119375
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119376	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119376
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+upstream base	python	tar	1.35+dfsg-3.1	CVE-2005-2541	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2005-2541
+upstream base	python	libpam-modules	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+upstream base	python	libpam-modules-bin	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+upstream base	python	libpam-runtime	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+upstream base	python	libpam0g	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119378	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119378
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119374	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119374
+upstream base	python	login.defs	1:4.17.4-2	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+upstream base	python	passwd	1:4.17.4-2	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+upstream base	python	dpkg	1.22.22	CVE-2026-91094	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-91094
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119371
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119373	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119373
+upstream base	python	tar	1.35+dfsg-3.1	CVE-2026-5704	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-5704
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+upstream base	python	python	3.12.16	CVE-2026-124249	Medium	fixed	3.16.0a2	https://nvd.nist.gov/vuln/detail/CVE-2026-124249
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+upstream base	python	libncursesw6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+upstream base	python	libtinfo6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+upstream base	python	ncurses-base	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+upstream base	python	ncurses-bin	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+upstream base	python	python	3.12.16	CVE-2026-116566	Medium	fixed	3.16.0	https://nvd.nist.gov/vuln/detail/CVE-2026-116566
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+upstream base	python	pip	25.0.1	GHSA-6vgw-5pg2-w6jp	Low	fixed	26.0	https://github.com/advisories/GHSA-6vgw-5pg2-w6jp
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+upstream base	python	python	3.12.16	CVE-2026-16052	Low	fixed	3.16.0	https://nvd.nist.gov/vuln/detail/CVE-2026-16052
+upstream base	python	libacl1	2.3.2-2+b1	CVE-2026-54369	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54369
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+upstream base	python	python	3.12.16	CVE-2026-3446	Medium	fixed	3.13.13 3.14.4 3.15.0a8	https://nvd.nist.gov/vuln/detail/CVE-2026-3446
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+upstream base	python	python	3.12.16	CVE-2026-103995	Low	fixed	3.16.0	https://nvd.nist.gov/vuln/detail/CVE-2026-103995
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+upstream base	python	libc-bin	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+upstream base	python	libc6	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+upstream base	python	python	3.12.16	CVE-2026-115559	Medium	fixed	3.16.0	https://nvd.nist.gov/vuln/detail/CVE-2026-115559
+upstream base	python	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+upstream base	python	openssl	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+upstream base	python	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119372	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119372
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+upstream base	python	libattr1	1:2.5.2-3	CVE-2026-54371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54371
+upstream base	python	pip	25.0.1	GHSA-jp4c-xjxw-mgf9	Medium	fixed	26.1	https://github.com/advisories/GHSA-jp4c-xjxw-mgf9
+upstream base	python	pip	25.0.1	GHSA-58qw-9mgm-455v	Medium	fixed	26.1	https://github.com/advisories/GHSA-58qw-9mgm-455v
+upstream base	python	libbz2-1.0	1.0.8-6	CVE-2026-42250	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-42250
+upstream base	python	perl-base	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+upstream base	python	tar	1.35+dfsg-3.1	CVE-2026-18508	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18508
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50812	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50812
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50813	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50813
+upstream base	python	python	3.12.16	CVE-2026-115791	Medium	fixed	3.16.0	https://nvd.nist.gov/vuln/detail/CVE-2026-115791
+upstream base	python	libacl1	2.3.2-2+b1	CVE-2026-54370	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54370
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2021-45346	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2021-45346
+upstream base	python	apt	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+upstream base	python	libapt-pkg7.0	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119377	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119377
+upstream base	python	tar	1.35+dfsg-3.1	CVE-2026-18477	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18477
+upstream base	python	login.defs	1:4.17.4-2	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+upstream base	python	passwd	1:4.17.4-2	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+upstream base	python	libsqlite3-0	3.46.1-7+deb13u2	CVE-2025-70873	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-70873
+upstream base	python	perl-base	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+upstream base	python	gcc-14-base	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+upstream base	python	libgcc-s1	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+upstream base	python	libstdc++6	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+upstream base	python	bsdutils	1:2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	libblkid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	liblastlog2-2	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	libmount1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	libsmartcols1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	libuuid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	mount	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	util-linux	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+upstream base	python	libsystemd0	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+upstream base	python	libudev1	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+upstream base	python	coreutils	9.7-3	CVE-2017-18018	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-18018
+upstream base	python	coreutils	9.7-3	CVE-2025-5278	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-5278
+upstream base	python	diffutils	1:3.10-4	CVE-2026-53910	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-53910
+upstream base	python	python	3.12.16	CVE-2026-19552	Negligible	fixed	3.16.0a2	https://nvd.nist.gov/vuln/detail/CVE-2026-19552
+upstream base	python	python	3.12.16	CVE-2026-3479	Negligible	fixed	3.13.13 3.14.4 3.15.0a8	https://nvd.nist.gov/vuln/detail/CVE-2026-3479
+upstream base	python	libpam-modules	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+upstream base	python	libpam-modules-bin	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+upstream base	python	libpam-runtime	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+upstream base	python	libpam0g	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+upstream base	python	coreutils	9.7-3	CVE-2026-56391	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56391
+upstream base	python	dash	0.5.12-12	CVE-2026-102474	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102474
+upstream base	python	coreutils	9.7-3	CVE-2026-56392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56392
+upstream base	python	dash	0.5.12-12	CVE-2026-102473	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102473
+upstream base	python	login.defs	1:4.17.4-2	CVE-2026-135901	Unknown	fixed	1:4.17.4-2+deb13u1	https://security-tracker.debian.org/tracker/CVE-2026-135901
+upstream base	python	passwd	1:4.17.4-2	CVE-2026-135901	Unknown	fixed	1:4.17.4-2+deb13u1	https://security-tracker.debian.org/tracker/CVE-2026-135901
+upstream base	python	perl-base	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-124709	High	fixed	3.5.9-r2	https://security.alpinelinux.org/vuln/CVE-2026-124709
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-124709	High	fixed	3.5.9-r2	https://security.alpinelinux.org/vuln/CVE-2026-124709
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+upstream base	redis	zlib	1.3.2-r1	CVE-2026-4738	Critical	fixed	1.4-r0	https://security.alpinelinux.org/vuln/CVE-2026-4738
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-95692	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95692
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-107496	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-107496
+upstream base	redis	busybox	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	redis	busybox-binsh	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	redis	ssl_client	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-95691	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-95691
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-88823	High	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88823
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-88822	Medium	fixed	3.5.9-r1	https://security.alpinelinux.org/vuln/CVE-2026-88822
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+upstream base	redis	redis	7.4.12	CVE-2025-46686	Low			https://nvd.nist.gov/vuln/detail/CVE-2025-46686
+upstream base	redis	libcrypto3	3.5.9-r0	CVE-2026-107493	High	fixed	3.5.9-r2	https://security.alpinelinux.org/vuln/CVE-2026-107493
+upstream base	redis	libssl3	3.5.9-r0	CVE-2026-107493	High	fixed	3.5.9-r2	https://security.alpinelinux.org/vuln/CVE-2026-107493
+upstream base	redis	redis	7.4.12	CVE-2025-49112	Low			https://nvd.nist.gov/vuln/detail/CVE-2025-49112
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	api	libncursesw6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	api	libtinfo6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	api	ncurses-base	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	api	ncurses-bin	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	api	libperl5.40	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	api	perl	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	api	perl-base	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	api	perl-modules-5.40	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	api	libperl5.40	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	api	perl	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	api	perl-base	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	api	perl-modules-5.40	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	api	libsasl2-2	2.1.28+dfsg1-9	CVE-2026-107161	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107161
+candidate installed OS	api	libsasl2-modules-db	2.1.28+dfsg1-9	CVE-2026-107161	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107161
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	api	libldap2	2.6.10+dfsg-1	CVE-2017-17740	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-17740
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	api	libgssapi-krb5-2	1.21.3-5+deb13u2	CVE-2026-107708	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107708
+candidate installed OS	api	libk5crypto3	1.21.3-5+deb13u2	CVE-2026-107708	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107708
+candidate installed OS	api	libkrb5-3	1.21.3-5+deb13u2	CVE-2026-107708	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107708
+candidate installed OS	api	libkrb5support0	1.21.3-5+deb13u2	CVE-2026-107708	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107708
+candidate installed OS	api	libgssapi-krb5-2	1.21.3-5+deb13u2	CVE-2026-107778	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107778
+candidate installed OS	api	libk5crypto3	1.21.3-5+deb13u2	CVE-2026-107778	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107778
+candidate installed OS	api	libkrb5-3	1.21.3-5+deb13u2	CVE-2026-107778	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107778
+candidate installed OS	api	libkrb5support0	1.21.3-5+deb13u2	CVE-2026-107778	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107778
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	api	libldap2	2.6.10+dfsg-1	CVE-2015-3276	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2015-3276
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119591	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119591
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119379	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119379
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119375	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119375
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119376	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119376
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	api	tar	1.35+dfsg-3.1	CVE-2005-2541	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2005-2541
+candidate installed OS	api	libpam-modules	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	api	libpam-modules-bin	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	api	libpam-runtime	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	api	libpam0g	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119378	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119378
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119374	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119374
+candidate installed OS	api	login.defs	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	api	passwd	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	api	dpkg	1.22.22	CVE-2026-91094	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-91094
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119371
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119373	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119373
+candidate installed OS	api	tar	1.35+dfsg-3.1	CVE-2026-5704	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-5704
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	api	libncursesw6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	api	libtinfo6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	api	ncurses-base	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	api	ncurses-bin	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	api	libacl1	2.3.2-2+b1	CVE-2026-54369	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54369
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	api	libldap2	2.6.10+dfsg-1	CVE-2020-15719	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2020-15719
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	api	libc-bin	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	api	libc6	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	api	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	api	openssl	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	api	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119372	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119372
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	api	libgssapi-krb5-2	1.21.3-5+deb13u2	CVE-2018-5709	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-5709
+candidate installed OS	api	libk5crypto3	1.21.3-5+deb13u2	CVE-2018-5709	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-5709
+candidate installed OS	api	libkrb5-3	1.21.3-5+deb13u2	CVE-2018-5709	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-5709
+candidate installed OS	api	libkrb5support0	1.21.3-5+deb13u2	CVE-2018-5709	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-5709
+candidate installed OS	api	libattr1	1:2.5.2-3	CVE-2026-54371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54371
+candidate installed OS	api	libbz2-1.0	1.0.8-6	CVE-2026-42250	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-42250
+candidate installed OS	api	libperl5.40	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	api	perl	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	api	perl-base	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	api	perl-modules-5.40	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	api	tar	1.35+dfsg-3.1	CVE-2026-18508	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18508
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50812	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50812
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50813	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50813
+candidate installed OS	api	libacl1	2.3.2-2+b1	CVE-2026-54370	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54370
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2021-45346	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2021-45346
+candidate installed OS	api	apt	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	api	libapt-pkg7.0	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	api	libgssapi-krb5-2	1.21.3-5+deb13u2	CVE-2024-26461	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26461
+candidate installed OS	api	libk5crypto3	1.21.3-5+deb13u2	CVE-2024-26461	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26461
+candidate installed OS	api	libkrb5-3	1.21.3-5+deb13u2	CVE-2024-26461	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26461
+candidate installed OS	api	libkrb5support0	1.21.3-5+deb13u2	CVE-2024-26461	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26461
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119377	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119377
+candidate installed OS	api	tar	1.35+dfsg-3.1	CVE-2026-18477	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18477
+candidate installed OS	api	login.defs	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	api	passwd	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	api	libgssapi-krb5-2	1.21.3-5+deb13u2	CVE-2024-26458	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26458
+candidate installed OS	api	libk5crypto3	1.21.3-5+deb13u2	CVE-2024-26458	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26458
+candidate installed OS	api	libkrb5-3	1.21.3-5+deb13u2	CVE-2024-26458	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26458
+candidate installed OS	api	libkrb5support0	1.21.3-5+deb13u2	CVE-2024-26458	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2024-26458
+candidate installed OS	api	libsasl2-2	2.1.28+dfsg1-9	CVE-2026-129483	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-129483
+candidate installed OS	api	libsasl2-modules-db	2.1.28+dfsg1-9	CVE-2026-129483	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-129483
+candidate installed OS	api	libsqlite3-0	3.46.1-7+deb13u2	CVE-2025-70873	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-70873
+candidate installed OS	api	libperl5.40	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	api	perl	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	api	perl-base	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	api	perl-modules-5.40	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	api	gcc-14-base	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	api	libgcc-s1	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	api	libstdc++6	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	api	bsdutils	1:2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	libblkid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	liblastlog2-2	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	libmount1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	libsmartcols1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	libuuid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	mount	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	util-linux	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	api	libsystemd0	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	api	libudev1	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	api	libldap2	2.6.10+dfsg-1	CVE-2017-14159	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-14159
+candidate installed OS	api	coreutils	9.7-3	CVE-2017-18018	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-18018
+candidate installed OS	api	coreutils	9.7-3	CVE-2025-5278	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-5278
+candidate installed OS	api	diffutils	1:3.10-4	CVE-2026-53910	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-53910
+candidate installed OS	api	libpam-modules	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	api	libpam-modules-bin	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	api	libpam-runtime	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	api	libpam0g	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	api	libldap2	2.6.10+dfsg-1	CVE-2026-22185	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-22185
+candidate installed OS	api	coreutils	9.7-3	CVE-2026-56391	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56391
+candidate installed OS	api	dash	0.5.12-12	CVE-2026-102474	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102474
+candidate installed OS	api	coreutils	9.7-3	CVE-2026-56392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56392
+candidate installed OS	api	dash	0.5.12-12	CVE-2026-102473	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102473
+candidate installed OS	api	libperl5.40	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+candidate installed OS	api	perl	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+candidate installed OS	api	perl-base	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+candidate installed OS	api	perl-modules-5.40	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	gateway	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	gateway	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	gateway	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	gateway	libcrypto3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	gateway	libssl3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	postgres	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	postgres	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	postgres	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	postgres	libcrypto3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	postgres	libssl3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	redis	libcrypto3	3.5.9-r2	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	redis	libssl3	3.5.9-r2	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	redis	libcrypto3	3.5.9-r2	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	redis	libcrypto3	3.5.9-r2	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	redis	libssl3	3.5.9-r2	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	redis	libssl3	3.5.9-r2	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	redis	busybox	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	redis	busybox-binsh	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	redis	ssl_client	1.37.0-r20	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	redis	libcrypto3	3.5.9-r2	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	redis	libssl3	3.5.9-r2	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	redis	libcrypto3	3.5.9-r2	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	redis	libssl3	3.5.9-r2	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	runtime	libncursesw6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	runtime	libtinfo6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	runtime	ncurses-base	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	runtime	ncurses-bin	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	runtime	perl-base	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	runtime	perl-base	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119591	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119591
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119379	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119379
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119375	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119375
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119376	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119376
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	runtime	tar	1.35+dfsg-3.1	CVE-2005-2541	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2005-2541
+candidate installed OS	runtime	libpam-modules	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	runtime	libpam-modules-bin	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	runtime	libpam-runtime	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	runtime	libpam0g	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119378	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119378
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119374	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119374
+candidate installed OS	runtime	login.defs	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	runtime	passwd	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	runtime	dpkg	1.22.22	CVE-2026-91094	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-91094
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119371
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119373	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119373
+candidate installed OS	runtime	tar	1.35+dfsg-3.1	CVE-2026-5704	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-5704
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	runtime	libncursesw6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	runtime	libtinfo6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	runtime	ncurses-base	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	runtime	ncurses-bin	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	runtime	libacl1	2.3.2-2+b1	CVE-2026-54369	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54369
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	runtime	libc-bin	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	runtime	libc6	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	runtime	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	runtime	openssl	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	runtime	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119372	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119372
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	runtime	libattr1	1:2.5.2-3	CVE-2026-54371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54371
+candidate installed OS	runtime	libbz2-1.0	1.0.8-6	CVE-2026-42250	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-42250
+candidate installed OS	runtime	perl-base	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	runtime	tar	1.35+dfsg-3.1	CVE-2026-18508	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18508
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50812	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50812
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50813	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50813
+candidate installed OS	runtime	libacl1	2.3.2-2+b1	CVE-2026-54370	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54370
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2021-45346	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2021-45346
+candidate installed OS	runtime	apt	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	runtime	libapt-pkg7.0	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119377	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119377
+candidate installed OS	runtime	tar	1.35+dfsg-3.1	CVE-2026-18477	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18477
+candidate installed OS	runtime	login.defs	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	runtime	passwd	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	runtime	libsqlite3-0	3.46.1-7+deb13u2	CVE-2025-70873	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-70873
+candidate installed OS	runtime	perl-base	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	runtime	gcc-14-base	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	runtime	libgcc-s1	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	runtime	libstdc++6	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	runtime	bsdutils	1:2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	libblkid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	liblastlog2-2	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	libmount1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	libsmartcols1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	libuuid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	mount	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	util-linux	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	runtime	libsystemd0	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	runtime	libudev1	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	runtime	coreutils	9.7-3	CVE-2017-18018	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-18018
+candidate installed OS	runtime	coreutils	9.7-3	CVE-2025-5278	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-5278
+candidate installed OS	runtime	diffutils	1:3.10-4	CVE-2026-53910	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-53910
+candidate installed OS	runtime	libpam-modules	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	runtime	libpam-modules-bin	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	runtime	libpam-runtime	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	runtime	libpam0g	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	runtime	coreutils	9.7-3	CVE-2026-56391	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56391
+candidate installed OS	runtime	dash	0.5.12-12	CVE-2026-102474	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102474
+candidate installed OS	runtime	coreutils	9.7-3	CVE-2026-56392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56392
+candidate installed OS	runtime	dash	0.5.12-12	CVE-2026-102473	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102473
+candidate installed OS	runtime	perl-base	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-124709	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-124709
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-107494	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107494
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-121482	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-121482
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-84786	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-84786
+candidate installed OS	web	busybox	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	web	busybox-binsh	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	web	ssl_client	1.37.0-r31	CVE-2025-60876	Medium			https://nvd.nist.gov/vuln/detail/CVE-2025-60876
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-95690	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-95690
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-35190	Medium	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-35190
+candidate installed OS	web	libcrypto3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	web	libssl3	3.5.9-r1	CVE-2026-107493	High	unknown		https://nvd.nist.gov/vuln/detail/CVE-2026-107493
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-124709	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124709
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107494	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107494
+candidate installed OS	worker	libncursesw6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	worker	libtinfo6	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	worker	ncurses-base	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	worker	ncurses-bin	6.5+20250216-2	CVE-2025-69720	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-69720
+candidate installed OS	worker	perl-base	5.40.1-6+deb13u1	CVE-2026-82560	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-82560
+candidate installed OS	worker	perl-base	5.40.1-6+deb13u1	CVE-2026-9538	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-9538
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-95619	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95619
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-102010	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-102010
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121482	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121482
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84786	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84786
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2026-3184	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-3184
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-114691	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114691
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95692	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95692
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-121481	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121481
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107496	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107496
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2018-20796	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2018-20796
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119591	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119591
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-84243	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84243
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-121757	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121757
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-121758	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-121758
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-124024	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-124024
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119379	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119379
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95691	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95691
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119375	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119375
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119376	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119376
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88823	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88823
+candidate installed OS	worker	tar	1.35+dfsg-3.1	CVE-2005-2541	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2005-2541
+candidate installed OS	worker	libpam-modules	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	worker	libpam-modules-bin	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	worker	libpam-runtime	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	worker	libpam0g	1.7.0-5	CVE-2026-54411	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54411
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119378	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119378
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119374	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119374
+candidate installed OS	worker	login.defs	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	worker	passwd	1:4.17.4-2+deb13u1	CVE-2024-56433	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2024-56433
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-115456	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115456
+candidate installed OS	worker	dpkg	1.22.22	CVE-2026-91094	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-91094
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119371
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119373	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119373
+candidate installed OS	worker	tar	1.35+dfsg-3.1	CVE-2026-5704	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-5704
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-95690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-95690
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2019-1010022	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010022
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2019-1010024	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010024
+candidate installed OS	worker	libncursesw6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	worker	libtinfo6	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	worker	ncurses-base	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	worker	ncurses-bin	6.5+20250216-2	CVE-2025-6141	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2025-6141
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2019-1010023	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010023
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-125709	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-125709
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-84785	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-84785
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-115819	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115819
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-88822	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-88822
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-126765	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-126765
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2026-100290	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-100290
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2026-76642	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-76642
+candidate installed OS	worker	libacl1	2.3.2-2+b1	CVE-2026-54369	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54369
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-35190	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-35190
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2010-4756	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2010-4756
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2026-78408	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78408
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2019-1010025	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-1010025
+candidate installed OS	worker	libc-bin	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	worker	libc6	2.41-12+deb13u5	CVE-2019-9192	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2019-9192
+candidate installed OS	worker	libssl3t64	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	worker	openssl	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	worker	openssl-provider-legacy	3.5.9-1~deb13u1	CVE-2026-107493	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-107493
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2026-78409	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78409
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-114690	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-114690
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119372	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119372
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2026-78410	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-78410
+candidate installed OS	worker	libattr1	1:2.5.2-3	CVE-2026-54371	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54371
+candidate installed OS	worker	libbz2-1.0	1.0.8-6	CVE-2026-42250	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-42250
+candidate installed OS	worker	perl-base	5.40.1-6+deb13u1	CVE-2026-15534	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15534
+candidate installed OS	worker	tar	1.35+dfsg-3.1	CVE-2026-18508	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18508
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50812	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50812
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2026-15059	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-15059
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-50813	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-50813
+candidate installed OS	worker	libacl1	2.3.2-2+b1	CVE-2026-54370	High	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-54370
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2021-45346	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2021-45346
+candidate installed OS	worker	apt	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	worker	libapt-pkg7.0	3.0.4	CVE-2011-3374	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-3374
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2026-119377	Low	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-119377
+candidate installed OS	worker	tar	1.35+dfsg-3.1	CVE-2026-18477	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-18477
+candidate installed OS	worker	login.defs	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	worker	passwd	1:4.17.4-2+deb13u1	CVE-2007-5686	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2007-5686
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2026-16742	Medium	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-16742
+candidate installed OS	worker	libsqlite3-0	3.46.1-7+deb13u2	CVE-2025-70873	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-70873
+candidate installed OS	worker	perl-base	5.40.1-6+deb13u1	CVE-2011-4116	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2011-4116
+candidate installed OS	worker	gcc-14-base	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	worker	libgcc-s1	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	worker	libstdc++6	14.2.0-19	CVE-2026-115455	Negligible	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-115455
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2013-4392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2013-4392
+candidate installed OS	worker	bsdutils	1:2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	libblkid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	liblastlog2-2	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	libmount1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	libsmartcols1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	libuuid1	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	login	1:4.16.0-2+really2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	mount	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	util-linux	2.41.5-0+deb13u1	CVE-2022-0563	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2022-0563
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2023-31439	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31439
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2023-31437	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31437
+candidate installed OS	worker	libsystemd0	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	worker	libudev1	257.13-1~deb13u1	CVE-2023-31438	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2023-31438
+candidate installed OS	worker	coreutils	9.7-3	CVE-2017-18018	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2017-18018
+candidate installed OS	worker	coreutils	9.7-3	CVE-2025-5278	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2025-5278
+candidate installed OS	worker	diffutils	1:3.10-4	CVE-2026-53910	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-53910
+candidate installed OS	worker	libpam-modules	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	worker	libpam-modules-bin	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	worker	libpam-runtime	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	worker	libpam0g	1.7.0-5	CVE-2026-137898	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-137898
+candidate installed OS	worker	coreutils	9.7-3	CVE-2026-56391	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56391
+candidate installed OS	worker	dash	0.5.12-12	CVE-2026-102474	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102474
+candidate installed OS	worker	coreutils	9.7-3	CVE-2026-56392	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-56392
+candidate installed OS	worker	dash	0.5.12-12	CVE-2026-102473	Negligible	not-fixed		https://security-tracker.debian.org/tracker/CVE-2026-102473
+candidate installed OS	worker	perl-base	5.40.1-6+deb13u1	CVE-2026-40558	Unknown	wont-fix		https://security-tracker.debian.org/tracker/CVE-2026-40558

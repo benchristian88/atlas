@@ -215,7 +215,12 @@ def test_native_secret_provision_is_protected_idempotent_and_preserves_store(mon
         return info
     monkeypatch.setattr(Path, "stat", root_stat)
     original_fstat = os.fstat
-    monkeypatch.setattr(native_runtime.os, "fstat", lambda descriptor: SimpleNamespace(st_uid=0, st_mode=original_fstat(descriptor).st_mode))
+    def root_fstat(descriptor):
+        info = original_fstat(descriptor)
+        fields = list(info)
+        fields[stat.ST_UID] = 0
+        return os.stat_result(fields)
+    monkeypatch.setattr(native_runtime.os, "fstat", root_fstat)
     native_runtime.configure(configuration, store)
     secret = directory / "control.secret"
     credential = secret.read_bytes()
@@ -269,7 +274,8 @@ def test_native_runtime_dependency_or_missing_legacy_unit_failure_is_isolated(mo
 def test_compose_install_runtime_failure_still_hands_off_setup_code(monkeypatch, tmp_path, capsys):
     installer = importlib.import_module("compose")
     monkeypatch.setattr(sys, "argv", ["compose.py", "--env-file", str(tmp_path / "atlas.env")])
-    monkeypatch.setattr(installer, "generate_configuration", lambda path, method: {"ATLAS_BIND_ADDRESS": "127.0.0.1", "ATLAS_PORT": "3000"})
+    monkeypatch.setattr(installer, "check_fresh_postgres", lambda *_: None)
+    monkeypatch.setattr(installer, "generate_configuration", lambda *a, **kw: {"ATLAS_BIND_ADDRESS": "127.0.0.1", "ATLAS_PORT": "3000"})
     calls = []
     def call(args, **kwargs):
         calls.append(args)
@@ -282,13 +288,54 @@ def test_compose_install_runtime_failure_still_hands_off_setup_code(monkeypatch,
     assert "Atlas knowledge services are ready" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("existing", [True, False])
+def test_compose_fresh_install_checks_selected_volume_before_creating_configuration(monkeypatch, tmp_path, existing):
+    installer = importlib.import_module("compose")
+    path = tmp_path / "atlas.env"
+    monkeypatch.setattr(sys, "argv", ["compose.py", "--env-file", str(path), "--manual-only"])
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "selected")
+    monkeypatch.setenv("ATLAS_BIND_ADDRESS", "127.0.0.1")
+    monkeypatch.setattr(configuration, "build_id", lambda: "unknown")
+    volume = "selected_postgres_data"
+    calls = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if "config" in args:
+            assert not path.exists() and kwargs["env"]["COMPOSE_PROJECT_NAME"] == "selected"
+            assert args[args.index("--env-file") + 1] == os.devnull
+            return SimpleNamespace(stdout=json.dumps({
+                "services": {"postgres": {"volumes": [
+                    {"type": "volume", "source": "postgres_data", "target": configuration.POSTGRES_DATA}]}},
+                "volumes": {"postgres_data": {"name": volume}},
+            }))
+        if args[:3] == ["docker", "volume", "ls"]:
+            assert not path.exists()
+            return SimpleNamespace(stdout=(volume if existing else "other_postgres_data") + "\n")
+        assert path.is_file() and "ATLAS_RUNTIME_ENABLED=false\n" in path.read_text()
+
+    monkeypatch.setattr(installer.subprocess, "run", run)
+    if existing:
+        with pytest.raises(SystemExit, match="requires a new PostgreSQL volume"):
+            installer.main()
+        assert not path.exists()
+        assert len(calls) == 2
+    else:
+        installer.main()
+        assert len(calls) == 4
+        assert "up" in calls[2] and "scripts.setup_code" in calls[3]
+
+
 def test_dependency_baseline_sbom_and_notices_are_exact_and_core_boundary_preserved():
     root = ROOT / "apps/runtime/ansible"
     baseline = json.loads((root / "baseline.json").read_text())
+    assert baseline["baseline_version"] == "1.3.0"
     pins = dict(line.split("==") for line in (root / "requirements.lock").read_text().splitlines() if line and not line.startswith("#"))
     assert {name.lower().replace("_", "-"): value for name, value in pins.items()} == baseline["dependencies"]
     assert hashlib.sha256((root / "requirements.lock").read_bytes()).hexdigest() == baseline["dependency_lock_digest"]
     sbom = json.loads((root / "sbom.cdx.json").read_text())
+    properties = {entry["name"]: entry["value"] for entry in sbom["metadata"]["properties"]}
+    assert properties["atlas:baseline-version"] == baseline["baseline_version"]
     assert {entry["name"]: entry["version"] for entry in sbom["components"]} == {
         **pins, "atlas-connector-sdk": baseline["sdk_version"],
         **{name: identity["version"] for name, identity in baseline["collections"].items()}}
@@ -297,7 +344,7 @@ def test_dependency_baseline_sbom_and_notices_are_exact_and_core_boundary_preser
         notices = next(prop["value"] for prop in entry["properties"] if prop["name"] == "atlas:upstream-notices")
         assert all((root / path).is_file() for path in notices.split(",") if path)
     assert (root / "notices/ansible-core/COPYING").is_file()
-    assert re.search(r"FROM python:3\.12-slim-trixie@sha256:[a-f0-9]{64}", (root / "Dockerfile").read_text())
+    assert re.search(r"FROM python:3\.12\.\d+-slim-trixie@sha256:[a-f0-9]{64}", (root / "Dockerfile").read_text())
     for path in (ROOT / "apps/api/app").rglob("*.py"):
         assert not re.search(r"(?m)^\s*(?:import|from)\s+(?:ansible|ansible_runner|atlas_runtime)\b", path.read_text()), path
     assert "ansible" not in (ROOT / "apps/api/requirements.txt").read_text()

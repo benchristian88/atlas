@@ -3,7 +3,7 @@
     "1.0"
   ],
   "baseline_id": "atlas-ansible-i4a-v1",
-  "baseline_version": "1.2.0",
+  "baseline_version": "1.3.0",
   "collection_lock_digest": "b1957ea9a94c5caa05d3f6105eb98b6b9bd6460c623d8729130bc9febdaed883",
   "collections": {
     "community.proxmox": {
@@ -13,10 +13,10 @@
     }
   },
   "dependencies": {
-    "ansible-core": "2.19.7",
+    "ansible-core": "2.21.6",
     "ansible-runner": "2.4.3",
     "attrs": "26.1.0",
-    "certifi": "2026.7.22",
+    "certifi": "2026.11.20",
     "cffi": "2.1.1",
     "charset-normalizer": "3.5.2",
     "cryptography": "50.0.2",
@@ -41,7 +41,7 @@
     "typing-extensions": "4.15.0",
     "urllib3": "2.8.0"
   },
-  "dependency_lock_digest": "31993a863d6faf8887925b36626002efc327f0f2ce38bb9dbb3f3eac4974e326",
+  "dependency_lock_digest": "c63476487a08215e5680cf51c67d4de66f09836ef4c03ada1cb1a37fc21812d8",
   "protocol_version": "integration-runtime-v1",
   "runtime_version": "0.3.1",
   "sdk_package_digest": "a01cf35d47ab2f791375586114527fca3ed6335a7611cff14a6e8475c8380e0e",

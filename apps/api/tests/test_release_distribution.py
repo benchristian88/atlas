@@ -129,12 +129,30 @@ import sys
 args = sys.argv[1:]
 if args[-4:] == ["config", "--format", "json", "api"]:
     print(json.dumps({"name": "atlas", "services": {"api": {"environment": {"ATLAS_ONBOARDING_PREVIEW": "true"}}}}))
+elif args[-3:] == ["config", "--format", "json"]:
+    print(json.dumps({
+        "services": {
+            "api": {"environment": {}},
+            "postgres": {"volumes": [{"type": "volume", "source": "postgres_data", "target": "/var/lib/postgresql/data"}]},
+        },
+        "volumes": {"postgres_data": {"name": "atlas_postgres_data"}},
+    }))
 elif args[-4:] == ["ps", "--all", "--quiet", "api"]:
     print("a" * 64)
+elif args[-3:] == ["ps", "--quiet", "postgres"]:
+    print("b" * 64)
+elif args[:2] == ["container", "inspect"] and args[-1] == "b" * 64:
+    print(json.dumps([{"Destination": "/var/lib/postgresql/data", "Type": "volume",
+                      "Name": "atlas_postgres_data", "RW": True}]), "null", sep=chr(10))
 elif args[:2] == ["container", "inspect"]:
     print("running", "atlas", "api", "False", sep=chr(10))
 elif args[0] == "exec" and args[-1] == "ATLAS_ONBOARDING_PREVIEW":
     print("null")
+elif args[:2] == ["exec", "-i"]:
+    assert isinstance(json.load(sys.stdin), dict)
+    print("17", "17", sep=chr(10))
+elif args[:2] == ["exec", "b" * 64]:
+    print("/var/lib/postgresql/data", "17", sep=chr(10))
 else:
     sys.exit("Unexpected Docker operation during validation")
 """)
@@ -336,13 +354,13 @@ def test_release_upload_and_publication_require_successful_exact_sha_qualificati
         "needs.build.outputs.artifact-id != '' }}"
     )
     upload = build["steps"][-1]
-    assert upload["uses"] == "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+    assert upload["uses"] == "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
     assert upload["id"] == "upload" and "if" not in upload
     assert upload["with"]["if-no-files-found"] == "error"
     assert upload["with"]["name"] == "atlas-release-assets-${{ github.run_attempt }}"
     assert build["outputs"] == {"artifact-id": "${{ steps.upload.outputs.artifact-id }}"}
     download = publish["steps"][1]
-    assert download["uses"] == "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+    assert download["uses"] == "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
     assert download["with"] == {"artifact-ids": "${{ needs.build.outputs.artifact-id }}", "path": "dist/release"}
 
 
@@ -407,7 +425,7 @@ def test_docker_upgrade_stops_writers_after_build_and_preserves_configuration(mo
     module.docker_upgrade(environment)
     assert calls[:4] == [
         ["preflight"],
-        ["build", "api", "web", "worker", "runtime", "runtime-init", "connector-bootstrap"],
+        ["build", "gateway", "api", "web", "worker", "postgres", "redis", "runtime", "runtime-init", "connector-bootstrap"],
         ["preflight"],
         ["stop", "gateway", "web", "worker", "api"],
     ]
@@ -428,8 +446,9 @@ def test_onboarding_upgrade_compares_exact_effective_override(monkeypatch, curre
     module = installer_module("upgrade")
     monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", candidate))
     monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("a" * 64, current))
+    monkeypatch.setattr(module, "docker_postgres_preflight", lambda *_: None)
     if accepted:
-        assert module.docker_upgrade_preflight([], {}) == ("atlas", candidate, "a" * 64, current)
+        assert module.docker_upgrade_preflight([], {}) == ("atlas", candidate, "a" * 64, current, None)
     else:
         with pytest.raises(ValueError, match="blocked before cutover.*exact running value"):
             module.docker_upgrade_preflight([], {})
@@ -439,9 +458,89 @@ def test_onboarding_upgrade_refuses_conflicting_upgrade_shell_override(monkeypat
     module = installer_module("upgrade")
     monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "true"))
     monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("a" * 64, None))
+    monkeypatch.setattr(module, "docker_postgres_preflight", lambda *_: None)
     with pytest.raises(ValueError, match="blocked before cutover.*upgrade shell.*Unset it"):
         module.docker_upgrade_preflight([], {}, "false")
-    assert module.docker_upgrade_preflight([], {}, "true") == ("atlas", "true", "a" * 64, None)
+    assert module.docker_upgrade_preflight([], {}, "true") == ("atlas", "true", "a" * 64, None, None)
+
+
+@pytest.mark.parametrize(("volume", "versions", "error"), [
+    ("17\n", "17\n17\n", None),
+    ("16\n", "16\n16\n", "data directory.*found 16"),
+    ("18\n", "18\n18\n", "data directory.*found 18"),
+    ("17\n", "17\n16\n", "candidate target 16"),
+    ("17\n", "16\n17\n", "running API target 16"),
+    ("17\n", "private diagnostic", "could not verify PostgreSQL"),
+])
+def test_compose_version_preflight_checks_volume_and_effective_api_targets(monkeypatch, volume, versions, error):
+    module, calls = compose_postgres_preflight_fixture(monkeypatch, volume, versions)
+    if error:
+        with pytest.raises(ValueError, match=error) as result:
+            module.docker_postgres_preflight(["docker", "compose"], {}, "a" * 64)
+        assert "private diagnostic" not in str(result.value)
+    else:
+        module.docker_postgres_preflight(["docker", "compose"], {}, "a" * 64)
+    assert len(calls) == (5 if volume == "17\n" else 4)
+
+
+def compose_postgres_preflight_fixture(monkeypatch, volume, versions, *, candidate=None, running=None,
+                                       mounted="existing_database"):
+    module = installer_module("upgrade")
+    calls = []
+    data = module.POSTGRES_DATA
+
+    def inspect(args, env, **kwargs):
+        calls.append(args)
+        if args[:3] == ["docker", "exec", "-i"]:
+            assert "database-credential" not in str(args)
+            assert json.loads(kwargs["input"])["POSTGRES_PASSWORD"] == "database-credential"
+            return versions
+        if "config" in args:
+            return json.dumps({
+                "services": {
+                    "api": {"environment": {"POSTGRES_PASSWORD": "database-credential"}},
+                    "postgres": {
+                        "environment": {"PGDATA": candidate or data},
+                        "volumes": [{"type": "volume", "source": "postgres_data", "target": data}],
+                    },
+                },
+                "volumes": {"postgres_data": {"name": "existing_database"}},
+            })
+        if "ps" in args:
+            return "b" * 64
+        if "inspect" in args:
+            return json.dumps([{"Destination": data, "Type": "volume", "Name": mounted, "RW": True}]) + "\nnull\n"
+        assert 'readlink -f "$PGDATA"' in args[-1]
+        return f"{running or data}\n{volume}"
+
+    monkeypatch.setattr(module, "compose_output", inspect)
+    return module, calls
+
+
+@pytest.mark.parametrize(("candidate", "running", "mounted", "error"), [
+    ("/var/lib/postgresql/data/original", "/var/lib/postgresql/data/original", "existing_database", None),
+    ("/var/lib/postgresql/data/different", None, "existing_database", "candidate PGDATA differs"),
+    (None, "/var/lib/postgresql/data/original", "existing_database", "candidate PGDATA differs"),
+    (None, None, "other_database", "match its volume to the candidate"),
+    ("/tmp/different", None, "existing_database", "could not verify the running Compose PostgreSQL"),
+])
+def test_compose_upgrade_checks_candidate_storage_before_cutover(monkeypatch, tmp_path, candidate, running, mounted, error):
+    module, calls = compose_postgres_preflight_fixture(monkeypatch, "17\n", "17\n17\n", candidate=candidate,
+                                                       running=running, mounted=mounted)
+    monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "true"))
+    monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("a" * 64, "true"))
+    monkeypatch.delenv(module.ONBOARDING_OVERRIDE, raising=False)
+    configuration = tmp_path / "existing.env"
+    configuration.write_text("retained operator settings")
+    if error:
+        monkeypatch.setattr(module, "run", lambda *a, **kw: pytest.fail("Upgrade attempted to change deployment state"))
+        with pytest.raises(ValueError, match=error):
+            module.docker_upgrade(configuration)
+        assert not any("-i" in call for call in calls)
+    else:
+        module.docker_upgrade(configuration, validate_only=True)
+        assert any("-i" in call for call in calls)
+    assert configuration.read_text() == "retained operator settings"
 
 
 @pytest.mark.parametrize(("identifiers", "inspection", "probe"), [
@@ -492,6 +591,7 @@ def test_upgrade_rechecks_api_before_cutover_without_writing_configuration(monke
     monkeypatch.delenv(module.ONBOARDING_OVERRIDE, raising=False)
     monkeypatch.setattr(module, "candidate_api_configuration", lambda *_: ("atlas", "false"))
     monkeypatch.setattr(module, "running_api_configuration", running_api)
+    monkeypatch.setattr(module, "docker_postgres_preflight", lambda *_: None)
     monkeypatch.setattr(module, "run", lambda arguments, **kw: calls.append(arguments[6]))
     with pytest.raises(ValueError, match="Upgrade blocked before cutover"):
         module.docker_upgrade(environment)

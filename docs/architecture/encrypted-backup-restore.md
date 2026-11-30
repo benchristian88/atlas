@@ -81,9 +81,10 @@ privilege on the configured database to recreate that schema. Both are checked
 before replacement. No roles or grants are backed
 up, no Docker socket is mounted and no backup-specific superuser grant is introduced.
 
-Backup/restore supports PostgreSQL 16/17 with client tools matching the target server major;
-the reference Docker runtime carries client 17. PostgreSQL 17 was actually
-tested. The source major must not exceed the target. Custom archive versions
+Backup/restore requires a PostgreSQL 17 or later target and client tools matching
+its major version. The reference Docker runtime carries client 17. The source
+can be an older major, including PostgreSQL 16, and must not exceed the target.
+Custom archive versions
 1.15/1.16 with compression NONE are allowed; compressed/unknown dumps are
 rejected before `pg_restore`. Source schemas must be known ancestors from
 `20261004_0025` through the current single head; older foundation and unknown/newer

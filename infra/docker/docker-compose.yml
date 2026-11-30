@@ -3,7 +3,10 @@ name: atlas
 services:
   gateway:
     restart: unless-stopped
-    image: nginx:stable-alpine
+    build:
+      context: .
+      dockerfile: alpine-security.Dockerfile
+      target: gateway
     environment:
       ATLAS_TRUSTED_PROXIES: ${ATLAS_TRUSTED_PROXIES:-}
     volumes:
@@ -201,8 +204,23 @@ services:
 
   postgres:
     restart: unless-stopped
-    image: postgres:17-alpine
+    build:
+      context: .
+      dockerfile: alpine-security.Dockerfile
+      target: postgres
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -e "$$PGDATA/PG_VERSION" ] && [ "$$(cat "$$PGDATA/PG_VERSION")" != 17 ]; then
+          echo "Atlas Compose requires a PostgreSQL 17 data directory. Preserve this volume and follow the deployment upgrade guide to migrate it." >&2
+          exit 1
+        fi
+        exec docker-entrypoint.sh "$$@"
+      - atlas-postgres
+    command: ["postgres"]
     environment:
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: ${POSTGRES_DB:-atlas}
       POSTGRES_USER: ${POSTGRES_USER:-atlas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
@@ -218,7 +236,10 @@ services:
 
   redis:
     restart: unless-stopped
-    image: redis:7-alpine
+    build:
+      context: .
+      dockerfile: alpine-security.Dockerfile
+      target: redis
     volumes:
       - redis_data:/data
     healthcheck:

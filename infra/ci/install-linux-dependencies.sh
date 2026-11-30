@@ -18,10 +18,10 @@ printf '%s\n' /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
 # Ubuntu's nginx 1.24 lacks open-source upstream "resolve" used by the gateway.
 # Build a fixed official source archive in temporary storage, never via sudo.
 curl --fail --silent --show-error --proto '=https' --tlsv1.2 \
-  https://nginx.org/download/nginx-1.28.3.tar.gz -o "$RUNNER_TEMP/nginx.tar.gz"
-printf '%s  %s\n' 2c96a946bfb0882a21744ed429770a2123ae1828c7c48665092993ddee91a918 "$RUNNER_TEMP/nginx.tar.gz" | sha256sum -c -
+  https://nginx.org/download/nginx-1.30.8.tar.gz -o "$RUNNER_TEMP/nginx.tar.gz"
+printf '%s  %s\n' f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1 "$RUNNER_TEMP/nginx.tar.gz" | sha256sum -c -
 tar -xzf "$RUNNER_TEMP/nginx.tar.gz" -C "$RUNNER_TEMP"
-pushd "$RUNNER_TEMP/nginx-1.28.3"
+pushd "$RUNNER_TEMP/nginx-1.30.8"
 ./configure --prefix="$RUNNER_TEMP/atlas-ci-nginx"
 make -j2
 make install

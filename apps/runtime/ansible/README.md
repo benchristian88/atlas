@@ -1,9 +1,10 @@
 # Atlas Ansible Runtime — I4A dependency baseline
 
 The isolated AGPL-3.0-only runtime serves private authenticated health,
-capabilities, immutable package inspection, bounded probes and the existing I3
-discovery-job substrate. Production Proxmox remains probe-only; no production
-inventory is implemented. The runtime has no PostgreSQL connection or user session.
+capabilities, immutable package inspection, bounded probes and discovery jobs.
+The bundled signed Proxmox 0.2.2 package supports Test Connection and read-only
+discovery after administrator activation. The runtime has no PostgreSQL connection
+or user session.
 Atlas API uses HTTP and never imports Ansible.
 
 `baseline.json` and `requirements.lock` identify the approved environment.
@@ -23,12 +24,10 @@ workers enforce it independently of ephemeral HOME/inherited Python paths.
 Connector packages cannot bundle adjacent collections or install dependencies.
 There is no runtime Galaxy download or package-install control operation.
 
-Baseline 1.2.0 / runtime 0.3.1 adds proxmoxer 2.3.0, requests 2.34.2,
-charset-normalizer 3.5.2, idna 3.20, urllib3 2.8.0 and certifi 2026.7.22.
-Ansible core 2.19.7 / runner 2.4.3 and SDK 1.1.0 remain unchanged. See the
-[dated I4A review](../../../docs/architecture/integrations/i4a-runtime-baseline.md)
-for source evidence, licence boundaries and capability gaps. Proxmox 9.2.11
-remains unqualified and production discovery stays disabled. I4 is incomplete.
+Baseline 1.3.0 uses Ansible Core 2.21.6, certifi 2026.11.20, Ansible Runner
+2.4.3 and SDK 1.1.0 with runtime 0.3.1. Docker uses Python 3.12. The
+[runtime baseline metadata](baseline.json) lists the exact versions and digests
+required for a healthy runtime.
 
 Compose creates the control credential once in `runtime_control`, using a
 one-shot provisioner with no network. API and runtime mount it read-only; the
@@ -45,9 +44,9 @@ variables. `--manual-only` is supported by both installers.
 
 The runtime independently checks Connector identity, archive SHA-256, embedded
 manifest, verification receipt and every immutable extracted file. The store
-mount is read-only. Native store ownership is root. The reviewed 0.1.0 probe
-bootstrap remains the sole production Proxmox executable bundle; later discovery
-release installation must use the same privileged operator/package boundary.
+mount is read-only. Native store ownership is root. The offline distribution
+stages Proxmox 0.2.2 with signed Catalogue sequence 2 as provenance evidence.
+Activation and official Catalogue acceptance are separate administrator actions.
 
 `sbom.cdx.json` records the collection and all Python dependency versions, upstream licensing
 metadata, reference wheel hashes and original notices under `notices/`.

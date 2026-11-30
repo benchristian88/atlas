@@ -21,7 +21,7 @@ for every classification.
 | **Backend / Root security** | Root-only local-release security suites in their private test-only Compose cluster. |
 | **Backend / PostgreSQL** | Always verify the exact four backend job results against the policy. Full validation requires four successes and an identical inventory digest from each ordinary shard. |
 | **Frontend** | Node 22, `npm ci`, `npm test`, `npm run build`, with Next telemetry disabled. |
-| **Release & Deployment Integrity** | Canonical metadata, shared release-critical and separate I0 contract regression, actionlint 1.7.7, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
+| **Release & Deployment Integrity** | Canonical metadata, shared release-critical and separate I0 contract regression, actionlint 1.7.12, whitespace, committed dry-run packages, independent verifier and SHA256SUMS, extracted installer/upgrade help, protected configuration, actual production/development/packaged Compose configuration and packaged API/web/worker/runtime image builds. |
 | **Atlas CI Required** | Always require a successful selection job and Backend / PostgreSQL, enforce the exact Frontend and Release & Deployment Integrity results, and run documentation regression when the general shard is unselected. |
 
 Both aggregate jobs use `always()` to evaluate their dependencies after a
@@ -86,14 +86,14 @@ Backend / PostgreSQL requires all three digests to agree. Use explicit pytest
 IDs for randomized parameters, as the backup binary-input case does, so
 independent collections identify the same cases.
 
-Each ordinary runner has its own `postgres:17-alpine` instance and matching
+Each ordinary runner has its own digest-pinned PostgreSQL 17.12 instance and matching
 PGDG PostgreSQL 17 clients. Generated credentials are unique to that job. The
 bootstrap account creates fifteen separate databases owned by a generated
 non-superuser/non-createdb/non-createrole role. Domain, setup, MFA and the
 separate backup source and target databases are migrated. Ten migration-test
 databases remain empty. The provisioner supplies all existing
 `ATLAS_TEST_*` database variables and waits for authenticated readiness.
-Each runner also has its own `redis:7.4.6-alpine` service with a
+Each runner also has its own `redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` service with a
 `redis-cli ping` healthcheck. Proxmox identity tests use logical database
 `1` and other Redis-backed tests use logical database `0`. A restore
 `FLUSHDB` stays inside its job's Redis instance. Both services publish on
@@ -132,7 +132,7 @@ test/build failure. Root security and each ordinary shard have independent
 60-minute timeouts.
 
 Ubuntu 24.04's nginx 1.24 cannot validate the gateway's upstream `resolve`
-directive. CI builds nginx 1.28.3 from an official HTTPS archive checked against
+directive. CI builds nginx 1.30.8 from an official HTTPS archive checked against
 a fixed SHA-256, under runner temporary storage. The ingress suite runs that
 binary against temporary copies of both production templates and disposable
 loopback upstreams. The fixture checks the original Docker `listen 80` contract,
@@ -384,7 +384,7 @@ Use Python 3.12, Node 22, PostgreSQL **17** server/client tools, Redis 7 and ngi
 
 ```bash
 python -m pip install --no-index --no-deps --require-hashes --find-links vendor/sdk -r vendor/sdk/requirements.txt
-python -m pip install -r apps/api/requirements.txt pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
+python -m pip install --require-hashes -r apps/api/requirements.txt -r apps/api/requirements-test.txt
 export PYTHONPATH="$PWD/plugins/sdk:$PWD/plugins/proxmox"
 export NEXT_TELEMETRY_DISABLED=1
 ```
@@ -408,9 +408,9 @@ ATLAS_BIND_ADDRESS=127.0.0.1 python infra/install/configuration.py \
 docker run --detach --name atlas-ci-postgres \
   --env-file "$ATLAS_CI_WORK/postgres.env" \
   --env POSTGRES_USER=atlas_ci_bootstrap --env POSTGRES_DB=postgres \
-  --publish 127.0.0.1:5432:5432 postgres:17-alpine
+  --publish 127.0.0.1:5432:5432 postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
 docker run --detach --name atlas-ci-redis \
-  --publish 127.0.0.1:6379:6379 redis:7.4.6-alpine
+  --publish 127.0.0.1:6379:6379 redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 python infra/ci/prepare-postgres.py --config "$ATLAS_CI_WORK/postgres.env" \
   --env-file "$ATLAS_CI_WORK/backend.env"
 set -a
@@ -501,7 +501,7 @@ All three ordinary shards and root security require **zero skips**. From
 ```bash
 python -m compileall -q apps/api/app apps/api/scripts apps/api/migrations \
   apps/api/tests apps/worker/worker apps/runtime infra/install infra/release infra/ci plugins
-go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 \
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 \
   .github/workflows/ci.yml .github/workflows/backend-shard.yml .github/workflows/release.yml
 python infra/release/release.py metadata
 python infra/release/release.py build --dry-run --output dist/release

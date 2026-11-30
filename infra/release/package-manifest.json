@@ -45,6 +45,7 @@
   ],
   "docker_compose": [
     "infra/docker/docker-compose.yml",
+    "infra/docker/alpine-security.Dockerfile",
     "infra/docker/gateway/",
     "apps/api/Dockerfile",
     "apps/web/Dockerfile",
@@ -123,6 +124,7 @@
   "required_docker_compose": [
     "infra/install/compose.py",
     "infra/docker/docker-compose.yml",
+    "infra/docker/alpine-security.Dockerfile",
     "infra/docker/gateway/default.conf",
     "infra/docker/gateway/15-atlas-trusted-proxies.sh",
     "apps/api/Dockerfile",

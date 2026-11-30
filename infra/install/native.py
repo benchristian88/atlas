@@ -68,11 +68,14 @@ def account_errors(*, fresh):
     return []
 
 
-def preflight(*, fresh=True, values=None):
+def preflight(*, fresh=True, values=None, runtime_enabled=True):
     """Read-only checks plus a disposable venv probe; no durable Atlas mutation."""
     errors = host_errors() + account_errors(fresh=fresh)
     if sys.version_info < (3, 12):
         errors.append("Python 3.12 or newer is required.")
+    if fresh and runtime_enabled and sys.version_info[:2] not in {(3, 12), (3, 13)}:
+        errors.append("The approved local runtime requires Python 3.12 or 3.13. "
+                      "Use a compatible interpreter or select --manual-only.")
     required = ("systemctl", "runuser", "useradd", "groupadd", "usermod", "npm", "pg_dump", "pg_restore", "psql")
     available = {name: shutil.which(name) is not None for name in required}
     errors.extend(f"Required prerequisite is missing: {name}" for name, exists in available.items() if not exists)
@@ -160,7 +163,7 @@ def preflight(*, fresh=True, values=None):
     # Local peer administration, fixed SQL and no inherited PG connection overrides.
     if available["runuser"] and available["psql"] and os.geteuid() == 0:
         try:
-            result = probe(["runuser", "-u", "postgres", "--", "psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-d", "postgres", "-c",
+            result = probe(["runuser", "-u", "postgres", "--", "psql", "-XAt", "-v", "ON_ERROR_STOP=1", "-p", "5432", "-d", "postgres", "-c",
                 "SELECT current_setting('server_version_num'), EXISTS(SELECT FROM pg_roles WHERE rolname='atlas'), "
                 "EXISTS(SELECT FROM pg_database WHERE datname='atlas')"],
                 env={**{key: value for key, value in os.environ.items() if not key.startswith("PG")}, "PGCONNECT_TIMEOUT": "5"})
@@ -169,8 +172,9 @@ def preflight(*, fresh=True, values=None):
             else:
                 server, role, database = result.stdout.strip().split("|")
                 major = int(server) // 10000
-                if major not in {16, 17}:
-                    errors.append("The supported native PostgreSQL server is version 16 or 17.")
+                if major < 17:
+                    errors.append(f"Atlas requires PostgreSQL 17 or later (local PostgreSQL {major}). "
+                                  "Follow the deployment upgrade guide to migrate the database before retrying.")
                 for executable in ("pg_dump", "pg_restore"):
                     if available[executable]:
                         version = re.search(r"\(PostgreSQL\) (\d+)", probe([executable, "--version"]).stdout)
@@ -223,7 +227,8 @@ def build_application(account):
         run([sys.executable, "-m", "venv", str(DESTINATION / "venv")])
     python = str(DESTINATION / "venv/bin/python")
     install_sdk(python)
-    run([python, "-m", "pip", "install", "-r", "requirements.txt"], cwd=DESTINATION / "apps/api")
+    run([python, "-m", "pip", "install", "--require-hashes", "-r", "requirements.txt"], cwd=DESTINATION / "apps/api")
+    run([python, "-m", "pip", "check"])
     # Root-owned API/installation dependency; never installed into runtime-venv.
     run([python, "-m", "scripts.prepare_attestation_verifier"], cwd=DESTINATION / "apps/api")
     build_runtime()
@@ -253,6 +258,7 @@ def build_runtime():
         if not runtime_environment.exists():
             run([sys.executable, "-m", "venv", str(runtime_environment)])
         runtime_python = str(runtime_environment / "bin/python")
+        run([runtime_python, "-I", "-c", "import sys; sys.exit(sys.version_info[:2] not in {(3, 12), (3, 13)})"])
         install_sdk(runtime_python)
         run([runtime_python, "-m", "pip", "install", "--no-deps", "-r", "requirements.lock"], cwd=DESTINATION / "apps/runtime/ansible")
         run([runtime_python, "-m", "pip", "check"])
@@ -374,7 +380,9 @@ def install(ingress, needs_nginx, *, runtime_enabled=True):
 import psycopg
 from psycopg import sql
 password=json.load(sys.stdin)["password"]
-with psycopg.connect("dbname=postgres", autocommit=True) as db:
+with psycopg.connect("dbname=postgres port=5432", autocommit=True) as db:
+    if db.info.server_version < 170000:
+        sys.exit("Atlas requires PostgreSQL 17 or later. Follow the deployment upgrade guide.")
     if db.execute("SELECT 1 FROM pg_roles WHERE rolname='atlas'").fetchone() or db.execute("SELECT 1 FROM pg_database WHERE datname='atlas'").fetchone():
         sys.exit("Atlas PostgreSQL role/database already exists; refusing to replace credentials.")
     db.execute("SET log_statement = 'none'")
@@ -386,6 +394,7 @@ with psycopg.connect("dbname=postgres", autocommit=True) as db:
         sys.exit("Atlas database provisioning failed; inspect PostgreSQL service health.")
 '''
     run(["runuser", "-u", "postgres", "--", python, "-c", provision],
+        env={key: value for key, value in os.environ.items() if not key.startswith("PG")},
         input=json.dumps({"password": values["POSTGRES_PASSWORD"]}), text=True, cwd="/tmp")
     install_units()
     start_runtime(values)
@@ -407,10 +416,11 @@ def main():
     parser.add_argument("--manual-only", action="store_true", help="Install the Atlas knowledge plane with the local runtime disabled")
     args = parser.parse_args()
     try:
-        ingress, needs_nginx = preflight()
         if args.manual_only:
+            ingress, needs_nginx = preflight(runtime_enabled=False)
             install(ingress, needs_nginx, runtime_enabled=False)
         else:
+            ingress, needs_nginx = preflight()
             install(ingress, needs_nginx)
     except ValueError as exc:
         raise SystemExit(str(exc)) from None

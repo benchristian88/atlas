@@ -119,9 +119,12 @@ consistent active encrypted MFA do not become a successful installation.
 Format v1 uses Argon2id (64 MiB, three iterations, one lane), AES-256-GCM and
 authenticated component checksums. Atlas accepts known Alembic ancestors from
 `20261004_0025` through the running head and migrates forward. Unknown/newer schemas, future formats
-and unsupported/compressed PostgreSQL encodings are rejected. PostgreSQL 16/17
-require matching local client tools; PostgreSQL 17 is the tested/reference
-deployment. A source PostgreSQL major cannot exceed the target major.
+and unsupported/compressed PostgreSQL encodings are rejected. The target must
+run PostgreSQL 17 or later with matching local client tools. PostgreSQL 17 is
+the reference deployment. A trusted archive created on PostgreSQL 16 by an
+earlier Atlas release can be restored to PostgreSQL 17 if the format and Atlas
+schema pass the existing checks. A source PostgreSQL major cannot exceed the
+target major.
 
 The archive/upload cap is 2 GiB. Staging needs room for upload, authenticated
 decryption, dump copying and the local rollback archive; preflight requires at
@@ -188,7 +191,7 @@ and reuses the restore/rewrap service; failure leaves maintenance in place.
 
 ## Native/systemd support
 
-Native prerequisites include PostgreSQL server/client 16 or 17 with matching
+Native prerequisites include PostgreSQL server/client 17 or later with matching
 `pg_dump`/`pg_restore`, Redis and the existing Python/Node requirements. The API
 unit adds `StateDirectory=atlas`, mode 0700, and `/var/lib/atlas`; it retains the
 atlas service account, `/etc/atlas/atlas.env`, PrivateTmp, NoNewPrivileges,

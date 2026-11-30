@@ -23,6 +23,7 @@ def prepared_host(monkeypatch, tmp_path):
     monkeypatch.setattr(native, "host_errors", lambda: [])
     monkeypatch.setattr(native, "account_errors", lambda **kwargs: [])
     monkeypatch.setattr(native.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(native, "sys", SimpleNamespace(version_info=(3, 13, 0), executable=sys.executable))
     monkeypatch.setattr(native, "DESTINATION", tmp_path / "opt/atlas")
     native.DESTINATION.parent.mkdir(parents=True)
     monkeypatch.setattr(native, "CONFIGURATION", tmp_path / "etc/atlas/atlas.env")
@@ -138,6 +139,20 @@ def test_preflight_refuses_existing_postgres_role_before_configuration(prepared_
         return SimpleNamespace(returncode=0, stdout="170006|t|f") if arguments[0] == "runuser" else healthy_probe(arguments, **kwargs)
     monkeypatch.setattr(native, "probe", conflict)
     with pytest.raises(ValueError, match="role/database already exists"):
+        native.preflight()
+    assert not native.CONFIGURATION.exists()
+
+
+def test_preflight_refuses_postgres_16_before_configuration(prepared_host, monkeypatch):
+    _, healthy_probe = prepared_host
+
+    def probe(arguments, **kwargs):
+        if arguments[0] == "runuser":
+            return SimpleNamespace(returncode=0, stdout="160016|f|f")
+        return healthy_probe(arguments, **kwargs)
+
+    monkeypatch.setattr(native, "probe", probe)
+    with pytest.raises(ValueError, match="requires PostgreSQL 17 or later.*local PostgreSQL 16"):
         native.preflight()
     assert not native.CONFIGURATION.exists()
 

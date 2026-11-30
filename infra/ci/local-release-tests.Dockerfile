@@ -2,7 +2,8 @@
 FROM atlas-ci-local-release-api
 
 USER 0:0
-RUN python -m pip install --no-cache-dir pytest==8.4.1 httpx==0.28.1 psutil==7.2.2
+COPY apps/api/requirements-test.txt /app/requirements-test.txt
+RUN python -m pip install --no-cache-dir --require-hashes -r /app/requirements-test.txt
 COPY . /workspace
 # .dockerignore excludes host verifier binaries. Retain the image's locked one.
 RUN cp -a /app/app/attestation/bin /workspace/apps/api/app/attestation/bin

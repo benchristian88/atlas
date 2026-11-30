@@ -16,25 +16,24 @@ catalogue, or **Runtime** with a global runtime-view grant to inspect health,
 versions and the approved dependency baseline. The browser calls Atlas API;
 it never connects directly to the runtime.
 
-I4A runtime baseline 1.2.0 packages the reviewed **community.proxmox 2.0.0**
+Runtime baseline 1.3.0 packages the reviewed **community.proxmox 2.0.0**
 archive and exact proxmoxer/requests dependencies. They belong to Atlas runtime
 packaging; Connector installation cannot install dependencies. The fixed
 collection path is `/app/collections` (Docker) or
 `/opt/atlas/apps/runtime/ansible/collections` (native), independent of job HOME
 and Python-path collection scanning. Health verifies actual installed file
 identity against the collection lock and reports sanitized version/digest/state.
-See the [dated baseline review](../architecture/integrations/i4a-runtime-baseline.md)
-for all pins, search-path rules and source/licence evidence. **Production
-discovery stays disabled and Proxmox 9.2.11 stays unqualified.**
+See the [runtime lock](../../apps/runtime/ansible/requirements.lock) for all pins
+and the [CycloneDX runtime SBOM](../../apps/runtime/ansible/sbom.cdx.json)
+for reference wheel hashes and upstream notices.
 
-I2 includes a hash-pinned local Proxmox VE 0.1.0 **Test Connection-only**
-package. Its source-version qualification is explicitly unqualified; no inventory
-or AIP is produced. Docker + Compose and UniFi Network remain metadata only.
-Install the approved package as a global package administrator, then use **Add
+The distributions stage the signed Proxmox VE 0.2.2 package for **Test Connection**
+and read-only discovery. Docker + Compose and UniFi Network remain metadata only.
+Activate the approved package as a global package administrator, then use **Add
 integration** with Customer/Site-scoped `integrations.manage` permission. Runtime
 health and package compatibility must pass before activation/configuration.
-Remote executable installation still fails closed pending GitHub/Sigstore
-qualification. No archive upload, download URL, Git, playbook or Galaxy input exists.
+See [official catalogue operations](catalogue2.md) for qualified remote installation
+and its trust checks. No archive upload, download URL, Git, playbook or Galaxy input exists.
 
 ## Configure and test
 
@@ -52,10 +51,9 @@ retires the Integration while retaining provenance/history.
 An unsaved preview also requires manage permission and stores only safe audit
 metadata. A saved test persists a sanitized result/version; it creates no inventory,
 evidence, DiscoveryRun or AIP state. Supported/untested/incompatible derives from
-the exact Manifest; Proxmox I2 results remain untested until I4 qualification.
-Probe-only versions have no Run Now or scheduling controls. Generic discovery-capable
-versions use the [discovery operator workflow](discovery-runs.md); no production
-discovery-capable Connector is currently shipped.
+the exact Manifest. Discovery-capable versions use the
+[discovery operator workflow](discovery-runs.md). The historical probe-only
+package has no Run Now or scheduling controls.
 
 An explicit [local operator qualification procedure](connector-qualification.md)
 can stage one exact unqualified prerelease in a separate test instance/store.
@@ -70,7 +68,7 @@ query/fragment, redirect following, loopback/link-local/metadata endpoints and
 invalid ports are refused. Private LAN/ULA addresses are allowed. DNS results are
 checked and the connection uses a vetted numeric peer with the original TLS
 hostname; ambient proxy settings are ignored. Calls are bounded and cannot walk
-inventory. The token-permissions endpoint and version endpoint alone are probed.
+inventory. The signed package probes source version and permission information.
 
 Taxonomy mappings are global per Connector/version. **Resolve mappings** is
 available only to global package administrators and selects existing active
@@ -258,29 +256,22 @@ if the transaction fails. Prior inactive immutable versions support explicit
 catalogue-driven rollback while installed; uninstall removes their code too.
 No automatic version activation occurs.
 
-Official catalogue-selected remote installation remains disabled: provenance
-verification exists, but catalogue package eligibility/installation authority is
-still separate. The [local signed release acceptance procedure](local-release-acceptance.md)
-adds explicit root authority only in a bound isolated test instance; it changes
-neither production catalogue eligibility nor prerelease qualification. There is
-no skip-verification switch. Bundled packages, when qualified
-and shipped later, require exact digests bound to the trusted Atlas release.
-The current offline catalogue needs no Internet connection and ships one exact
-Proxmox probe archive produced in `atlas-connectors`. Its bootstrap digest is bound
-to the Atlas release; this is local qualification, not remote attestation proof.
+The [official catalogue](official-catalogue.md) requires independent acceptance
+of the signed channel. The offline distribution uses release-pinned digests for
+the unchanged Proxmox 0.2.2 package and carries published Catalogue sequence 2
+as original provenance evidence. The [local signed release acceptance procedure](local-release-acceptance.md)
+documents the bounded, root-authorized test and recovery handoff.
 
 The approved environment identifies runtime `0.3.1`, protocol
-`integration-runtime-v1`, baseline `atlas-ansible-i4a-v1` version `1.2.0`,
-ansible-core `2.19.7` and ansible-runner `2.4.3`. All twenty-seven runtime Python
-dependencies and the separate Apache-2.0 SDK 1.1.0 artifact are pinned; reviewed
-community.proxmox `2.0.0` is installed offline from its digest-verified archive.
-No dependencies install dynamically. Missing declared dependencies require a
-runtime update. The CycloneDX inventory and upstream notices are included in
-both release packages; final image/OS and native platform redistribution
-qualification remains separate. The [I4A operator acceptance record](../architecture/integrations/i4a-completion-report.md)
-confirms LIVE Docker/LXC acceptance is complete; native Debian/systemd LIVE
-acceptance remains outstanding. Proxmox 9.2.11 remains unqualified and production
-discovery, scheduling and complete snapshots remain disabled.
+`integration-runtime-v1`, baseline `atlas-ansible-i4a-v1` version `1.3.0`,
+Ansible Core `2.21.6`, Ansible Runner `2.4.3` and certifi `2026.11.20`. All
+27 runtime Python dependencies and the separate Apache-2.0 SDK 1.1.0 artifact
+are pinned. The reviewed community.proxmox `2.0.0` is installed offline from its
+digest-verified archive. Missing declared dependencies require a runtime update.
+The CycloneDX inventory and upstream notices are included in both release packages.
+The signed Proxmox 0.2.2 Manifest permits runtime baselines `>=1.2.0,<2.0.0`.
+Atlas requires the exact approved version and digests from its own distribution.
+Upgrade the API, worker and runtime together.
 
 See [installation](installation.md), [upgrades](upgrades.md) and
 [release verification](releases.md) for the supported operator workflows.

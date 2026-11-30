@@ -14,10 +14,18 @@ from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 from app.release import build_metadata
+from app.postgres import UnsupportedPostgres, require_supported_postgres
 from app.services.backup_archive import BackupError, MAX_ARCHIVE_BYTES
 
 API_ROOT = Path(__file__).resolve().parents[2]
 COMMAND_SECONDS = 30 * 60
+
+
+def supported_postgres(connection) -> int:
+    try:
+        return require_supported_postgres(connection)
+    except UnsupportedPostgres as exc:
+        raise BackupError(str(exc)) from None
 
 
 def migration_config() -> Config:
@@ -87,13 +95,16 @@ class PostgresBackup:
         for executable in ("pg_dump", "pg_restore"):
             if shutil.which(executable, path=self.environment.get("PATH")) is None:
                 raise BackupError("PostgreSQL backup tools are unavailable. Check the local installation.")
-        with self.engine.connect() as connection:
-            major = int(connection.scalar(text("SHOW server_version_num"))) // 10000
-            schema_owner = connection.scalar(text("SELECT pg_get_userbyid(nspowner) = current_user FROM pg_namespace WHERE nspname = 'public'"))
-            database_owner = connection.scalar(text("SELECT pg_get_userbyid(datdba) = current_user FROM pg_database WHERE datname = current_database()"))
-            can_create_schema = connection.scalar(text("SELECT has_database_privilege(current_user, current_database(), 'CREATE')"))
-            if (not schema_owner and not database_owner) or not can_create_schema:
-                raise BackupError("The Atlas role must own its database or application schema and be able to recreate that schema.")
+        try:
+            with self.engine.connect() as connection:
+                major = require_supported_postgres(connection)
+                schema_owner = connection.scalar(text("SELECT pg_get_userbyid(nspowner) = current_user FROM pg_namespace WHERE nspname = 'public'"))
+                database_owner = connection.scalar(text("SELECT pg_get_userbyid(datdba) = current_user FROM pg_database WHERE datname = current_database()"))
+                can_create_schema = connection.scalar(text("SELECT has_database_privilege(current_user, current_database(), 'CREATE')"))
+                if (not schema_owner and not database_owner) or not can_create_schema:
+                    raise BackupError("The Atlas role must own its database or application schema and be able to recreate that schema.")
+        except UnsupportedPostgres as exc:
+            raise BackupError(str(exc)) from None
         try:
             client_majors = []
             for executable in ("pg_dump", "pg_restore"):
@@ -103,8 +114,8 @@ class PostgresBackup:
                 client_majors.append(int(version.split()[2].split(".")[0]))
         except (ValueError, IndexError, OSError, subprocess.SubprocessError):
             raise BackupError("PostgreSQL client version could not be checked.") from None
-        if any(client != major for client in client_majors) or major not in {16, 17}:
-            raise BackupError("Atlas backup/restore requires PostgreSQL 16 or 17 and client tools matching the target server major version.")
+        if any(client != major for client in client_majors):
+            raise BackupError(f"Atlas backup/restore requires PostgreSQL client tools matching the target server major ({major}).")
         return major
 
     def dump(self, destination: Path) -> dict:
@@ -156,12 +167,14 @@ class PostgresBackup:
                 revision_data.unlink(missing_ok=True)
 
     def replace(self, dump: Path):
+        self.prerequisites()
         self.engine.dispose()
         # --clean alone cannot remove tables introduced AFTER an older backup.
         # Reset the owned application schema under quiescence, then use native
         # transactional pg_restore. The encrypted rollback snapshot protects
         # the wider migrate/rewrap workflow; it is not claimed to be atomic.
         with self.engine.begin() as connection:
+            supported_postgres(connection)
             connection.execute(text("SET LOCAL lock_timeout = '60s'"))
             connection.execute(text("SET LOCAL statement_timeout = '120s'"))
             connection.execute(text("DROP SCHEMA public CASCADE"))
