@@ -8,24 +8,16 @@ export function discoveryReviewPath(filters, recoveryIds = []) {
   if (filters.source) params.set("source_id", filters.source);
   if (filters.category) params.set("category", filters.category);
   recoveryIds.slice(0, 100).forEach(id => params.append("decision_id", id));
-  return `${DISCOVERY_REVIEW}?${params}`;
+  return `${DISCOVERY_REVIEW}/inventory?${params}`;
 }
 
-export function reviewedBatch(page, filters, siteName, uncertain) {
-  const selected = page.items.filter(item => item.batch_version && !uncertain[item.id]);
-  const categories = {};
-  for (const item of selected) categories[item.category] = (categories[item.category] || 0) + 1;
+export function inventorySelection(page, selected, includeIcons, excludedIcons) {
+  const groups = page.groups.filter(group => selected.has(group.id));
+  const icons = includeIcons ? groups.flatMap(group => group.items.filter(item => item.icon_suggestion && !excludedIcons.has(item.id))) : [];
   return {
-    items: selected.map(item => ({ id: item.id, version: item.batch_version })),
-    associations: selected.filter(item => item.batch_identity?.action === "associate")
-      .map(item => ({ id: item.id, proposal: item.entity_name, target: item.batch_identity.asset_name })),
-    categories, siteName,
-    source: filters.source ? page.sources[filters.source] : "All visible sources",
-    search: filters.search,
-    category: filters.category,
-    page: 1 + Math.floor(filters.offset / REVIEW_PAGE_SIZE),
-    excluded: page.needs_review,
-    outside: page.eligible - selected.length,
+    version: page.inventory_version,
+    group_ids: groups.map(group => group.id),
+    icons: Object.fromEntries(icons.map(item => [item.id, item.icon_suggestion.id])),
   };
 }
 

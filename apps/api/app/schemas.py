@@ -5,7 +5,7 @@ import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -1282,6 +1282,97 @@ class ReconciliationGroupAcceptResponse(BaseModel):
 class DiscoveryReviewAcceptResponse(ReconciliationGroupAcceptResponse):
     newly_eligible: list[ReconciliationGroupOutcome]
     newly_eligible_total: int
+
+
+DISCOVERY_INVENTORY_LIMIT = 2000
+DISCOVERY_INVENTORY_APPROVAL_SECONDS = 30 * 60
+DiscoveryInventoryAction = Literal["create_asset", "associate_asset", "create_network", "create_interface",
+                                   "confirm_fact", "confirm_configuration", "add_relationship"]
+DiscoveryInventoryIconId = Annotated[str, Field(max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+
+
+class DiscoveryInventoryReference(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["asset", "network", "asset_interface"]
+    target_id: uuid.UUID | None
+    prerequisite_id: uuid.UUID | None
+    name: str = Field(max_length=255)
+
+
+class DiscoveryInventoryProposal(ReconciliationReviewVersion):
+    action: DiscoveryInventoryAction
+    references: list[DiscoveryInventoryReference] = Field(max_length=3)
+    asset_id: uuid.UUID | None = None
+    icon_id: DiscoveryInventoryIconId | None = None
+
+
+class DiscoveryInventorySelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: str = Field(pattern=r"^[a-f0-9]{64}$")
+    group_ids: list[uuid.UUID] = Field(min_length=1, max_length=DISCOVERY_INVENTORY_LIMIT)
+    icons: dict[uuid.UUID, DiscoveryInventoryIconId] = Field(default_factory=dict, max_length=DISCOVERY_INVENTORY_LIMIT)
+
+
+class DiscoveryInventoryPlan(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: uuid.UUID
+    issued_at: int = Field(strict=True, ge=0)
+    expires_at: int = Field(strict=True, ge=0)
+    signature: str = Field(pattern=r"^[a-f0-9]{64}$")
+    items: list[DiscoveryInventoryProposal] = Field(min_length=1, max_length=DISCOVERY_INVENTORY_LIMIT)
+
+    @model_validator(mode="after")
+    def approval_window(self):
+        if not 0 < self.expires_at - self.issued_at <= DISCOVERY_INVENTORY_APPROVAL_SECONDS:
+            raise ValueError("Invalid inventory approval lifetime")
+        return self
+
+
+class DiscoveryInventoryResult(ReconciliationGroupAcceptResponse):
+    icons_applied: int
+
+
+class DiscoveryInventoryIcon(AssetIconSuggestion):
+    preview: bool
+
+
+class DiscoveryInventoryDetail(BaseModel):
+    id: uuid.UUID
+    label: str
+    proposed: Any | None
+    source_name: str | None
+    action: DiscoveryInventoryAction
+    references: list[DiscoveryInventoryReference]
+    target_asset_name: str | None = None
+    target_asset_id: uuid.UUID | None = None
+    icon_suggestion: DiscoveryInventoryIcon | None = None
+
+
+class DiscoveryInventoryGroup(BaseModel):
+    id: uuid.UUID
+    name: str
+    entity_type: str
+    type_label: str
+    icon_key: str | None
+    accent_key: str | None
+    cached_icon_url: str | None
+    default_icon_url: str | None
+    items: list[DiscoveryInventoryDetail]
+
+
+class DiscoveryInventoryPage(BaseModel):
+    items: list[DiscoveryReviewItem]
+    needs_review: int
+    sources: dict[uuid.UUID, str]
+    categories: list[str]
+    summary: DiscoveryReviewSummary
+    decisions: dict[uuid.UUID, str]
+    groups: list[DiscoveryInventoryGroup]
+    inventory_version: str
+    new_assets: int
+    associated_facts: int
+    remaining_inventory: int
+    exception_total: int
 
 
 class ProxmoxIdentityDecisionRequest(BaseModel):

@@ -102,8 +102,8 @@ export async function checkCapabilities({
   const collapse = groupCard.getByRole("button", { name: `Hide Services for ${group.name}`, exact: true });
   assert.equal(await collapse.getAttribute("aria-expanded"), "true");
   assert.equal(await collapse.evaluate((button) => Boolean(document.getElementById(button.getAttribute("aria-controls")))), true);
-  await heading(groupCard, "Standard capabilities Recommended").waitFor();
-  await heading(groupCard, "Extended capabilities Optional").waitFor();
+  await heading(groupCard, "Standard Services Recommended").waitFor();
+  await heading(groupCard, "Extended Services Optional").waitFor();
   assert.equal(await selectStandard.isChecked(), true);
   assert.equal(await selectExtended.isChecked(), false);
   await capture("capabilities-expanded", { fullPage: true });

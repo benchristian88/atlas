@@ -63,7 +63,9 @@ adds its parent and its catalogue-defined Supports association. Deselecting a
 Service removes its associations. Clearing a Function clears its Services and
 associations, and choosing it again restores those choices for the editing
 session. **Select all Services** selects remaining Services across both tiers.
-Selection actions affect the chosen entries. The summary counts the actual
+Each Business Function header shows the selected-service count. Its indented
+**Standard Services** and **Extended Services** groups show the recommended
+and optional choices. Selection actions affect the chosen entries. The summary counts the actual
 selected Functions, Services and Supports associations.
 
 Use **Edit** on a selected entry to change its name or description. Services
@@ -415,53 +417,96 @@ proposals from earlier runs. Observations, outstanding proposals, and
 accepted decisions have separate counts or labels. Retired integrations and
 stale source claims are excluded from the outstanding queue.
 
-Search by entity name and filter by source and proposal category. The Site
-summary covers all visible outstanding work. Each section reports matching
-totals and the number displayed on the current page. Open **Review proposal**
-to inspect accepted and observed values, provenance and prerequisite decisions.
-Use the same versioned individual actions as Reconciliation. **Needs review**
-includes blocked proposals, deferred decisions, identity conflicts, possible
-duplicates, contradictions and lifecycle decisions. Retiring an Asset requires
-an explicit lifecycle selection and confirmation.
+**Review discovered inventory** groups proposals by Asset, shared Network
+and other source identity. Summary counts show new Assets, associated
+technical facts, and exceptions. Expand an inventory group to inspect its
+proposals, observed values and the identity of affected records. Group
+selection spans the inventory pages. Deselect an Asset to exclude its group.
+Deselect a shared prerequisite to leave its dependent proposals open, even
+when their own groups are selected. Expand **Exact proposals and targets**
+in the confirmation to see what will be accepted. Existing-Asset associations
+identify the canonical target by name and UUID.
 
-**Accept all eligible on this page** freezes the exact eligible proposal IDs
-and versions shown in the current filtered page. Its confirmation names the
-Site, scope, proposal types and exclusions. Asset review shows whether the
-proposal will create an Asset or associate with an existing one. The
-confirmation shows the target of each reviewed association. An operator needs
-Asset view access to review that identity outcome for bulk acceptance.
+**Needs review** lists individually actionable exceptions with search and
+source and proposal filters. Identity ambiguity, conflicting accepted
+knowledge, changed configuration that would overwrite existing values,
+deferred decisions, unresolved dependencies and lifecycle decisions stay
+here. **Review proposal** uses the established Reconciliation actions and
+specialized versions. Retiring an Asset still requires its explicit lifecycle
+confirmation.
 
-The canonical operation rechecks current eligibility and versions before the
-first decision and again for each item. Asset versions bind the canonical
-resolver's outcome and existing target identity where applicable. Canonical
-inventory writers take a shared Site advisory lock before source and subject
-locks. A batch that can change Asset identity takes the Site lock exclusively
-so an absent or existing match stays stable through the canonical write.
-Existing source locks protect source links. Later items see successful writes
-and savepoint rollbacks from earlier items. A changed Asset outcome requires
-fresh confirmation. A conflict that requires individual review remains open
-and appears in Needs review. Newly eligible proposals require a separate
-explicit acceptance.
+### Inventory approval
 
-The batch refreshes the initiating operator's effective grants after lock
-waits, before each decision and immediately before commit. At PostgreSQL's
-default READ COMMITTED isolation these checks can see committed revocations.
-If required authority is lost, Atlas rolls back the entire uncommitted batch
-and returns a scoped authorization error without proposal outcomes. The
-checks read current grants at each checkpoint. Grant administration remains
-independent of the decision transaction, so a revocation committed after the
-final check can race with commit. Other per-item failures use the existing
-savepoints and preserve successful independent decisions. The transaction
-still records accepted assertions, Changes, completeness and actor-attributed
-audit through canonical reconciliation. Results distinguish accepted, already
-resolved, waiting or needing individual review, and failed or changed items.
+**Review and accept selected inventory** prepares a read-only, signed
+manifest of up to 2,000 proposal IDs, versions, intended actions, existing
+canonical target IDs, prerequisite proposal IDs and approved icon IDs.
+The manifest signs its issuance and expiry times, the originating user and
+authenticated session identity and generation, and the restore epoch. It
+expires 30 minutes after issuance or at session expiry, whichever comes first.
+Preparation checks the inventory version already displayed by the browser.
+Atlas adds eligible dependent proposals whose prerequisites are selected
+and unambiguous within that version. The order is Asset and Network
+identity, Interface identity and configuration, then facts and
+relationships. The manifest remains fixed after confirmation.
+The interface reports any proposals beyond the bound.
 
-If a response is lost, **Check proposal status** reads current canonical
-decisions without attributing them to the lost request. The browser session
-retains affected proposal IDs and blocks another decision on them while
-their status is unresolved. Reloading or resuming does not dispatch another
-decision. The server stores canonical decisions and their actor through the
-ordinary reconciliation records and audit trail.
+Execution uses the existing Site advisory, Integration, source, canonical
+subject, proposal and assertion lock order. It rechecks approval expiry,
+the original authenticated session, the authoritative restore epoch, and
+current grants after waiting for locks, before each decision, and after
+staging the receipt immediately before commit. Under PostgreSQL READ COMMITTED,
+each checkpoint sees revocations committed before it.
+Grant administration is independent of this transaction, so a revocation
+after the final checkpoint may race with commit.
+
+Before acquiring mutation locks, Atlas arms PostgreSQL's
+`transaction_timeout` on the top-level write transaction with a local
+setting. The deadline is the earlier of approval expiry and originating
+session expiry. Atlas computes the remaining budget against PostgreSQL's
+clock, caps it by the application's remaining lifetime, and preserves any
+earlier configured transaction limit after accounting for transaction time
+already elapsed. The timer is armed outside the item savepoints. Commit or
+rollback restores the previous setting on a healthy pooled connection.
+PostgreSQL terminates a timed-out backend and Atlas discards that connection.
+The guided inventory write path requires PostgreSQL 17 or later. Standard
+individual reconciliation and read-only receipt recovery remain available
+on PostgreSQL 16. [PostgreSQL transaction timeout](https://www.postgresql.org/docs/17/runtime-config-client.html#GUC-TRANSACTION-TIMEOUT)
+
+The server-side boundary is PostgreSQL's transition into its
+non-interruptible commit section. The timeout can abort the transaction while
+PostgreSQL waits for COMMIT and during interruptible pre-commit work.
+PostgreSQL disables the timer as it enters the commit section. Durable commit
+and acknowledgment can finish after expiry once that boundary has been
+crossed. Timeouts are delivered at PostgreSQL interrupt checkpoints and
+depend on advancing server time. A committed transaction remains committed.
+If the connection is lost and the outcome is uncertain, Atlas returns an
+error and the operator can check the committed receipt.
+[PostgreSQL 17 commit implementation](https://github.com/postgres/postgres/blob/REL_17_STABLE/src/backend/access/transam/xact.c#L2145-L2177)
+
+Atlas compares each active proposal's current version and planned identity
+and dependencies with its approved entry before canonical application.
+Dependent proposals may use a target produced by a prerequisite accepted
+by this approval. Atlas verifies the resulting target inside the item's
+savepoint before keeping its writes. A rejected, changed or independently
+resolved prerequisite cannot add authority for its dependents. Canonical
+reconciliation still owns the knowledge, Changes, completeness and
+actor-attributed decision audit. Per-item failures roll back the item
+savepoint and leave independent successes eligible to commit. Loss of
+required authority rolls back the whole uncommitted approval.
+
+The approval receipt is written to the existing audit trail in the decision
+transaction. The Site inventory lock serializes duplicate submissions.
+**Check inventory result** reads a committed receipt by its approval ID.
+The originating user can recover it after signing in again or restoring a
+backup that contains it, with current Site and Reconciliation view access.
+**Retry approved inventory** resubmits the signed manifest and requires
+the original valid session, unexpired approval and current restore epoch.
+When those checks fail, discard the retry and start a fresh review with
+explicit confirmation. A committed receipt reports accepted, already
+resolved, blocked and failed outcomes and the number of icons applied.
+Individual decisions with an uncertain response still use
+**Check proposal status** to read current state without attributing it to
+the lost request.
 
 **Back to Add Integrations** opens the existing configuration and discovery
 stage. **Save & exit** saves the Site workflow and keeps committed decisions
@@ -475,37 +520,40 @@ the saved cursor and stage decisions.
 
 ### Suggested Asset icons
 
-New Asset proposals can carry a selfh.st icon suggestion based on the proposed
-name, a reviewed alias or one separated numeric instance suffix. Atlas
-suppresses ambiguous matches and suggestions for existing Assets. The shared
-Reconciliation action **Accept asset with suggested icon** sends the reviewed
-proposal version and approved provider ID. The server refreshes the scoped
-Reconciliation and Asset grants, recomputes the match, and checks the canonical
-identity outcome under the Site inventory lock. A changed proposal or a new
-association requires fresh review. Atlas records approval in the decision
-audit and stores the URL as Asset presentation. Ordinary individual and batch
-acceptance make no icon choice.
+New Asset groups show conservative suggestions from the pinned selfh.st
+index. Exact reviewed titles and aliases can have one separated numeric
+instance suffix. Ambiguous and unmatched names keep the Asset Type icon.
+**Apply matched icon suggestions to new Assets** explicitly enables bulk
+approval. Each suggested icon can be excluded. The confirmation shows
+the exact selected provider IDs and count. The canonical decision checks
+the provider ID and new-Asset outcome under the existing locks, stores
+the URL as presentation, and records icon approval in the audit. Existing
+Asset icons are preserved. A preview failure does not prevent acceptance.
+The standard Reconciliation action **Accept asset with suggested icon**
+continues to use its single-proposal version and explicit approved ID.
 
 ### API contracts
 
-- `GET /api/reconciliation-entities/discovery-review` uses the Guided setup availability check and is a
-  proposal view over the existing entity-review projection. A confirmed
-  Customer/Site context and its canonical view permissions are required.
-  `search`, `source_id`, `category`, `offset` and `limit`
-  narrow the page. The response contains matching counts, the unfiltered
-  Site summary, and exact displayed items. Repeated `decision_id` parameters
-  return authorized canonical decision statuses for local recovery. Counts
-  are null when the caller lacks the relevant view grant.
-- `POST /api/reconciliation-entities/discovery-review/accept` extends
-  canonical bulk acceptance from one entity to one reviewed Site page.
-  Send `{items: [{id, version}], reason?}` with up to 100 distinct items.
-  Use the `batch_version` supplied with each eligible item. The version
-  binds the reviewed proposal, applicable relationship endpoints, and the
-  canonical Asset identity outcome. Existing
-  per-entity acceptance contracts and prerequisite behavior continue to
-  work in Reconciliation. The Site batch retains canonical eligibility,
-  role checks and locking. Its result adds the newly eligible count and
-  up to 100 examples to the existing four outcome groups.
+Paths below are relative to `/api/reconciliation-entities/discovery-review`.
+The Guided setup availability check and confirmed Customer/Site scope apply.
+
+- `GET /inventory` returns the bounded inventory groups and version,
+  paginated exceptions, and the unfiltered Site and run summary. The
+  `search`, `source_id`, `category`, `offset` and `limit` parameters
+  apply to exceptions. Repeated `decision_id` values return scoped
+  individual decision statuses for recovery.
+- `POST /plan` accepts the displayed inventory version, selected group IDs
+  and optional proposal-to-provider icon IDs. It returns the signed
+  session-bound manifest with `issued_at` and `expires_at` as Unix seconds.
+- `POST /execute` accepts the exact signed manifest within its original
+  session and restore epoch. A valid duplicate submission returns the
+  existing receipt.
+- `GET /receipts/{plan_id}` returns an existing receipt to its actor with
+  current scope and Reconciliation view access. A missing receipt returns
+  `404`.
+- The existing proposal page and page acceptance endpoints remain
+  available to their callers. Standard per-entity and individual
+  Reconciliation endpoints retain their contracts.
 - Individual reconciliation, identity and lifecycle decisions call existing
   endpoints and use their specialized reviewed versions. Access to Site
   progress does not confer reconciliation, integration or domain permissions.

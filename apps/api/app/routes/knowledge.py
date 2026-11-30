@@ -12,7 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.audit import add_audit_event
-from app.authorization import CurrentPrincipal, Principal, RequestContext, forbidden, refresh_principal, require_permission, require_scope, scope_condition
+from app.authorization import CurrentPrincipal, Principal, RequestContext, forbidden, refresh_mutation_principal, refresh_principal, require_permission, require_scope, scope_condition
 from app.database import get_db
 from app.services.knowledge_locks import lock_asset_identity_inventory, lock_subjects, decision_conflicts as _decision_conflicts, concurrent_decision as _concurrent_decision
 from app.services.service_relationship_scope import visible_service_relationship_assertion
@@ -21,6 +21,7 @@ from app.models import (
     Asset,
     AssetRelationship,
     AssetInterface,
+    AuditEvent,
     Network,
     DataSource,
     DiscoveryRun,
@@ -35,6 +36,10 @@ from app.schemas import (
     DataSourceCreate,
     DataSourceResponse,
     DiscoveryRunResponse,
+    DiscoveryInventoryPage,
+    DiscoveryInventoryPlan,
+    DiscoveryInventoryResult,
+    DiscoveryInventorySelection,
     DiscoveryReviewAcceptResponse,
     DiscoveryReviewPage,
     KnowledgeAssertionResponse,
@@ -63,6 +68,7 @@ from app.services.reconciliation import (
     defer_item,
     link_item_to_asset,
     link_item_to_technical,
+    resolve_asset_proposal,
     relationship_resolution,
     reject_item,
 )
@@ -85,6 +91,10 @@ from app.services.reconciliation_listing import filtered_items, initial_fact_con
 from app.services.proxmox_guest_bindings import STALE_PROPOSAL, GuestBindings
 from app.services.reconciliation_entities import EntityReview, entity_page, item_version, SECTION_LIMIT
 from app.services.discovery_review import DiscoveryReview
+from app.services.discovery_inventory import (
+    DiscoveryInventory, applied_target, dependencies, inventory_write_deadline, require_current_plan,
+    verify_effect, verify_plan,
+)
 from app.services import icon_provider
 from app.services.proxmox_guest_identity import (
     PRESENCE_PREDICATE, REVIEW_LABEL, REVIEW_REQUIRED, REVIEW_TYPE, proposal_guest_keys,
@@ -854,10 +864,14 @@ def _refresh_decision_principal(db, principal):
     return principal
 
 
-def _lock_decision_targets(db, items, *, asset_id=None, technical_id=None, site_review=None):
+def _lock_decision_targets(db, items, *, asset_id=None, technical_id=None, site_review=None, inventory_entries=()):
     """Prelock all canonical subjects before any item/assertion row locks."""
     from app.models import EntitySourceLink
     targets, aliases = defaultdict(set), set()
+    for entry in inventory_entries:
+        targets["asset"].add(entry.asset_id)
+        for reference in entry.references:
+            targets[reference.kind].add(reference.target_id)
     claims = {claim.id: claim for claim in db.scalars(select(KnowledgeAssertion).where(
         KnowledgeAssertion.id.in_([item.assertion_id for item in items]))
         .execution_options(populate_existing=True))}
@@ -1032,6 +1046,7 @@ def _apply_acceptance(db, item, request, principal, payload, *, approved_icon_id
                 evaluate_asset_safely(db, endpoint, trigger_context="reconciliation_relationship_accepted", actor_user_id=principal.user.id)
     _audit_decision(db, request=request, principal=principal, item=item, action="accepted",
                     approved_icon_id=approved_icon_id)
+    return accepted
 
 
 @router.post("/reconciliation-items/{item_id}/identity-decision", response_model=ProxmoxIdentityDecisionResponse)
@@ -1215,6 +1230,34 @@ def list_discovery_review(
     )
 
 
+@router.get("/reconciliation-entities/discovery-review/inventory", response_model=DiscoveryInventoryPage)
+def list_discovery_inventory(
+    context: RequestContext, principal: CurrentPrincipal, response: Response,
+    search: str = Query(default="", max_length=255), source_id: uuid.UUID | None = None,
+    category: str | None = Query(default=None, max_length=100),
+    offset: int = Query(default=0, ge=0), limit: int = Query(default=40, ge=1, le=100),
+    decision_id: list[uuid.UUID] = Query(default=[], max_length=100),
+    db: Session = Depends(get_db),
+):
+    _discovery_review_context(context, principal)
+    response.headers["Cache-Control"] = "no-store"
+    return DiscoveryInventory(DiscoveryReview(db, context, principal)).page(
+        search=search, source_id=source_id, category=category, offset=offset, limit=limit, decision_ids=decision_id,
+    )
+
+
+@router.post("/reconciliation-entities/discovery-review/plan", response_model=DiscoveryInventoryPlan)
+def prepare_discovery_inventory(
+    payload: DiscoveryInventorySelection, response: Response, context: RequestContext,
+    principal: CurrentPrincipal, db: Session = Depends(get_db),
+):
+    _discovery_review_context(context, principal)
+    for permission in ("reconciliation.view", "reconciliation.decide"):
+        require_scope(principal, permission, context.customer_id, context.site_id, hide_existence=True)
+    response.headers["Cache-Control"] = "no-store"
+    return DiscoveryInventory(DiscoveryReview(db, context, principal)).prepare(payload, context, principal)
+
+
 @router.get("/reconciliation-entities/{entity_id}", response_model=ReconciliationEntityResponse)
 def get_reconciliation_entity(
     entity_id: uuid.UUID, context: RequestContext,
@@ -1277,9 +1320,14 @@ def accept_reconciliation_entity(
     return _accept_review_items(db, context, principal, payload, request, entity_id=entity_id)
 
 
-def _refresh_discovery_acceptance(db, context, principal, permissions):
+def _refresh_discovery_acceptance(db, context, principal, permissions, *, inventory_plan=None):
     try:
-        principal = _refresh_decision_principal(db, principal)
+        if inventory_plan is None:
+            principal = _refresh_decision_principal(db, principal)
+        else:
+            # Authoritative account, session generation and restore epoch checks.
+            principal = refresh_mutation_principal(principal, db)
+            require_current_plan(inventory_plan)
         _discovery_review_context(context, principal)
         for permission in permissions:
             require_scope(principal, permission, context.customer_id, context.site_id,
@@ -1290,6 +1338,153 @@ def _refresh_discovery_acceptance(db, context, principal, permissions):
         db.rollback()
         raise
     return principal
+
+
+def _lock_discovery_integrations(db, context, review, requested):
+    # Retirement takes the Integration lock before a Run. Ingestion uses
+    # the Integration and then the canonical source and subject locks.
+    run_ids = {review.claims[identifier].discovery_run_id for identifier in requested}
+    source_ids = {review.claims[identifier].data_source_id for identifier in requested}
+    integrations = select(DiscoveryRun.integration_id).where(DiscoveryRun.id.in_(run_ids))
+    list(db.scalars(select(Integration.id).where(
+        or_(Integration.id.in_(integrations), Integration.data_source_id.in_(source_ids)),
+        Integration.customer_id == context.customer_id, Integration.site_id == context.site_id,
+    ).order_by(Integration.id).with_for_update(read=True)))
+
+
+def _lock_review_proposals(db, requested):
+    locked = list(db.scalars(select(ReconciliationItem).where(ReconciliationItem.id.in_(requested)).order_by(
+        ReconciliationItem.id).with_for_update().execution_options(populate_existing=True)))
+    list(db.scalars(select(KnowledgeAssertion).where(KnowledgeAssertion.id.in_(
+        [row.assertion_id for row in locked])).order_by(KnowledgeAssertion.id).with_for_update().execution_options(populate_existing=True)))
+    return locked
+
+
+INVENTORY_DECISION = "reconciliation.inventory_reviewed"
+
+
+def _inventory_receipt(db, context, principal, plan_id):
+    return db.scalar(select(AuditEvent).where(
+        AuditEvent.event_type == INVENTORY_DECISION, AuditEvent.target_id == plan_id,
+        AuditEvent.user_id == principal.user.id,
+        AuditEvent.customer_id == context.customer_id, AuditEvent.site_id == context.site_id,
+    ))
+
+
+@router.get("/reconciliation-entities/discovery-review/receipts/{plan_id}", response_model=DiscoveryInventoryResult)
+def read_discovery_inventory_receipt(
+    plan_id: uuid.UUID, response: Response, context: RequestContext,
+    principal: CurrentPrincipal, db: Session = Depends(get_db),
+):
+    _discovery_review_context(context, principal)
+    require_scope(principal, "reconciliation.view", context.customer_id, context.site_id, hide_existence=True)
+    receipt = _inventory_receipt(db, context, principal, plan_id)
+    if receipt is None:
+        raise HTTPException(404, "Inventory approval receipt not found", headers={"Cache-Control": "no-store"})
+    response.headers["Cache-Control"] = "no-store"
+    return receipt.metadata_["result"]
+
+
+@router.post("/reconciliation-entities/discovery-review/execute", response_model=DiscoveryInventoryResult)
+@_concurrent_decision
+def execute_discovery_inventory(
+    payload: DiscoveryInventoryPlan, request: Request, context: RequestContext,
+    principal: CurrentPrincipal, db: Session = Depends(get_db),
+):
+    _discovery_review_context(context, principal)
+    verify_plan(context, principal, payload)
+    permissions = {"reconciliation.view", "reconciliation.decide"}
+    for entry in payload.items:
+        if entry.action in {"create_asset", "associate_asset"} or any(ref.kind == "asset" for ref in entry.references):
+            permissions.add("assets.view")
+        if entry.action in {"create_network", "create_interface"}:
+            permissions.add("networks.create")
+        if entry.action == "confirm_configuration" or (
+            entry.action == "confirm_fact" and any(ref.kind != "asset" for ref in entry.references)
+        ):
+            permissions.add("networks.edit")
+        if entry.action == "add_relationship":
+            permissions.add("relationships.create")
+        if entry.icon_id:
+            permissions.add("assets.edit")
+    permissions = sorted(permissions)
+    principal = _refresh_discovery_acceptance(db, context, principal, permissions, inventory_plan=payload)
+    with inventory_write_deadline(db, payload, principal.session_claims.expires_at):
+        return _apply_discovery_inventory(payload, request, context, principal, db, permissions)
+
+
+def _apply_discovery_inventory(payload, request, context, principal, db, permissions):
+    lock_asset_identity_inventory(db, context.site_id, exclusive=True)
+    principal = _refresh_discovery_acceptance(db, context, principal, permissions, inventory_plan=payload)
+    receipt = _inventory_receipt(db, context, principal, payload.id)
+    if receipt is not None:
+        return receipt.metadata_["result"]
+
+    requested = {entry.id for entry in payload.items}
+    review = EntityReview(db, context, principal)
+    if not requested <= review.items.keys():
+        raise HTTPException(409, "Inventory membership changed. Review the current inventory.")
+    _lock_discovery_integrations(db, context, review, requested)
+    _lock_decision_sources(db, requested)
+    _lock_decision_targets(db, [review.items[identifier] for identifier in requested], inventory_entries=payload.items)
+    _lock_review_proposals(db, requested)
+    principal = _refresh_discovery_acceptance(db, context, principal, permissions, inventory_plan=payload)
+    inventory = DiscoveryInventory(DiscoveryReview(db, context, principal))
+    if not requested <= inventory.review.items.keys():
+        raise HTTPException(409, "Inventory membership changed. Review the current inventory.")
+    result = {name: [] for name in ("accepted", "already_resolved", "blocked", "failed")}
+    result["icons_applied"] = 0
+    resolved = {}
+    for entry in payload.items:
+        principal = _refresh_discovery_acceptance(db, context, principal, permissions, inventory_plan=payload)
+        item = inventory.review.items[entry.id]
+        label = inventory.review.present_item(item)["label"]
+        outcome = {"id": entry.id, "label": label}
+        if item.status not in {"open", "deferred"}:
+            result["already_resolved"].append({**outcome, "reason": f"Already {item.status}"})
+            continue
+        if missing := dependencies(entry) - resolved.keys():
+            names = ", ".join(dict.fromkeys(ref.name for ref in entry.references if ref.prerequisite_id in missing))
+            result["blocked"].append({**outcome, "reason": f"Prerequisite not accepted by this approval: {names}"})
+            continue
+        current = inventory.entries.get(entry.id)
+        if current != entry.model_copy(update={"icon_id": None}):
+            reason = inventory.exceptions.get(entry.id, "This proposal or its target changed. Review it again.")
+            result["failed"].append({**outcome, "reason": reason})
+            continue
+        try:
+            with db.begin_nested():
+                claim = inventory.review.claims[entry.id]
+                if entry.action in {"create_asset", "associate_asset"}:
+                    asset = resolve_asset_proposal(db, item, claim).asset
+                    if (asset.id if asset else None) != entry.asset_id:
+                        raise HTTPException(409, "The Asset identity changed. Review the proposed target again.")
+                if entry.action in {"create_network", "create_interface"} and applied_target(
+                    db, item, claim, item.entity_type, item.candidate_external_id,
+                ) is not None:
+                    raise HTTPException(409, "The source identity now has a canonical target. Review it again.")
+                accepted = _apply_acceptance(db, item, request, principal, None, approved_icon_id=entry.icon_id)
+                verify_effect(entry, item, accepted, resolved)
+                db.flush()
+            resolved[entry.id] = item.entity_id
+            result["accepted"].append(outcome)
+            result["icons_applied"] += int(entry.icon_id is not None)
+        except RelationshipResolutionError:
+            result["blocked"].append({**outcome, "reason": "Relationship endpoints are unresolved. Review its prerequisites."})
+        except HTTPException as exc:
+            result["failed"].append({**outcome, "reason": exc.detail if isinstance(exc.detail, str) else "Review this proposal individually"})
+        except DBAPIError as exc:
+            if getattr(exc.orig, "sqlstate", None) not in {"23505", "40001", "40P01", "55P03"}:
+                raise
+            result["failed"].append({**outcome, "reason": "A concurrent change prevented acceptance. Review the current proposal."})
+    customer = db.get(Customer, context.customer_id)
+    add_audit_event(db, action=INVENTORY_DECISION, target_type="discovery_inventory_plan", target_id=payload.id,
+        actor=principal.user, workspace_id=customer.workspace_id, customer_id=context.customer_id, site_id=context.site_id,
+        summary="Discovery inventory review completed", metadata={"result": result}, request=request)
+    db.flush()
+    _refresh_discovery_acceptance(db, context, principal, permissions, inventory_plan=payload)
+    commit(db, "Discovery inventory approval")
+    return result
 
 
 def _accept_review_items(db, context, principal, payload, request, *, entity_id=None):
@@ -1313,16 +1508,7 @@ def _accept_review_items(db, context, principal, payload, request, *, entity_id=
         permissions = ("reconciliation.view", "reconciliation.decide", *sorted(
             key for key in additional_permissions if key and principal.can(key, context.customer_id, context.site_id)
         ))
-        # Hold the source integrations stable before the canonical source and
-        # subject locks. Retirement takes the Integration lock before a Run.
-        run_ids = {review.claims[identifier].discovery_run_id for identifier in requested}
-        source_ids = {review.claims[identifier].data_source_id for identifier in requested}
-        integrations = select(DiscoveryRun.integration_id).where(DiscoveryRun.id.in_(run_ids))
-        list(db.scalars(select(Integration.id).where(
-            or_(Integration.id.in_(integrations), Integration.data_source_id.in_(source_ids)),
-            Integration.customer_id == context.customer_id,
-            Integration.site_id == context.site_id,
-        ).order_by(Integration.id).with_for_update(read=True)))
+        _lock_discovery_integrations(db, context, review, requested)
     # Lock in deterministic order and refresh the identity map. Individual
     # decisions use these same row locks, so concurrent requests cannot both win.
     _lock_decision_sources(db, requested)
@@ -1336,10 +1522,7 @@ def _accept_review_items(db, context, principal, payload, request, *, entity_id=
     else:
         site_review = None
     _lock_decision_targets(db, submitted, site_review=site_review)
-    locked = list(db.scalars(select(ReconciliationItem).where(ReconciliationItem.id.in_(requested)).order_by(
-        ReconciliationItem.id).with_for_update().execution_options(populate_existing=True)))
-    list(db.scalars(select(KnowledgeAssertion).where(KnowledgeAssertion.id.in_(
-        [row.assertion_id for row in locked])).order_by(KnowledgeAssertion.id).with_for_update().execution_options(populate_existing=True)))
+    locked = _lock_review_proposals(db, requested)
     for kind, model in (("network", Network), ("asset_interface", AssetInterface)):
         identifiers = {row.entity_id or db.get(KnowledgeAssertion, row.assertion_id).subject_id
                        for row in locked if row.entity_type == kind}

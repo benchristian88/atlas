@@ -35,8 +35,8 @@ Services you operate. See [project status](product/status.md) for the path to 1.
 - [Cross-source reconciliation](admin/cross-source-reconciliation.md).
 - [Knowledge Graph](admin/knowledge-graph.md).
 - [Infrastructure Topology](admin/infrastructure-topology.md) and [Showcase](admin/showcase.md).
-- [Asset Types](admin/asset-types.md), [Asset Categories](admin/asset-categories.md)
-  and [Asset icons](admin/asset-icons.md).
+- [Asset Types](admin/asset-types.md), [Asset Categories](admin/asset-categories.md),
+  [Asset icons](admin/asset-icons.md), and [Guided Discovery Review](admin/guided-discovery-review.md).
 - [Networks](admin/networks.md), [Relationship Types](admin/relationship-types.md)
   and [Topology Positions](admin/topology-positions.md).
 - [Feature reference](product/feature-ledger.md) — implemented capabilities and

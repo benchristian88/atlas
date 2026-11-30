@@ -239,6 +239,16 @@
 }
 .cards, .serviceGroups { display: grid; gap: var(--space-3); }
 .functionCard { padding: var(--space-4); }
+.functionHeader {
+  background: var(--entity-soft);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+}
+.functionHeader .entryCheck h4 {
+  color: var(--entity-color);
+  font-size: var(--type-title);
+  font-weight: var(--weight-bold);
+}
 .entryHeader, .entryActions {
   align-items: flex-start;
   display: flex;
@@ -287,18 +297,32 @@
   padding: var(--space-2);
 }
 .serviceGroups {
-  border-top: 1px solid var(--border);
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
+  margin-block-start: var(--space-3);
+  margin-inline-start: var(--space-5);
+}
+.serviceGroup {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  min-width: 0;
+  padding-inline: var(--space-3);
 }
 .serviceGroup h5 {
-  background: var(--surface-muted);
-  border-radius: var(--radius-control);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
   font-size: var(--type-compact);
   margin: 0;
-  padding: var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
 }
-.serviceGroup h5 small { color: var(--muted); font-weight: var(--weight-normal); margin-left: var(--space-2); }
+.serviceGroup h5 small {
+  background: var(--surface-muted);
+  border-radius: 999px;
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  padding: var(--space-1) var(--space-2);
+}
 .serviceGroup ul, .reviewList, .reviewList ul {
   list-style: none;
   margin: 0;
@@ -348,6 +372,8 @@
 @media (max-width: 720px) {
   .capabilitiesSession > .panel { padding: var(--space-3); }
   .functionCard { padding: var(--space-3); }
+  .serviceGroups { margin-inline-start: var(--space-2); }
+  .serviceGroup, .functionHeader { padding-inline: var(--space-2); }
 }
 
 .dashboardEntry {
@@ -447,6 +473,73 @@
 .proposalDetails > h4 {
   margin-block: 0;
 }
+
+.inventoryMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+}
+.inventoryMetrics div {
+  background: var(--surface-muted);
+  border-radius: var(--radius-control);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+}
+.inventoryMetrics dt { color: var(--muted); font-size: var(--type-label); grid-row: 2; }
+.inventoryMetrics dd { margin: 0; font-size: var(--type-h2); font-weight: var(--weight-bold); grid-row: 1; }
+.inventoryMetrics div:last-child dd { color: var(--warning); }
+.inventoryType { margin-block: var(--space-3); }
+.inventoryType h5 { font-size: var(--type-compact); margin: 0 0 var(--space-2); }
+.inventoryType > ul, .inventoryFacts {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  padding: 0;
+}
+.inventoryRow {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  padding: var(--space-3);
+}
+.inventoryIdentity {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+}
+.inventoryIdentity p, .inventoryFacts p, .inventoryOptIn p { margin: 0; }
+.inventoryCheck { flex: none; }
+.inventoryRow input, .inventoryOptIn input { accent-color: var(--accent); }
+.inventoryIcon {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.inventorySuggestion {
+  background: var(--accent-soft);
+  border-radius: 999px;
+  color: var(--accent-soft-foreground);
+  font-size: var(--type-label);
+  padding: var(--space-1) var(--space-2);
+}
+.inventoryRow summary { cursor: pointer; width: fit-content; }
+.inventoryFacts { overflow-wrap: anywhere; }
+.inventoryFacts > li { border-top: 1px solid var(--border); padding-block-start: var(--space-2); }
+.inventoryReferences { margin-block: var(--space-1); padding-inline-start: var(--space-4); }
+.inventoryOptIn {
+  background: var(--surface-muted);
+  border-radius: var(--radius-control);
+  margin-block: var(--space-3);
+  padding: var(--space-3);
+}
+.inventoryOptIn label, .inventoryIcon label { align-items: center; display: inline-flex; gap: var(--space-2); }
 
 .linkServices, .mappingDetail { display: grid; gap: var(--space-3); min-width: 0; }
 .linkServices > p, .mappingDetail h3, .mappingDetail h4 { margin: 0; }

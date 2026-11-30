@@ -211,32 +211,34 @@ export function CapabilityCatalogue({ data, state, disabled, selection, preview,
         const selectedCount = group.services.filter(({ id }) => state.services.has(id)).length;
         const services = orderedDefinitions(group.services);
         return <Surface key={group.id} className={styles.functionCard} data-definition-id={group.id}>
-          <Entry {...entryProps(group, groupSelected, permissions.can_create_functions)}
-            count={`${selectedCount} of ${services.length} Services selected`}
-            onToggle={(selected) => onSelection(group, { selected, canSelectService })}>
-            <Button aria-expanded={isExpanded} aria-controls={id}
-              disabled={group.id === editing?.id || group.services.some(({ id }) => id === editing?.id)}
-              aria-label={`${isExpanded ? "Hide" : "Show"} Services for ${values(group).name}`}
-              onClick={() => setExpanded((old) => {
-                const next = new Set(old);
-                if (next.has(group.id)) next.delete(group.id);
-                else next.add(group.id);
-                return next;
-              })}>{isExpanded ? "Hide Services" : "Show Services"}</Button>
-          </Entry>
-          {!groupSelected && selectedCount > 0 &&
-            <p className={styles.capabilityStatus}>Selected Services will be imported without this Business Function.</p>}
-          {!isExpanded && group.services.some(({ id }) => warningIDs.has(id)) &&
-            <p className={styles.nameWarning}>A selected Service has an existing-name warning.</p>}
-          {!isExpanded && group.services.some((service) => hasCustomisations(data, service, state.overrides.get(service.id))) &&
-            <p className={styles.customised}>Includes customised Services</p>}
+          <header className={`entity-business_function ${styles.functionHeader}`}>
+            <Entry {...entryProps(group, groupSelected, permissions.can_create_functions)}
+              count={`${selectedCount} of ${services.length} Services selected`}
+              onToggle={(selected) => onSelection(group, { selected, canSelectService })}>
+              <Button aria-expanded={isExpanded} aria-controls={id}
+                disabled={group.id === editing?.id || group.services.some(({ id }) => id === editing?.id)}
+                aria-label={`${isExpanded ? "Hide" : "Show"} Services for ${values(group).name}`}
+                onClick={() => setExpanded((old) => {
+                  const next = new Set(old);
+                  if (next.has(group.id)) next.delete(group.id);
+                  else next.add(group.id);
+                  return next;
+                })}>{isExpanded ? "Hide Services" : "Show Services"}</Button>
+            </Entry>
+            {!groupSelected && selectedCount > 0 &&
+              <p className={styles.capabilityStatus}>Selected Services will be imported without this Business Function.</p>}
+            {!isExpanded && group.services.some(({ id }) => warningIDs.has(id)) &&
+              <p className={styles.nameWarning}>A selected Service has an existing-name warning.</p>}
+            {!isExpanded && group.services.some((service) => hasCustomisations(data, service, state.overrides.get(service.id))) &&
+              <p className={styles.customised}>Includes customised Services</p>}
+          </header>
           <div id={id} hidden={!isExpanded}>
             {isExpanded && <div className={styles.serviceGroups}>
               <div className={styles.actions}>
                 <Button variant="quiet" disabled={!canSelectService || disabled || Boolean(editing) || selectedCount === services.length}
                   onClick={() => onSelection(group, { selected: true, all: true })}>Select all Services</Button>
               </div>
-              {[["standard", "Standard capabilities", "Recommended"], ["extended", "Extended capabilities", "Optional"]]
+              {[["standard", "Standard Services", "Recommended"], ["extended", "Extended Services", "Optional"]]
                 .map(([tier, title, label]) => <section className={styles.serviceGroup} key={tier}>
                   <h5>{title} <small>{label}</small></h5>
                   <ul>{services.filter((service) => service.selection_tier === tier).map((service) =>

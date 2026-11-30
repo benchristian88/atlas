@@ -329,7 +329,7 @@ class EntityReview:
     def section(item):
         return "relationships" if item.entity_type == "asset_relationship" else "network" if item.entity_type in {"asset_interface", "network"} else "facts"
 
-    def prerequisites(self, item):
+    def prerequisite_references(self, item):
         claim = self.claims[item.id]
         value = _object(item.observed_value_json)
         dependencies = []
@@ -342,8 +342,12 @@ class EntityReview:
                 dependencies = [("asset", value.get("asset_external_id"), None)]
                 if value.get("network_external_id"):
                     dependencies.append(("network", value["network_external_id"], None))
+        return dependencies
+
+    def prerequisites(self, item):
+        claim = self.claims[item.id]
         result = []
-        for kind, external, identifier in dependencies:
+        for kind, external, identifier in self.prerequisite_references(item):
             target = self.target(item, claim, kind, external, identifier)
             if target:
                 continue
@@ -360,12 +364,12 @@ class EntityReview:
                            "reason": f"Requires {name} to exist"})
         return result
 
-    def eligibility(self, item):
+    def eligibility(self, item, *, planned_dependencies=False):
         claim = self.claims[item.id]
         if item.entity_type == REVIEW_TYPE:
             return {"can_accept": False, "blocked_reason": REVIEW_REQUIRED, "blockers": [],
                     "can_reject": False, "can_defer": False}
-        blockers = self.prerequisites(item)
+        blockers = [] if planned_dependencies else self.prerequisites(item)
         reason = None
         if item.status not in ACTIVE:
             reason = "This item has already been decided"
