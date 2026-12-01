@@ -141,7 +141,7 @@ provable current acceptance edges and preserves only provable source edges;
 ambiguous, erased or overwritten history refuses atomically with operator
 diagnostics. Accepted decision records alone cannot recover an overwritten source
 successor. Downgrade refuses dual or otherwise non-round-trippable lineage before
-any mutation. The [migration contract](../deployment/upgrades.md#reconciliation-integrity-migration-0032)
+any mutation. The [migration contract](../deployment/legacy-schema-migrations.md#reconciliation-integrity-migration-0032)
 defines the intentionally conservative supported cases. The same head is retained
 because 0032 remains untracked/unmerged/unreleased at this handoff, with no live
 deployment authorized or performed.

@@ -189,7 +189,7 @@ leaves 0031, all original values, columns/indexes and rows intact. Downgrade
 refusal leaves 0032 and both lineages intact. Supported representable histories
 round-trip; downgrade is **not generally reversible**. Equal source/acceptance
 targets still carry two meanings and refuse. No production-volume migration
-benchmark was run. See [upgrade/migration operations](../../deployment/upgrades.md#reconciliation-integrity-migration-0032).
+benchmark was run. See [upgrade/migration operations](../../deployment/legacy-schema-migrations.md#reconciliation-integrity-migration-0032).
 
 ## E. Security assessment
 

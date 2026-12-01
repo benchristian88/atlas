@@ -106,7 +106,7 @@ configured Atlas target and matching tools. API/worker database connections,
 online Alembic and backup/restore enforce the minimum. Older trusted archives
 remain eligible when restored to a version-compatible supported target.
 The guided inventory `transaction_timeout` and final pre-commit checks are
-unchanged. No migration is added. The [upgrade guide](../../deployment/upgrades.md#migrate-an-existing-postgresql-16-installation)
+unchanged. No migration is added. The [upgrade guide](../../deployment/database-upgrades.md#migrate-an-existing-postgresql-16-installation)
 documents the operator-controlled migration to a separate volume or cluster.
 
 ## Container OS and build tooling findings

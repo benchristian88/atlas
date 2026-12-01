@@ -55,22 +55,21 @@ Explore the [full screenshot gallery](docs/screenshots.md).
 
 ## Install Atlas
 
-**0.9.0 beta** is Atlas Impact’s first public beta, with release tag `v0.9.0`.
-The [release notes](docs/releases/0.9.0-beta.md) cover compatibility and release
-qualification. Once the release appears on GitHub, verify and extract the
-package for your installation method, then run the corresponding command below.
-Source development has its own [setup guide](docs/development/from-source.md).
+**Atlas Impact 0.9.0 beta** is available from the
+[official v0.9.0 release](https://github.com/benchristian88/atlas/releases/tag/v0.9.0).
+Choose how to run Atlas on your Linux host:
 
-| Installation | Command | Guide |
-| --- | --- | --- |
-| Docker Compose on Linux | `python3 infra/install/compose.py` | [Docker prerequisites and setup](docs/deployment/installation.md#docker-compose) |
-| Native on Debian/Ubuntu with systemd | `sudo python3 infra/install/native.py` | [Native prerequisites and setup](docs/deployment/installation.md#nativesystemd) |
+| Installation | What you provide |
+| --- | --- |
+| [Docker Compose](docs/deployment/installation.md#docker-compose) | Docker Engine and Compose v2. Atlas runs PostgreSQL 17 and Redis in containers. |
+| [Native/systemd](docs/deployment/installation.md#nativesystemd) | A Debian or Ubuntu systemd host with Python, Node.js, PostgreSQL 17 or later, and Redis. |
 
-PostgreSQL 17 is the minimum. Docker Compose includes it. Both installers
-print an Atlas address and a one-time setup code for creating the first
-administrator or restoring an existing backup. Start with [official releases](https://github.com/benchristian88/atlas/releases)
-and [verify the package](docs/deployment/releases.md#assets-and-validation)
-before extraction.
+The [installation guide](docs/deployment/installation.md) takes you from download
+through first browser sign-in. Use the
+[release verification guide](docs/deployment/releases.md#assets-and-validation)
+if you download the package on another computer. For an existing installation,
+follow the [upgrade guide](docs/deployment/upgrades.md). See the
+[0.9.0 release notes](docs/releases/0.9.0-beta.md) for compatibility.
 
 ## Documentation
 
