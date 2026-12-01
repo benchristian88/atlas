@@ -15,8 +15,11 @@ need to do, or take a [visual tour of Atlas Impact](screenshots.md).
 
 ## Administrators and operators
 
-- [Install and operate Atlas](deployment/README.md), including package
-  verification, secure first run, upgrades, encrypted backup and restore.
+- [Install Atlas](deployment/installation.md) from a verified release and create
+  your first administrator.
+- [Upgrade Atlas](deployment/upgrades.md) or [back up and restore](deployment/backup-restore.md).
+- [Deployment and operations index](deployment/README.md) for release packages,
+  database upgrades, ingress and advanced settings.
 - [Manage accounts, permissions, reference data and audit](admin/administration.md).
 - [Set up MFA and plan account recovery](deployment/mfa.md).
 - [Activate Connectors, resolve mappings and configure discovery](deployment/connectors.md).
@@ -35,7 +38,7 @@ need to do, or take a [visual tour of Atlas Impact](screenshots.md).
   [commercial licensing](../COMMERCIAL-LICENSING.md) and
   [third-party notices](../THIRD-PARTY-NOTICES.md).
 
-## Beta readiness
+## Release and product status
 
 - [0.9.0 beta release notes](releases/0.9.0-beta.md).
 - [Product status](product/status.md) and [feature ledger](product/feature-ledger.md).

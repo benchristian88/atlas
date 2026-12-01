@@ -2,6 +2,8 @@
 
 - [Run from source](from-source.md), [contribute](../../CONTRIBUTING.md) and
   [build and qualify a release](releasing.md).
+- [Legacy schema migration precautions](../deployment/legacy-schema-migrations.md)
+  and [local signed-release acceptance](../deployment/local-release-acceptance.md).
 - [Read the architecture](../architecture/architecture-v0.md) and
   [accepted decisions](../decisions/README.md).
 - [Use the UI architecture](../architecture/ui-architecture.md) and

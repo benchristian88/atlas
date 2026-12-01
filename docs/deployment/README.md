@@ -1,16 +1,31 @@
 # Operate Atlas Impact
 
-## Install or recover
+## Install, upgrade and recover
 
-- [Verify a release package](releases.md#assets-and-validation).
-- [Install Atlas and secure first run](installation.md).
-- [Work through Guided setup](../user/guided-setup.md).
-- [Use a single browser origin and an optional HTTPS proxy](single-origin.md).
-- [Upgrade Atlas and migrate an older PostgreSQL instance](upgrades.md).
+- [Install Atlas and complete browser setup](installation.md) with Docker Compose
+  or native/systemd.
+- [Download and verify a release package](releases.md#assets-and-validation).
+- [Upgrade Atlas](upgrades.md) and check that the new release is healthy.
 - [Back up and restore Atlas](backup-restore.md).
+- [Upgrade PostgreSQL from 16 to 17](database-upgrades.md) for an older instance.
+
+## Configure the deployment
+
+- [Advanced deployment settings](configuration.md) for LAN access, Guided setup,
+  service configuration and decommissioning.
+- [Configure an HTTPS reverse proxy](reverse-proxy-examples.md) and
+  [understand single-origin routing and proxy trust](single-origin.md).
+
+## Legacy and acceptance references
+
+- [Legacy Atlas schema migrations](legacy-schema-migrations.md) for older
+  development builds and migration refusals.
+- [Local signed-release acceptance](local-release-acceptance.md) for enrolled
+  acceptance instances and their exact-build restrictions.
 
 ## Model and maintain knowledge
 
+- [Work through Guided setup](../user/guided-setup.md).
 - [Create your first operational model](../user/operational-model.md).
 - [Maintain Assets, Networks and Interfaces](../user/inventory.md).
 - [Explore dependencies, topology and Showcase](../user/explore-and-analyse.md).

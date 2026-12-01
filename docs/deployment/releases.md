@@ -1,47 +1,41 @@
-# Release packages and verification
+# Download and verify an Atlas release
 
-Obtain packages from the [official Atlas Impact releases](https://github.com/benchristian88/atlas/releases).
-Choose Docker Compose or native/systemd and keep API/frontend components from
-that same package together. If no release asset is published yet, use the separate
-development workflow or wait for the packaged beta.
-The [0.9.0 beta release notes](../releases/0.9.0-beta.md) cover compatibility,
-upgrade considerations and qualification.
-
-## Version and source
-
-`apps/api/app/release.json` is the application version/channel authority. Each
-package also carries its commit/build identity and installation method. View
-installed identity in **System Settings → Updates**. Connector and runtime
-versions are tracked separately.
-
-Stable installations consider stable releases; beta installations consider beta
-and stable versions using semantic version ordering. Build identifiers do not
-change version ordering. [Update checking](upgrades.md#update-awareness-and-offline-operation)
-is informational and does not install anything.
+Atlas Impact 0.9.0 beta is available from the
+[official v0.9.0 release](https://github.com/benchristian88/atlas/releases/tag/v0.9.0).
+Use the end-to-end [installation guide](installation.md) for your first
+deployment, or the [upgrade guide](upgrades.md) for an existing instance.
+This page also covers verifying a download on a separate computer.
 
 ## Assets and validation
 
-Release `v0.9.0` contains these four assets:
+### 1. Download the files
 
-- `atlas-docker-compose-0.9.0.tar.gz`
-- `atlas-systemd-0.9.0.tar.gz`
-- `atlas-release-0.9.0.json`
-- `SHA256SUMS`, covering both archives and the release manifest.
+Pick the archive for your deployment. Release `v0.9.0` provides
+`atlas-docker-compose-0.9.0.tar.gz`, `atlas-systemd-0.9.0.tar.gz`,
+`atlas-release-0.9.0.json` and `SHA256SUMS`. Download your chosen
+archive, the release manifest and `SHA256SUMS` from the same official HTTPS
+release. You only need one archive. Keep the frontend and API together as
+shipped in that archive.
 
-Download **your chosen archive, the release manifest and `SHA256SUMS` from the
-same official HTTPS release** into a new working directory. Docker Compose users
-need only the Docker archive; native/systemd users need only the systemd archive.
-The unrelated archive is not required.
-
-Set the exact downloaded version and package type:
+For Docker Compose, set `ATLAS_PACKAGE=docker-compose`. For native/systemd,
+set `ATLAS_PACKAGE=systemd`. With that variable set, use these commands
+in an empty working directory. To download another release, change
+`ATLAS_VERSION` to the version shown on its release page.
 
 ```bash
 ATLAS_VERSION=0.9.0
-ATLAS_PACKAGE=docker-compose
+ATLAS_RELEASE="https://github.com/benchristian88/atlas/releases/download/v${ATLAS_VERSION}"
+curl --fail --fail-early --silent --show-error --location --proto '=https' --proto-redir '=https' \
+  --remote-name "$ATLAS_RELEASE/atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}.tar.gz" \
+  --remote-name "$ATLAS_RELEASE/atlas-release-${ATLAS_VERSION}.json" \
+  --remote-name "$ATLAS_RELEASE/SHA256SUMS"
 ```
 
-Use `ATLAS_PACKAGE=systemd` for native/systemd. Select the two checksum entries by
-their exact filenames. The command fails if either entry is missing or duplicated:
+### 2. Select the checksums
+
+Select the two checksum entries by filename. Run this block in the same
+shell and directory. Stop if it fails, including when either entry is
+missing or duplicated.
 
 ```bash
 awk -v package="atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}.tar.gz" \
@@ -52,55 +46,58 @@ awk -v package="atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}.tar.gz" \
 ' SHA256SUMS > SHA256SUMS.selected
 ```
 
-Stop if selection fails. Before extracting, verify **both selected entries**.
-On Linux:
+### 3. Verify the archive and manifest
+
+Verify **both** selected entries before extraction. On Linux, run:
 
 ```bash
 sha256sum -c SHA256SUMS.selected
 ```
 
-On macOS:
+On macOS, run:
 
 ```bash
 shasum -a 256 -c SHA256SUMS.selected
 ```
 
-Both the chosen archive and manifest must report `OK`; stop if either file is
-missing or differs. Do not use an option that ignores missing files.
-SHA-256 detects corruption relative to the
-checksum file; it is not a digital signature. Signing/attestations are not
-currently part of the release contract.
+Both files must report `OK`. Stop if either file is missing or differs. Avoid
+options that ignore missing files. SHA-256 checks integrity against the
+checksum file. Atlas application releases currently ship without signatures
+or attestations, so get all three files from the official HTTPS release.
 
-After successful verification, extract the chosen package. For Docker Compose:
+### 4. Extract on the Atlas host
 
-```bash
-umask 022
-tar -xzf "atlas-docker-compose-${ATLAS_VERSION}.tar.gz"
-cd "atlas-docker-compose-${ATLAS_VERSION}"
-python3 infra/install/compose.py
-```
-
-For native/systemd, after preparing the [host prerequisites](installation.md#nativesystemd):
+If you downloaded on another computer, copy the archive, manifest and
+`SHA256SUMS` to the Atlas host and verify them there before extracting.
+From the directory containing the verified files, run:
 
 ```bash
 umask 022
-tar -xzf "atlas-systemd-${ATLAS_VERSION}.tar.gz"
-cd "atlas-systemd-${ATLAS_VERSION}"
-sudo python3 infra/install/native.py
+tar -xzf "atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}.tar.gz" &&
+  cd "atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}"
 ```
 
-Replace the example version with the downloaded release. Run these fresh-install
-commands only for a new deployment. Use [upgrades](upgrades.md) for an existing one.
-The package root name matches the archive name without `.tar.gz`.
+The package root matches the archive name without `.tar.gz`. Continue with
+the [installer](installation.md#3-run-the-installer) or the
+[upgrade procedure](upgrades.md) for your deployment.
+
+## Identify your installed release
+
+Open **System Settings → Updates** to find your installed version, release
+channel, build and installation method. Connector and runtime versions are
+tracked separately. See [how Atlas checks for updates](upgrades.md#update-awareness-and-offline-operation).
 
 ## Package identity and contents
+
+`apps/api/app/release.json` is the application version and channel authority.
+Build identifiers do not affect version ordering.
 
 Each package includes `PACKAGE.json`, canonical version/channel/build/method
 metadata, runtime/build inputs, installers, operator documentation and licence
 notices. No runtime Git is needed. The release manifest records the selected
 repository, tag/commit, schema compatibility, package sizes and hashes. Minimum
 supported database revision is `20261004_0025`; pending migrations still run at
-startup. Do not edit package identity to bypass validation.
+startup. Keep the package identity files intact.
 
 Maintainers still verify the complete release with both archives using the
 [release verifier](../development/releasing.md#local-dry-run); selecting operator

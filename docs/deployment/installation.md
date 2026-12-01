@@ -1,305 +1,239 @@
-# Installation and first-run setup
+# Install Atlas Impact
 
-Install Atlas Impact 0.9.0 beta (`v0.9.0`) from a verified published package for
-**Docker Compose** or **native/systemd**. PostgreSQL 17 is the minimum on both
-paths. See the [release notes](../releases/0.9.0-beta.md) for compatibility and
-qualification status. For local source development, use the
-[developer workflow](../development/from-source.md).
-Both installers provide direct single-origin LAN access and support an optional HTTPS
-reverse proxy as described in [single-origin deployment](single-origin.md).
-The installer works in an SSH/LXC terminal and does not open a browser.
-Both methods include the authenticated isolated [local integration runtime](integration-runtime.md)
-by default; `--manual-only` preserves explicit manual-only operation.
+Install Atlas Impact 0.9.0 beta from the [official v0.9.0 release](https://github.com/benchristian88/atlas/releases/tag/v0.9.0).
+Choose Docker Compose if you want the package to provide PostgreSQL and Redis.
+Choose native/systemd if you want to run Atlas as Linux services and manage
+those dependencies yourself. See the [release notes](../releases/0.9.0-beta.md)
+for compatibility. For an existing installation, use the [upgrade guide](upgrades.md).
 
-## Docker Compose
+Run steps 1–3 in a shell **on the Linux host that will run Atlas**. An SSH
+session or LXC console is fine. Use your usual computer's web browser for steps
+4–5. Both methods need network access to download the release and build or
+install dependencies. The packaged path requires no Git. Use Git for
+[development from source](../development/from-source.md).
 
-Prerequisites: Python 3, Linux `iproute2`, Docker Engine enabled at boot,
-and Compose v2 supporting `up --wait`. Download the versioned Docker Compose
-package, release manifest and `SHA256SUMS` from the [official releases](https://github.com/benchristian88/atlas/releases),
-[verify before extraction](releases.md#assets-and-validation), then from its
-versioned root run:
+## 1. Prepare the Atlas host
+
+### Docker Compose
+
+Install Docker Engine, the Compose v2 plugin with support for `up --wait`,
+Python 3 and Linux `iproute2`. Make sure Docker is running, starts at boot, and
+is accessible to the account running the installer. In an LXC, Docker startup
+is your responsibility. Install or confirm that `curl`, `awk`, `sha256sum` and
+`tar` are available.
+
+Atlas builds the application images and starts the containers for PostgreSQL 17,
+Redis, the web gateway, API, web app and worker.
+
+### Native/systemd
+
+Use a Debian or Ubuntu host booted with systemd. Install these prerequisites
+before running Atlas:
+
+- Python 3.12 or 3.13 with working `venv` and `ensurepip` for that interpreter
+  (typically the matching `python3-venv` package).
+- A maintained Node.js LTS release, version 22 or newer, at `/usr/bin/node`,
+  with compatible npm. If your distribution ships an older version, use a
+  trusted package source. Avoid running an unreviewed remote script as root.
+- PostgreSQL 17 or newer, with matching `psql`, `pg_dump` and `pg_restore`.
+  Fresh installation uses local PostgreSQL on port 5432. Allow local peer
+  administration by the OS user `postgres` and password authentication for Atlas.
+- Redis and the standard account tools `runuser`, `useradd`, `groupadd` and
+  `usermod`.
+- `curl`, `awk`, `sha256sum` and `tar`. Install `iproute2` for LAN address
+  detection.
+
+Start both database and cache services before installing, then check them:
+
+```bash
+sudo systemctl start postgresql.service redis-server.service
+systemctl is-active postgresql.service redis-server.service
+```
+
+Both should report `active`. Atlas creates its own database and role, installs
+the application dependencies, builds the web app and enables the Atlas
+systemd services.
+
+If nginx is absent, run `sudo apt-get update` so the installer can fetch nginx
+from the host's configured Debian/Ubuntu repositories. If nginx is already
+installed, it needs its distribution systemd service and a passing
+`sudo nginx -t`. Configure [HTTPS](reverse-proxy-examples.md) separately if needed.
+
+## 2. Download, verify and extract the release
+
+For Docker Compose, use the Docker Compose package, release manifest and `SHA256SUMS`.
+For native/systemd, use the native/systemd package, release manifest and `SHA256SUMS`.
+Run **one** of the following in your host shell:
+
+```bash
+ATLAS_PACKAGE=docker-compose
+```
+
+```bash
+ATLAS_PACKAGE=systemd
+```
+
+Then download the three files into a new directory under your home directory.
+Stop if any command fails. If retrying, use a new empty directory.
+
+```bash
+ATLAS_VERSION=0.9.0
+ATLAS_RELEASE="https://github.com/benchristian88/atlas/releases/download/v${ATLAS_VERSION}"
+ATLAS_ARCHIVE="atlas-${ATLAS_PACKAGE}-${ATLAS_VERSION}.tar.gz"
+ATLAS_MANIFEST="atlas-release-${ATLAS_VERSION}.json"
+
+mkdir "$HOME/atlas-install-${ATLAS_VERSION}" &&
+  cd "$HOME/atlas-install-${ATLAS_VERSION}" &&
+  curl --fail --fail-early --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --remote-name "$ATLAS_RELEASE/$ATLAS_ARCHIVE" \
+    --remote-name "$ATLAS_RELEASE/$ATLAS_MANIFEST" \
+    --remote-name "$ATLAS_RELEASE/SHA256SUMS"
+```
+
+Select the two checksums you need, then verify both downloads. The selection
+fails if either filename is missing or appears more than once.
+
+```bash
+awk -v package="$ATLAS_ARCHIVE" -v manifest="$ATLAS_MANIFEST" '
+  $2 == package { package_count++; print; next }
+  $2 == manifest { manifest_count++; print }
+  END { if (package_count != 1 || manifest_count != 1) exit 1 }
+' SHA256SUMS > SHA256SUMS.selected &&
+  sha256sum -c SHA256SUMS.selected
+```
+
+Both the archive and the manifest must report `OK`. If either check fails,
+stop and download fresh copies from the same official release. After both pass:
+
+```bash
+umask 022
+tar -xzf "$ATLAS_ARCHIVE" && cd "${ATLAS_ARCHIVE%.tar.gz}"
+```
+
+## 3. Run the installer
+
+From the extracted package directory, run the command for your method.
+
+**Docker Compose**
 
 ```bash
 python3 infra/install/compose.py
 ```
 
-Git is not required for a packaged installation. See [packaged upgrades](upgrades.md)
-for existing deployments; run the fresh installer only for a new installation.
-The fresh installer checks that the selected Compose project has no existing
-PostgreSQL volume before writing `.env` or starting services. Use the original
-configuration and [upgrade procedure](upgrades.md) for an existing deployment,
-or choose a different `COMPOSE_PROJECT_NAME` for a separate installation.
+Keep this directory. It contains the Compose file and the generated `.env`
+with your database password and application keys. The fresh installer refuses
+an existing configuration file (even if empty or a symlink) or a PostgreSQL
+volume already used by the selected project. Keep existing volumes and use
+the [upgrade procedure](upgrades.md) for an existing installation.
 
-The helper creates package-root `.env` with mode `0600`, independently
-generates a 256-bit PostgreSQL password, 384-bit session-signing key and independent
-256-bit MFA data-encryption key, builds
-the stack, waits for health, and prints one setup code. Secrets are never
-displayed. An existing file, including an empty file or symlink, is refused.
-There is no automatic overwrite or credential rotation. If installation stops
-after configuration creation, retain the file and resume:
-
-```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --build --wait
-docker compose --env-file .env -f infra/docker/docker-compose.yml exec api \
-  python -m scripts.setup_code reset
-```
-
-Only the nginx gateway publishes a host port. It routes `/api` and `/api/*`
-unchanged to `api:8000`, and all other paths to `web:3000`. API, web, PostgreSQL,
-Redis, worker and runtime have no host ports. The runtime uses a separate internal
-network and a durable independently generated control-secret volume. The installer inspects Linux IPv4 default
-routes, chooses the unique interface with the lowest route metric, obtains the
-kernel-selected source address without sending packets or using DNS, and checks
-that it is a suitable global-scope IPv4 address assigned to that interface.
-IPv6 routes do not affect this choice. Ambiguous routes, loopback/link-local or
-unusable sources, missing `ip`, and inspection failure fall back to `127.0.0.1`
-with a local-only message. Detection never falls back to `0.0.0.0`.
-
-Generated `ATLAS_BIND_ADDRESS` is the detected LAN IPv4 address and `ATLAS_PORT`
-is `3000`. Explicit IPv4 and port overrides are validated and persisted:
-
-```bash
-ATLAS_BIND_ADDRESS=192.0.2.10 ATLAS_PORT=4300 python3 infra/install/compose.py
-```
-
-The IP above is illustrative. After all services pass health checks, the helper
-prints the actual `http://<bind-address>:<port>` followed by the one-time setup
-code. Loopback URLs are identified as local-only. An explicit `0.0.0.0` is allowed
-but requires using the host's actual LAN address in the browser. Database/auth
-secrets are never displayed. Open the printed URL from another LAN device for
-setup, login and normal authenticated navigation; the browser uses `/api` on
-that same port, without CORS or port 8000.
-
-For an external HTTPS proxy, configure **one upstream** pointing at this gateway
-and set `ATLAS_TRUSTED_PROXIES` in `.env` to its actual source IP (or a narrow
-CIDR), comma-separated without spaces if multiple. Recreate the gateway after
-changing this list. No NPM custom `/api` location or external hostname setting is
-needed. The gateway ignores forwarded protocol/client headers from other peers.
-A trusted proxy must replace incoming `X-Forwarded-Proto` and client forwarding
-headers with its own verified values. See [reverse-proxy examples](reverse-proxy-examples.md).
-
-Configure host Docker automatic startup; inside an LXC this remains the
-operator's container/host responsibility. All persistent services use `unless-stopped`,
-including gateway, PostgreSQL and Redis.
-Health dependencies govern initial startup; the API independently retries
-database readiness with a bounded increasing delay and migrates before serving.
-Restart policies handle subsequent failures and reboot. Intentionally stopped
-containers remain stopped; explicitly start them when wanted.
-
-To replace a lost setup code, run the same `exec api ... setup_code reset` command
-above. It invalidates the previous code and all setup cookies, and prints the new
-code once to the local terminal. It refuses initialized instances and has no
-force flag. It is not a password-reset tool.
-
-## Native/systemd
-
-The supported helper targets Debian/Ubuntu Linux booted with systemd. Prepare
-Python 3.12 or 3.13 with working venv/ensurepip (`python3-venv` for that interpreter),
-an upstream-maintained Node.js LTS release (22 or later) at `/usr/bin/node`,
-its compatible npm, PostgreSQL 17 or later with matching
-`psql`, `pg_dump` and `pg_restore`, and Redis. A manual-only installation
-can use a later supported Python. PostgreSQL (`postgresql.service`)
-and Redis (`redis-server.service`) must already be running; local postgres peer
-administration and Atlas password host authentication are required. `runuser`
-and `useradd` must be available. These remain explicit host prerequisites; Atlas
-does not add a third-party Node repository or install them automatically.
-
-The installer **installs nginx itself when absent**, using `apt-get install
---yes --no-install-recommends nginx` from the host's configured distribution
-packages. It adds no repository and executes no remote installer script.
-Prepare current apt package indexes/network access; preflight simulates package
-installation first. Existing nginx must have its distribution systemd service
-and pass `nginx -t`. TLS remains optional operator configuration.
-
-Download the native/systemd package, release manifest and `SHA256SUMS` from the
-[official releases](https://github.com/benchristian88/atlas/releases) and
-[verify before extraction](releases.md#assets-and-validation). From the verified
-package root on the prepared host:
+**Native/systemd**
 
 ```bash
 sudo python3 infra/install/native.py
 ```
 
-`--help` exits successfully before host checks or installation work. Complete
-preflight reports useful missing requirements together, without subprocess
-tracebacks. It checks root/host, service/tool/version availability, a disposable
-venv creation with the invoking Python, protected filesystem locations, account/
-group, existing installation/state/units, PostgreSQL role/database conflicts,
-bind/port availability, nginx package installability and source/template inputs.
-The temporary venv is removed. All checks precede Atlas account, configuration,
-code, database or unit creation. nginx package failure also precedes those steps;
-apt itself may retain package-manager changes and needs operator diagnosis.
+The installer checks host requirements before creating Atlas files, accounts
+or database state. It installs Atlas to `/opt/atlas`, uses an unprivileged
+`atlas` account for the application and stores generated secrets in
+`/etc/atlas/atlas.env`. It refuses to overwrite an existing installation or an
+existing Atlas database or role.
 
-The helper refuses existing `/opt/atlas` or `/etc/atlas/atlas.env`. It creates or
-uses an unprivileged `atlas` service account, installs code and dependencies at
-`/opt/atlas`, builds standalone Next.js output, and creates
-`/etc/atlas/atlas.env` owned by root and group atlas, mode `0640`, inside a `0750`
-directory. Group read is required for local management by the service identity.
-Secrets use the same independent randomness as Compose and never enter process
-arguments. PostgreSQL provisioning passes its credential on stdin and refuses
-an existing Atlas role/database; it never changes existing database credentials.
+Both installers start the local [integration runtime](integration-runtime.md)
+by default. Add `--manual-only` to the installer command if you want to use
+Atlas without that runtime. Native manual-only installations can use a later
+supported Python interpreter.
 
-The helper installs `atlas-api`, `atlas-web`, `atlas-worker` and the separately
-isolated `atlas-runtime` units, reloads
-systemd and enables/starts them and the required local PostgreSQL/Redis services.
-Units use `WantedBy=multi-user.target`, `Restart=on-failure`, a 15-second retry
-delay, start-rate limits and an unprivileged account. API readiness retries
-accommodate delayed PostgreSQL. FastAPI stays on `127.0.0.1:8000`, and native-only
-Next.js uses `127.0.0.1:3001`. Bundled nginx owns the external endpoint at the
-same detected default-route IPv4 address and default port 3000 as Docker, with
-safe `127.0.0.1` fallback. Explicit `ATLAS_BIND_ADDRESS`/`ATLAS_PORT` overrides
-are supported; native refuses wildcard/unusable addresses and private ports
-3001/8000. `/api` and `/api/*` keep their prefix; everything else goes to web.
-Only `/etc/nginx/conf.d/atlas.conf` and the nginx systemd ordering drop-in
-`/etc/systemd/system/nginx.service.d/atlas.conf` are managed. Other sites and
-operator configuration remain in place. Root-owned managed paths reject links
-and non-Atlas files. `nginx -t` runs before activation; failed candidates restore
-previous managed configuration. nginx is enabled at boot and ordered after API/web.
+After the health checks pass, look for output like this:
 
-Restore upload routes stream up to the 2 GiB backup cap; ordinary requests allow 20 MiB.
-The helper checks health through nginx, then prints successful installation,
-the actual usable HTTP URL and the same local one-time setup-code handoff as
-Docker. Loopback-only URLs are clearly labelled. No browser launch is attempted.
-Fresh native configuration uses `AUTH_COOKIE_SECURE=auto`: direct HTTP works;
-HTTPS through an allowlisted external proxy keeps Secure cookies. Native Uvicorn
-trusts only loopback; nginx ignores external forwarding unless the peer appears
-in the empty-by-default `ATLAS_TRUSTED_PROXIES` list. See
-[reverse-proxy configuration](reverse-proxy-examples.md#nativesystemd).
-The existing worker owns bounded generic discovery dispatch/recovery and fixed
-schedules, with PostgreSQL authoritative and Redis as disposable hints. Its
-filtered native environment excludes user/session authentication secrets.
-Only the web cache is writable by its hardened service.
+```text
+Atlas is ready.
 
-Local lost-code reset:
+Open Atlas in your browser:
+
+    http://192.168.1.50:3000
+
+Enter this one-time setup code:
+
+    <your one-time setup code>
+```
+
+Native also prints `Atlas installed successfully.` Use your actual address
+and keep the setup code private. The installer leaves browser setup to you.
+
+If the installer reports `127.0.0.1` or **local-only**, the address works only
+from the host. For LAN access, use the
+[bind address instructions](configuration.md#choose-the-lan-address-and-port).
+Use the printed address and port for the browser and API. The private API
+port 8000 should stay private. Keep initial HTTP setup on a trusted network,
+or [configure a trusted HTTPS proxy](reverse-proxy-examples.md).
+
+## 4. First-run browser experience
+
+1. Open the address printed by the installer. If needed, add `/setup` to it.
+2. Enter the terminal's one-time setup code and choose **Continue**. After
+   five failed attempts, wait 15 minutes before trying again. If your setup
+   authorization expires after 10 minutes, enter the code again.
+3. Choose **Set up a new Atlas**. Enter your name, email and a password of at
+   least 12 characters, then choose **Create administrator**. This creates
+   the global Master Administrator and, when absent, a first Customer and Site.
+   If you are moving an existing installation, choose **Restore existing Atlas
+   backup** and follow the [fresh restore steps](backup-restore.md#fresh-installation-restore).
+   After restore, use your existing account.
+4. Sign in. On the Dashboard, choose **Start guided setup** to build your
+   first Site or **Set up manually** to go straight to the Dashboard. Guided
+   setup offers **Homelab** and **Blank** starting points and can be opened
+   later by a Site manager.
+
+## 5. Check the installation
+
+Open `/api/health` at the same browser address. Expect `{"status":"ok"}`.
+Confirm you can sign in and see the Dashboard. In **System Settings → Updates**,
+confirm the Atlas version is 0.9.0 and the installation method matches your
+package. If using discovery, check the Runtime page before configuring a
+Connector. When ready, [set up your first Site](../user/guided-setup.md) and
+[create an encrypted backup](backup-restore.md#backup-in-the-ui).
+
+## Troubleshoot first run
+
+**Docker installation stopped after creating `.env`.** From the installed package
+directory, keep that file and resume with the same project. If you chose
+a custom env-file path, use it in place of `.env`:
+
+```bash
+docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --build --wait
+```
+
+If you installed with `--manual-only`, append `gateway api web worker postgres redis`
+to this command to start only the core stack.
+
+**Native installation stopped.** Check the services and API log. Keep the
+configuration, database and state for recovery. The installer will not
+overwrite or remove a partial installation.
+
+```bash
+systemctl status nginx atlas-api atlas-web atlas-worker
+sudo journalctl -u atlas-api -n 100 --no-pager
+```
+
+**Lost the setup code.** Once services are healthy, run the command for your
+method on the Atlas host. It prints a replacement once and invalidates any
+previous code and setup authorization. It only works before initialization.
+Use [account recovery](mfa.md) for an existing account.
+
+For Docker Compose, run from the active package directory using the existing
+env-file path and any overrides in use:
+
+```bash
+docker compose --env-file .env -f infra/docker/docker-compose.yml exec api \
+  python -m scripts.setup_code reset
+```
+
+For native/systemd:
 
 ```bash
 sudo -u atlas /opt/atlas/venv/bin/python \
   /opt/atlas/infra/install/manage.py setup-code reset
 ```
 
-The wrapper reads the protected file without shell evaluation. The same
-initialized refusal applies. Inspect lifecycle failures with
-`systemctl status nginx atlas-api atlas-web atlas-worker` and `journalctl -u atlas-api`.
-An interrupted fresh native install needs operator diagnosis of retained paths;
-the helper will not overwrite or remove them automatically.
-
-## Official artifact verifier dependency
-
-The API image and native installation/upgrade helper prepare the pinned GitHub
-attestation verifier at build/install time. No host GitHub CLI, login or startup
-download is needed. [Verifier deployment and rotation](attestation-verification.md)
-describes fixed paths, platform hashes, offline build inputs and fail-closed
-behavior. The execution runtime and discovery worker do not need the binary.
-Remote package eligibility is governed separately by the
-[official Catalogue policy](catalogue2.md).
-
-## First-run browser experience
-
-Open `/setup`, enter the terminal code, choose **Set up a new Atlas**, and enter
-name/email/password/confirmation. The code uses five four-character groups
-with 100 bits of entropy; hyphens/case are presentation only. Only Argon2
-verification material is stored. The raw code never enters browser storage,
-URLs, audit details, startup logs or API response bodies. Protect the terminal
-output as a temporary installation credential.
-
-Verification issues a separate ten-minute HttpOnly/SameSite=Lax setup cookie
-with the deployment's Secure policy. Five failures impose a database-backed
-fifteen-minute lockout. Creation uses the existing password policy and global
-Master Administrator role. A new installation also creates an initial Customer
-and Site when none exist. Account, assignment, context, audit and initialization
-commit together under a singleton row lock. Success clears the verifier and
-invalidates every setup authorization, then opens normal sign in. Alternatively,
-choose [encrypted fresh restore](backup-restore.md)
-with the same one-time setup authorization. Restore uses existing accounts and
-does not create a new administrator.
-
-After sign-in, the Dashboard can offer **Welcome to Atlas Impact** for the
-Customer and Site created by secure setup. Choose **Start guided setup** to
-open Environment, where you can select Homelab or Blank, or select **Set up
-manually** to continue on the Dashboard. Dismissal is personal and persists
-across sign-ins. Site managers can open Guided setup later. An existing
-installation keeps its ordinary Dashboard and any saved or completed setup.
-
-## Configuration classification
-
-| Category | Configuration |
-| --- | --- |
-| Required generated production secrets | `POSTGRES_PASSWORD`, `AUTH_SECRET_KEY`, `ATLAS_DATA_ENCRYPTION_KEY` |
-| Deployment/browser policy | Both installers generate `AUTH_COOKIE_SECURE=auto` (HTTP non-Secure, trusted HTTPS Secure); explicit `true`/`false` overrides preserved on upgrade; optional exact `CORS_ORIGINS` for deliberate split origins only |
-| Bundled ingress | `ATLAS_BIND_ADDRESS` (IPv4), `ATLAS_PORT` (1–65535, default 3000; native reserves 3001/8000), `ATLAS_TRUSTED_PROXIES` (empty by default; explicit external proxy IP/CIDR list) |
-| Artifact/install identity | `ATLAS_INSTALL_METHOD`, `ATLAS_BUILD_ID`; canonical version/channel in `apps/api/app/release.json` |
-| Standard internal defaults | DB/user `atlas`; Compose DB host `postgres`, Redis `redis://redis:6379/0`, browser API `/api` |
-| Optional API feature override | `ATLAS_ONBOARDING_PREVIEW`; omitted or case-insensitive `true` enables Guided setup. Any other value received by the API, including empty and whitespace-padded values, disables it. |
-| Advanced bootstrap overrides | `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `REDIS_URL`, `NEXT_PUBLIC_API_URL` as appropriate; custom URLs remain external |
-| Atlas System Settings | `auth.session_minutes`, labelled Session lifetime, integer 1–10080, default 480 |
-| Development only | `NEXT_ALLOWED_DEV_ORIGINS`, `.env.example` credentials and HTTP cookie setting |
-| Retired | `AUTH_SESSION_MINUTES`, `ATLAS_BOOTSTRAP_ADMIN_EMAIL/PASSWORD/NAME`, deprecated `ATLAS_ADMIN_*` |
-
-Compose derives the database connection safely using SQLAlchemy URL encoding;
-operators need not construct a URL. The supported native Redis service is local;
-the worker uses Redis dispatch hints and scans durable PostgreSQL intent when
-Redis is unavailable.
-The web service receives browser-public configuration only. Signing secrets stay
-outside PostgreSQL and are not a future TOTP/data-encryption key.
-
-For developer split ports and host access to Compose PostgreSQL/Redis add
-`-f infra/docker/docker-compose.dev.yml` after the base file. Developers may
-reach direct API on loopback port 8000 and direct web on loopback port 3001
-(the gateway keeps 3000), or run ordinary tests without any installer. For split
-ports, set the absolute API base and exact web CORS origin as documented.
-Never copy the development environment into a production deployment.
-
-## Upgrades and compatibility
-
-Use the [packaged upgrade guide](upgrades.md). Run `upgrade.py` from the **new
-verified release package**, preserve deployment configuration and make an
-encrypted backup before replacing application code. Do not use `git pull`,
-manually overwrite `/opt/atlas`, or rerun the fresh installer over an installation.
-
-Existing users and password hashes remain intact. An instance with existing
-users is initialized and cannot reopen first-run setup by deleting accounts.
-The singleton installation migration is `20261004_0025`; production startup
-applies migrations and managed definitions before serving. Local MFA additionally
-uses the independent data key described in [MFA configuration](mfa.md).
-
-Native installation targets Debian/Ubuntu hosts meeting the prerequisites above;
-the installer checks distribution identity and capabilities, not a blanket list
-of supported version numbers. Real Debian 13 testing used Python 3.13, Node 22,
-PostgreSQL 17 and Redis, including a Docker-created backup restored into native
-Atlas and a packaged native upgrade. These supplied results do not certify every
-distribution/version combination. Node 22+ may require a suitable upstream or
-system package because the distribution default may be older; prepare it safely
-before running Atlas. Do not use an unreviewed root `curl | bash` installer.
-
-## Stop or remove an installation
-
-For Docker, run from the active package root with the existing protected env-file:
-
-```bash
-docker compose --env-file .env -f infra/docker/docker-compose.yml down
-```
-
-This stops/removes containers while retaining named volumes. After an upgrade,
-use the recorded existing env-file path. Retain `postgres_data`, `atlas_state`
-and protected configuration for recovery. `down -v` destroys those volumes;
-use it only for deliberate data destruction after an independently verified backup.
-
-Native has no automated uninstall helper. Stop and disable the Atlas units when
-decommissioning, then deliberately review the Atlas-owned code, configuration,
-state, database/role, units and nginx files. Do not remove shared PostgreSQL,
-Redis or nginx or unrelated nginx sites as part of Atlas removal. Retain the
-encrypted backup and deployment configuration until recovery is no longer needed.
-
-## Guided setup
-
-Guided setup is enabled by default. To disable it in Docker, add
-`ATLAS_ONBOARDING_PREVIEW=false` to the installation's retained Compose
-environment file and recreate the API service using that file. On native
-systemd, add the same value to `/etc/atlas/atlas.env` and run
-`sudo systemctl restart atlas-api`. For direct execution, update the API
-process environment and restart it. Remove the override or set it to `true`
-to re-enable access to existing progress, drafts, completion and dismissals.
-
-For the full sequence from Environment through Showcase, see
-[Set up your first Site](../user/guided-setup.md). For authorized administrators,
-[Connector setup](connectors.md) covers activation and mapping before discovery.
+See [advanced deployment configuration](configuration.md) for bind addresses,
+proxy settings, Guided setup settings and stopping or removing an installation.

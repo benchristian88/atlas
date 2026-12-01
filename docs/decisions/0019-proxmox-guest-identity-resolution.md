@@ -338,7 +338,7 @@ committed evidence stays available for a deliberate refresh and retry.
    old processes stopped and verify the active API and worker build before
    restoring service. The new processes check the expected revision before
    serving or dispatching. Keep the signed Connector and Catalogue 2 artifacts
-   in place. [Upgrade contract](../deployment/upgrades.md), [architecture](../architecture/deployment-and-upgrades.md#recovery).
+   in place. [Migration reference](../deployment/legacy-schema-migrations.md#proxmox-guest-identity-migration-0033), [architecture](../architecture/deployment-and-upgrades.md#recovery).
 4. A failed transaction leaves the pre-upgrade schema usable with the matching
    build. Before any identity decision, a guarded downgrade can restore lifetime
    uniqueness and remove additive metadata after confirming no decision rows,
