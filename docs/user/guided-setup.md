@@ -1,6 +1,6 @@
 # Set up your first Site
 
-After [secure first run](../deployment/installation.md#first-run-browser-experience),
+After [secure first run](../deployment/installation.md#4-first-run-browser-experience),
 sign in and choose **Start guided setup** from the Dashboard. You can also
 choose **Set up manually** and return later. The first-install invitation is
 personal. Progress is shared by authorized managers of that Site. Existing

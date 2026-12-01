@@ -99,7 +99,7 @@ The cookie helper uses the ASGI request scheme and never inspects raw headers.
 
 `ATLAS_TRUSTED_PROXIES` is empty by default. Set the gateway allowlist to the
 actual external proxy source IP or a narrow CIDR (comma-separated, no spaces).
-Recreate the Docker gateway or run the [native ingress refresh helper](upgrades.md#nativesystemd-upgrade)
+Recreate the Docker gateway or run the [native ingress refresh helper](configuration.md#reverse-proxies-and-native-ingress)
 after editing it. Only a matching socket peer may supply an
 exact `http` or `https` in `X-Forwarded-Proto`; malformed/chained values and all
 untrusted forwarding indications use the gateway's own scheme. The gateway

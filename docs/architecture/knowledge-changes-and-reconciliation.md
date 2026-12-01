@@ -221,7 +221,7 @@ and reconciliation decisions. Lifecycle safety checks count both kinds of lineag
 Migration 0032 classifies only provable retained legacy lineage and refuses
 ambiguous or overwritten history, as well as conflicting retained scalar
 acceptances, before DDL. It never invents a source successor from later matching
-observations. See the [migration contract](../deployment/upgrades.md#reconciliation-integrity-migration-0032)
+observations. See the [migration contract](../deployment/legacy-schema-migrations.md#reconciliation-integrity-migration-0032)
 for conservative classification and downgrade limits. The database index follows the complete
 `predicate_cardinality` contract, including unknown scalar predicates, rather
 than only the eight initial keys. Object assertions, explicit multi-valued keys

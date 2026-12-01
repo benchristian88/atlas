@@ -185,6 +185,6 @@ review records do not recover a lost source edge. Keep the verified backup and
 reviewed repair procedure or restore a verified pre-loss backup. Do not clear
 links, delete evidence or choose a winning source to bypass refusal. Downgrade
 also refuses any lineage that cannot round-trip losslessly through the old single
-pointer, including dual lineage. See the [migration contract](../deployment/upgrades.md#reconciliation-integrity-migration-0032).
+pointer, including dual lineage. See the [migration contract](../deployment/legacy-schema-migrations.md#reconciliation-integrity-migration-0032).
 This is separate from the enrolled live instance's unsupported exact-build
 transition. No deployment or enrollment change is authorized by this guide.

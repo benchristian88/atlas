@@ -7,7 +7,7 @@ Atlas requires PostgreSQL 17 or later for the guided inventory transaction
 deadline. API startup, online migrations and restore check the actual database
 connection before schema operations. The reference Compose image uses PostgreSQL
 17 and refuses data directories from other majors. Use the operator-controlled
-[PostgreSQL 16 migration procedure](../deployment/upgrades.md#migrate-an-existing-postgresql-16-installation)
+[PostgreSQL 16 migration procedure](../deployment/database-upgrades.md#migrate-an-existing-postgresql-16-installation)
 before applying the Atlas upgrade to an older deployment.
 
 ## Configuration and installation boundary
