@@ -48,7 +48,7 @@ after editing `/etc/atlas/atlas.env`.
 Native requires an assigned, usable address and rejects wildcards and the
 private web/API ports 3001 and 8000. A fresh installation also checks the
 loopback runtime port 8091. The supported Debian/Ubuntu host check is based on
-distribution identity and capabilities. Debian 13 with Python 3.13, Node 22,
+distribution identity and capabilities. The earlier deployment with Debian 13, Python 3.13, Node 22,
 PostgreSQL 17 and Redis has been tested, including a Docker-created backup
 restored into native Atlas and a packaged native upgrade.
 
@@ -64,7 +64,7 @@ provisioning passes its credential through stdin.
 
 Only the nginx gateway is exposed to the browser. It preserves the `/api`
 prefix and serves the web app at the same origin. In Compose the application
-services, PostgreSQL, Redis and runtime have no published ports. Persistent
+services, PostgreSQL and runtime have no published ports. Persistent
 services use `unless-stopped`. Enable Docker at boot on the host or in your
 LXC. Intentionally stopped containers stay stopped until you start them again.
 The API retries database readiness with a bounded delay and applies schema
@@ -75,7 +75,7 @@ Atlas units use an unprivileged account, `WantedBy=multi-user.target`,
 `Restart=on-failure`, a 15-second retry delay and start-rate limits. The worker
 environment excludes user/session authentication secrets. Only the web cache
 is writable by the hardened web service. PostgreSQL keeps durable discovery
-dispatch state, and Redis provides disposable hints. See
+dispatch state for the worker to poll. See
 [local runtime operations](integration-runtime.md) for isolation and its durable,
 independently generated runtime control secret.
 
@@ -97,17 +97,15 @@ even if accounts are later deleted.
 | Deployment/browser policy | Both installers generate `AUTH_COOKIE_SECURE=auto` (HTTP non-Secure, trusted HTTPS Secure); explicit `true`/`false` overrides preserved on upgrade; optional exact `CORS_ORIGINS` for deliberate split origins only |
 | Bundled ingress | `ATLAS_BIND_ADDRESS` (IPv4), `ATLAS_PORT` (1–65535, default 3000; native reserves 3001/8000), `ATLAS_TRUSTED_PROXIES` (empty by default; explicit external proxy IP/CIDR list) |
 | Artifact/install identity | `ATLAS_INSTALL_METHOD`, `ATLAS_BUILD_ID`; canonical version/channel in `apps/api/app/release.json` |
-| Standard internal defaults | DB/user `atlas`; Compose DB host `postgres`, Redis `redis://redis:6379/0`, browser API `/api` |
+| Standard internal defaults | DB/user `atlas`; Compose DB host `postgres`, browser API `/api` |
 | Optional API feature override | `ATLAS_ONBOARDING_PREVIEW`; omitted or case-insensitive `true` enables Guided setup. Any other value received by the API, including empty and whitespace-padded values, disables it. |
-| Advanced bootstrap overrides | `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `REDIS_URL`, `NEXT_PUBLIC_API_URL` as appropriate; custom URLs remain external |
+| Advanced bootstrap overrides | `DATABASE_URL`, `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, `NEXT_PUBLIC_API_URL` as appropriate; custom URLs remain external |
 | Atlas System Settings | `auth.session_minutes`, labelled Session lifetime, integer 1–10080, default 480 |
 | Development only | `NEXT_ALLOWED_DEV_ORIGINS`, `.env.example` credentials and HTTP cookie setting |
 | Retired | `AUTH_SESSION_MINUTES`, `ATLAS_BOOTSTRAP_ADMIN_EMAIL/PASSWORD/NAME`, deprecated `ATLAS_ADMIN_*` |
 
 Compose derives the database connection safely using SQLAlchemy URL encoding;
-operators need not construct a URL. The supported native Redis service is local;
-the worker uses Redis dispatch hints and scans durable PostgreSQL intent when
-Redis is unavailable.
+operators need not construct a URL. Existing `REDIS_URL` entries are ignored. Keep the protected original file for rollback.
 The web service receives browser-public configuration only. Signing secrets stay
 outside PostgreSQL and are not a future TOTP/data-encryption key.
 

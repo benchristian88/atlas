@@ -1,8 +1,8 @@
 # Deployment, upgrade, and rollback
 
 Atlas's reference deployment is Docker Compose with a lightweight nginx ingress
-gateway and separate web, API, worker, PostgreSQL, and Redis services. PostgreSQL is the system of record. Redis data
-is operational and may be recreated; the PostgreSQL volume must be backed up.
+gateway and separate web, API, worker and PostgreSQL services. PostgreSQL is the system of record.
+Use the [encrypted backup procedure](../deployment/backup-restore.md) to protect that state.
 Atlas requires PostgreSQL 17 or later for the guided inventory transaction
 deadline. API startup, online migrations and restore check the actual database
 connection before schema operations. The reference Compose image uses PostgreSQL
@@ -20,7 +20,7 @@ commands and native prerequisites.
 
 Production configuration is generated with exclusive creation and restrictive
 permissions; installers never overwrite an existing file. Database credentials,
-Redis connectivity, `AUTH_SECRET_KEY`, `ATLAS_DATA_ENCRYPTION_KEY`, cookie/CORS policy and installation/build
+`AUTH_SECRET_KEY`, `ATLAS_DATA_ENCRYPTION_KEY`, cookie/CORS policy and installation/build
 identity are deployment configuration. Session lifetime is managed in Atlas
 System Settings. `.env.example` is development-only. Neither bootstrap admin
 credential group is read anymore.
@@ -52,7 +52,7 @@ readiness retries, `alembic upgrade head`, and protected definition seeding;
 it never generates/logs a raw setup code or creates environment users.
 All six services use `unless-stopped`. Only gateway port 80 is published at
 `ATLAS_BIND_ADDRESS:ATLAS_PORT` (installer-detected default-route IPv4, port
-3000; safe loopback fallback). API/web/database/cache remain internal. The
+3000; safe loopback fallback). API/web/database remain internal. The
 gateway preserves `/api`, Host including port, and sanitized forwarding headers.
 Its empty-by-default `ATLAS_TRUSTED_PROXIES` allowlist accepts original HTTPS
 only from explicitly trusted proxy peers. Docker API Uvicorn trusts internal
@@ -84,7 +84,7 @@ docker compose --env-file .env -f infra/docker/docker-compose.yml down
 ```
 
 > **Data-loss warning:** `docker compose down -v` deletes the named PostgreSQL
-> and Redis volumes. It destroys Atlas data and is appropriate only for an
+> and other project volumes. It destroys Atlas data and is appropriate only for an
 > intentional disposable reset after a verified backup.
 
 ## Package upgrades

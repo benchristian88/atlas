@@ -21,12 +21,11 @@ hashes, assignments, settings, audit history and installation state.
 | Integration credentials | `integration_secrets.encrypted_fields` stores only per-field AES-GCM ciphertext/nonces. The existing data key and versioned Customer/Site/Integration/field/revision AAD are used. The registered I2 adapter authenticates and rewraps all revisions with fresh nonces in the existing restore transaction. |
 | MFA | `user_mfa.secret_ciphertext` and `pending_ciphertext` use the independent application key, with their nonce/version fields. Both are authenticated and rewrapped. Recovery verifiers are one-way hashes, not encrypted fields. |
 | Other application crypto | Repository search found no other fields using the application data key. Plugin configuration references deployment-owned credentials; vendor secrets are not silently promoted to accepted knowledge. |
-| Redis / Compose `redis_data` | No current application cache/job/session authority or executed queue was found. Not backed up; the target's dedicated logical Redis DB is flushed after restore/rollback. |
-| Worker | Idle readiness/sleep loop, no mutation or job execution framework. It checks the maintenance marker; no queue was invented. |
+| Worker | Discovery polling observes the maintenance marker and shared request lock. |
 | Native files / web assets | `/etc/atlas/atlas.env` is target-local deployment configuration; `/opt/atlas` binaries, bundled static assets and Next caches are rebuildable. Not portable backup components. |
 | Backup/restore state directory / Compose `atlas_state` | Protected staging, job metadata and maintenance/recovery coordination only. Not canonical operational knowledge and not imported from the source. |
 
-The archive deliberately excludes database passwords/URLs, Redis URLs,
+The archive deliberately excludes database passwords/URLs,
 `AUTH_SECRET_KEY`, bind address/port, hostnames/CORS, `.env` contents, TLS/proxy
 configuration, setup-code plaintext, Docker host state and systemd paths.
 Normal System Settings are portable database application state.
@@ -125,7 +124,7 @@ apply. Setup restore requires the valid one-time setup cookie/generation.
 
 The current worker has no safe job framework. One bounded API-process executor
 per installation runs generation/preflight/restore; no passphrase is serialized
-into PostgreSQL, Redis, environment files or a queue. States include requested,
+into PostgreSQL, environment files or a queue. States include requested,
 uploading, preparing, ready, restoring, complete, failed and expired. Locks
 serialize UI and local jobs. Pending upload authorization expires after ten
 minutes; encrypted downloads after fifteen minutes, with one download claim.
@@ -153,7 +152,7 @@ and the Asset-icon background mutation,
 and serialize restore/local operations. The durable maintenance marker is
 written before a bounded 60-second drain wait. Normal reads/writes, login and
 setup mutations then return no-store 503 with a maintenance message; health and
-scoped restore progress remain available. The idle worker performs no writes.
+scoped restore progress remain available. The worker holds the same shared lock during discovery operations.
 Future worker handlers must hold this same normal-operation guard. Backup/restore supports
 one API process/runtime per installation; replicas with independent state paths
 are unsupported. Maintenance files are not stored in the replaced database.
@@ -191,7 +190,7 @@ access. The repair, its system audit marker and `restore.completed` commit in
 the same transaction. An archive with the marker skips the repair. A repair
 failure follows the existing rollback or local recovery path.
 
-Redis is flushed before normal operation resumes. On failure after replacement,
+On failure after replacement,
 the original database is restored from the protected rollback archive, validated
 and audited. Safe rollback clears maintenance. Failed rollback or a crash in
 replacement remains fail-closed, retains only encrypted recovery and requires

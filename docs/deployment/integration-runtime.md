@@ -82,7 +82,7 @@ Docker attaches `runtime` to two dedicated bridge networks:
 - `runtime_private` has `internal: true` and carries authenticated API-to-runtime
   control and runtime-to-API callback traffic. API, worker and runtime join it.
 - `runtime_source` is a normal outbound-routing bridge (`internal: false`) for
-  reaching source infrastructure. Only runtime joins it; PostgreSQL, Redis,
+  reaching source infrastructure. Only runtime joins it; PostgreSQL,
   gateway, web, worker and API do not join it.
 
 The source bridge supplies the outbound gateway that an internal-only runtime
@@ -93,7 +93,7 @@ read-only root filesystem and read-only control/store mounts, drops all Linux
 capabilities and uses `no-new-privileges`. It has no host networking, privileged
 mode, `NET_ADMIN`, Docker socket or broad host mount.
 
-The runtime receives no PostgreSQL, Redis or user/session credentials. Source
+The runtime receives no PostgreSQL or user/session credentials. Source
 credentials arrive only for a bounded probe or discovery job through authenticated
 private control transport and are removed after execution. A networkless one-shot provisioner creates a random 384-bit control
 credential in the durable `runtime_control` volume. API and runtime mount that

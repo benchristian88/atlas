@@ -13,9 +13,7 @@ flowchart LR
     Gateway -->|pages| Web[Next.js web UI]
     Gateway -->|/api| API[FastAPI]
     API --> DB[(PostgreSQL)]
-    API --> Redis[(Redis hints)]
-    Redis --> Worker[Discovery worker]
-    Worker --> DB
+    Worker[Discovery worker] -->|bounded polling| DB
     API -->|private control| Runtime[Isolated Ansible runtime]
     Worker -->|private control| Runtime
     Runtime -->|run-scoped callbacks| API
@@ -30,8 +28,8 @@ or native services use the same application and data model.
 | nginx and Next.js | The gateway routes browser requests and preserves the API prefix. Next.js renders the authenticated workspace, forms and operational views. Browser state and navigation have no authorization authority. |
 | FastAPI | Validates sessions, permissions and target scope. Owns the public API, setup, canonical writes, reconciliation, graph projection and bounded analysis. |
 | PostgreSQL | Stores users, grants, inventory, Services, evidence, decisions, run intent, package and Catalogue state, workflow progress and audit. Alembic manages the schema. |
-| Discovery worker and Redis | The worker schedules, dispatches and recovers discovery from durable PostgreSQL state. Redis provides disposable work hints. Pending intent and run history survive loss of Redis. |
-| Isolated Ansible runtime | Executes a verified, compatible Connector in a bounded per-run workspace. Uses private authenticated control and short-lived run ingestion authority. It has no database, Redis or browser-session credentials. |
+| Discovery worker | The worker schedules, dispatches and recovers discovery from durable PostgreSQL state. |
+| Isolated Ansible runtime | Executes a verified, compatible Connector in a bounded per-run workspace. Uses private authenticated control and short-lived run ingestion authority. It has no database or browser-session credentials. |
 
 See [single-origin deployment](../deployment/single-origin.md),
 [deployment and upgrades](deployment-and-upgrades.md) and

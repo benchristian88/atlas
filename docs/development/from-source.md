@@ -7,7 +7,7 @@ This workflow is for local development. Production operators use
 
 - `apps/api`: FastAPI, PostgreSQL models/migrations, domain services and tests.
 - `apps/web`: Next.js UI, shared components, Node tests and browser checks.
-- `apps/worker`: limited worker placeholder.
+- `apps/worker`: discovery scheduler, dispatcher and recovery loop.
 - `plugins/sdk` and `plugins/proxmox`: vendor-neutral contracts and tested adapter.
 - `infra`: deployment, release and CI tooling.
 - `docs`: operator guides, architecture and product reference; dated records in history.
@@ -47,12 +47,12 @@ CORS_ORIGINS=http://localhost:3001
 ```
 
 That override publishes direct web on loopback 3001, API on 8000 and local
-database/cache ports. Keep it out of production. See
+database port. Keep it out of production. See
 [single-origin routing](../deployment/single-origin.md) for cookie/proxy behaviour.
 
 ## Direct processes and checks
 
-Direct development needs Python 3.12+, Node 22+, PostgreSQL 17 or later and Redis.
+Direct development needs Python 3.12+, Node 22+ and PostgreSQL 17 or later.
 Use Python 3.12 or 3.13 for the approved connector runtime. Use a virtual
 environment and the hash-locked API requirements.
 Install the release-pinned canonical SDK from the repository root before the API

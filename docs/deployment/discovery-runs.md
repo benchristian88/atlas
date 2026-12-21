@@ -84,8 +84,8 @@ remains outside the existing Asset lifecycle.
 
 ## Recovery and deployment
 
-PostgreSQL retains runs, receipts and schedule intent. Redis is a disposable hint
-queue; loss of Redis does not lose intent/history. Worker restart scans pending
+PostgreSQL retains runs, receipts and schedule intent. The worker waits five seconds
+between passes. Worker restart scans pending
 runs and queries existing runtime jobs by run identity. Runtime restart makes
 interrupted jobs fail safely; it cleans owned abandoned private workspaces.
 Success without an accepted completion fails as missing completion. Pending

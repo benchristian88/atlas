@@ -42,6 +42,8 @@ remain understandable after the original implementation discussion is gone.
 
 - [0019 — Resolve Proxmox guest identity reviews with retained source bindings](0019-proxmox-guest-identity-resolution.md) — **Proposed**, with a local operator workflow pending independent review.
 
+- [0020 — PostgreSQL discovery polling without Redis](0020-postgresql-dispatch.md) — **Proposed** for the L3.2A experiment only.
+
 ## ADR maintenance
 
 The [Proxmox guest identity handoff](../architecture/proxmox-guest-identity-containment.md#pass-1-design-handoff)

@@ -56,7 +56,7 @@ Docker exposes no host/public runtime port. API, worker and runtime use the dedi
 `runtime_private` bridge with `internal: true` for authenticated control traffic.
 Runtime also joins `runtime_source`, a dedicated non-internal bridge with normal
 outbound routing to source infrastructure. No other Atlas service joins
-`runtime_source`; PostgreSQL, Redis, gateway, web, worker and API retain their
+`runtime_source`; PostgreSQL, gateway, web, worker and API retain their
 existing networks. Source egress does not authorize control requests or create a
 host/LAN runtime endpoint. Retain the read-only root filesystem, read-only
 control/store mounts, dropped capabilities and `no-new-privileges`; do not use

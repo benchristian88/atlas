@@ -93,11 +93,7 @@ non-superuser/non-createdb/non-createrole role. Domain, setup, MFA and the
 separate backup source and target databases are migrated. Ten migration-test
 databases remain empty. The provisioner supplies all existing
 `ATLAS_TEST_*` database variables and waits for authenticated readiness.
-Each runner also has its own `redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` service with a
-`redis-cli ping` healthcheck. Proxmox identity tests use logical database
-`1` and other Redis-backed tests use logical database `0`. A restore
-`FLUSHDB` stays inside its job's Redis instance. Both services publish on
-runner loopback and each shard executes ordinary pytest under the runner
+PostgreSQL publishes on runner loopback and each shard executes ordinary pytest under the runner
 user in a single process. Each ordinary job also verifies one Alembic head
 and compiles the Python sources.
 
@@ -121,7 +117,7 @@ non-createrole owner and migrated database. Only the additional non-secret
 Bootstrap credentials are removed from the test process environment before pytest;
 tests and their children receive only the restricted database URL. Each database
 fixture also migrates and drops its own schema, preserving independent-session,
-database-lock, real process restart and runtime admission coverage. Redis, nginx
+database-lock, real process restart and runtime admission coverage. nginx
 and a separate Ansible installation are unnecessary for these three suites.
 The test container drops all capabilities except SETUID/SETGID for the actual
 application-UID child and enables `no-new-privileges`. A successful pytest exit
@@ -155,7 +151,7 @@ helper or artifact upload. Only pip's download cache and npm's lockfile-keyed
 cache are retained. Credentials, database state, backup archives and generated
 configuration are never cached or uploaded. Temporary protected configuration
 and the PostgreSQL container/volume are removed by `always()` cleanup steps;
-GitHub discards the runner and Redis service after the job.
+GitHub discards the runner after the job.
 
 The shared Release & Deployment Integrity job calls
 `infra/ci/release-critical.sh` from `apps/api` with the SDK and Proxmox
@@ -378,7 +374,7 @@ global API authorization). The latter uses the existing disposable
 Live GitHub acceptance is an explicit operator script, excluded from ordinary CI:
 see [sequence-one catalogue validation](../history/integrations/catalogue-sequence-one-live-acceptance.md#validation-and-next-increments).
 
-Use Python 3.12, Node 22, PostgreSQL **17** server/client tools, Redis 7 and nginx
+Use Python 3.12, Node 22, PostgreSQL **17** server/client tools and nginx
 1.28 or newer. Install regression dependencies without editable plugin installs
 (tracked egg-info must remain clean for committed package construction):
 
@@ -409,16 +405,11 @@ docker run --detach --name atlas-ci-postgres \
   --env-file "$ATLAS_CI_WORK/postgres.env" \
   --env POSTGRES_USER=atlas_ci_bootstrap --env POSTGRES_DB=postgres \
   --publish 127.0.0.1:5432:5432 postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
-docker run --detach --name atlas-ci-redis \
-  --publish 127.0.0.1:6379:6379 redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
 python infra/ci/prepare-postgres.py --config "$ATLAS_CI_WORK/postgres.env" \
   --env-file "$ATLAS_CI_WORK/backend.env"
 set -a
 source "$ATLAS_CI_WORK/backend.env"
 set +a
-export ATLAS_TEST_H3_REDIS_URL=redis://127.0.0.1:6379/0
-export ATLAS_TEST_CP2_REDIS_URL=redis://127.0.0.1:6379/1
-export REDIS_URL="$ATLAS_TEST_H3_REDIS_URL"
 # Set ATLAS_TEST_NGINX if the compatible test binary is outside PATH.
 ```
 
@@ -429,7 +420,7 @@ nginx environment value to the local shell. It changes only apt sources/client
 packages on the host and builds test nginx in temporary storage.
 
 From `apps/api`, run the exact CI shard command once per freshly provisioned
-PostgreSQL/Redis pair. Use separate runner VMs or other isolated Linux
+PostgreSQL instance. Use separate runner VMs or other isolated Linux
 environments when running shards concurrently. Use a Git checkout for the
 packaging tests and a reaping init process when running pytest in a container.
 The live runtime tests verify that cancelled descendants are reaped.
@@ -527,7 +518,7 @@ After backend checks, remove only the disposable containers and their temporary
 files, and close the shell containing the test environment:
 
 ```bash
-docker rm --force --volumes atlas-ci-postgres atlas-ci-redis
+docker rm --force --volumes atlas-ci-postgres
 rm -rf "$ATLAS_CI_WORK"
 ```
 

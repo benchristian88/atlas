@@ -17,8 +17,8 @@ source installation's onboarding identity, shared Site progress, drafts,
 catalogue receipts, completion history and personal dismissals. A fresh host
 with a restored database uses that database's existing setup state.
 
-It does not contain application binaries/images, source `.env`, database or
-Redis credentials, authentication signing key, bind/network/host settings,
+It does not contain application binaries/images, source `.env`, database
+credentials, authentication signing key, bind/network/host settings,
 certificates or proxy configuration. It is not a VM/container snapshot. Keep the
 matching supported Atlas release available separately. A raw PostgreSQL dump is
 still insufficient to move encrypted MFA or Integration credentials to a different data key.
@@ -84,7 +84,7 @@ the download URL. Browser progress does not reveal internal encryption material.
    Its existing authenticator and valid recovery codes still work. Wait for a
    new authenticator code after restore; the current time step is retired.
 
-The target keeps its database password/URL, Redis URL, signing/data keys, bind
+The target keeps its database password/URL, signing/data keys, bind
 address/port, host/proxy configuration and installation method. Application
 settings stored in PostgreSQL are restored. MFA seeds and Integration credentials
 are authenticated and rewrapped in one transaction to the
@@ -184,8 +184,8 @@ docker compose --env-file .env -f infra/docker/docker-compose.yml run --rm \
 ```
 
 The recover command decrypts the retained local rollback archive with the
-target's existing data key, restores/validates the original database, clears
-stale Redis and releases maintenance only after success. No user backup
+target's existing data key, restores/validates the original database
+and releases maintenance only after success. No user backup
 passphrase is needed for this **local rollback recovery**. It is not a portable
 backup bypass. Do not delete the maintenance marker to force service open.
 If the local encrypted rollback is unavailable, keep Atlas closed and use a
@@ -197,7 +197,7 @@ and reuses the restore/rewrap service; failure leaves maintenance in place.
 ## Native/systemd support
 
 Native prerequisites include PostgreSQL server/client 17 or later with matching
-`pg_dump`/`pg_restore`, Redis and the existing Python/Node requirements. The API
+`pg_dump`/`pg_restore`, and the existing Python/Node requirements. The API
 unit adds `StateDirectory=atlas`, mode 0700, and `/var/lib/atlas`; it retains the
 atlas service account, `/etc/atlas/atlas.env`, PrivateTmp, NoNewPrivileges,
 ProtectSystem/ProtectHome and restart policy. The worker sees the same marker.

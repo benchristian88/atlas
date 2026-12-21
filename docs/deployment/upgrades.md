@@ -9,6 +9,15 @@ database schema migrations when the new API starts. You do not need to run
 individual migrations. A [PostgreSQL major-version upgrade](database-upgrades.md)
 is a separate procedure.
 
+## Experimental branch only
+
+Use [ADR 0020](../decisions/0020-postgresql-dispatch.md) for the isolated
+upgrade and rollback procedure. Keep the original protected configuration,
+including any `REDIS_URL`, and all volumes. An orphaned Redis container may
+continue running. Do not select orphan cleanup or volume removal. Leave native
+packages and services alone. Any later retirement requires separate operator
+review of shared users and rollback needs.
+
 ## Before every upgrade
 
 If you run a development build or an enrolled acceptance instance, read the
@@ -76,7 +85,7 @@ For native/systemd, extract outside `/opt/atlas`.
 
 The helper builds the new images before stopping the old gateway, web, worker
 and API. It then starts the matching stack and waits for health. It keeps
-existing database, Redis, protected state and runtime volumes, credentials,
+existing database, protected state and runtime volumes, credentials,
 ingress and cookie settings. It adds any missing runtime settings to the
 env-file after the checks pass and preserves file permissions. The gateway uses
 the new package's configuration.
@@ -103,7 +112,7 @@ control secret at `/etc/atlas-runtime/control.secret` and the Connector store at
 `/var/lib/atlas-connectors`. It adds missing runtime settings as needed. It
 stops the writers, updates managed files and dependencies in `/opt/atlas`
 using the installed virtual environments, updates service units and checks
-health through nginx. It preserves existing PostgreSQL and Redis services.
+health through nginx. It leaves PostgreSQL and any legacy Redis service in place.
 It installs distribution nginx if needed and validates the Atlas site without
 stopping other sites or replacing their configuration.
 

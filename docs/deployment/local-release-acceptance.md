@@ -22,7 +22,8 @@ environment and override selectors. Do not assume isolation from
 
 1. The LXC is the intended dedicated test deployment, with no production services.
 2. Database URL, PostgreSQL cluster/database and data volume are independent.
-3. Redis endpoint, volume, queue consumers and schedules are independent.
+3. For the existing signed `redis` check, verify that any legacy endpoint,
+   volume and consumers are absent or isolated from production. Check schedules separately.
 4. Runtime endpoint, control volume, source network and worker are test-only.
 5. Encryption, authentication, control and source credentials belong to the test
    instance. Do not copy production credentials into the test instance.
@@ -58,7 +59,7 @@ dcl=(docker compose --env-file .env -f infra/docker/docker-compose.yml -f infra/
 "${dcl[@]}" build api worker runtime release-operator
 ```
 
-1. Start/retain the test instance's existing PostgreSQL, Redis and runtime-control
+1. Start/retain the test instance's existing PostgreSQL and runtime-control
    infrastructure using its normal procedure. Keep API/worker/runtime stopped
    during first enrollment. The normal `runtime-init` and `connector-bootstrap`
    services keep using the **original** store; they must never chown the new local

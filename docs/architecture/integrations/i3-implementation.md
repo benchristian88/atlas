@@ -22,8 +22,8 @@ also protects executable ownership until terminal cleanup settles. Legacy runs
 retain their existing fields and behavior.
 
 API and scheduler serialize through the existing Connector advisory lock and
-Integration row lock. Redis carries bounded disposable dispatch hints; each
-worker also scans durable pending/recovery intent. Queue loss cannot lose history.
+Integration row lock. Each worker scans durable pending and recovery intent
+on startup and waits five seconds between completed passes.
 Pending dispatch expires after 15 minutes. Runtime availability/capacity retries
 use three attempts with exponential delay; deterministic configuration/source
 errors pause scheduling until corrected. Missed schedule ticks coalesce into one

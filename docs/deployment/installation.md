@@ -1,7 +1,9 @@
 # Install Atlas Impact
 
+> This branch describes an isolated [experiment](../decisions/0020-postgresql-dispatch.md). For published packages use the matching release documentation, including its Redis prerequisites.
+
 Install Atlas Impact 0.9.0 beta from the [official v0.9.0 release](https://github.com/benchristian88/atlas/releases/tag/v0.9.0).
-Choose Docker Compose if you want the package to provide PostgreSQL and Redis.
+Choose Docker Compose if you want the package to provide PostgreSQL.
 Choose native/systemd if you want to run Atlas as Linux services and manage
 those dependencies yourself. See the [release notes](../releases/0.9.0-beta.md)
 for compatibility. For an existing installation, use the [upgrade guide](upgrades.md).
@@ -23,7 +25,7 @@ is your responsibility. Install or confirm that `curl`, `awk`, `sha256sum` and
 `tar` are available.
 
 Atlas builds the application images and starts the containers for PostgreSQL 17,
-Redis, the web gateway, API, web app and worker.
+the web gateway, API, web app and worker.
 
 ### Native/systemd
 
@@ -38,19 +40,19 @@ before running Atlas:
 - PostgreSQL 17 or newer, with matching `psql`, `pg_dump` and `pg_restore`.
   Fresh installation uses local PostgreSQL on port 5432. Allow local peer
   administration by the OS user `postgres` and password authentication for Atlas.
-- Redis and the standard account tools `runuser`, `useradd`, `groupadd` and
+- The standard account tools `runuser`, `useradd`, `groupadd` and
   `usermod`.
 - `curl`, `awk`, `sha256sum` and `tar`. Install `iproute2` for LAN address
   detection.
 
-Start both database and cache services before installing, then check them:
+Start PostgreSQL before installing and check its status.
 
 ```bash
-sudo systemctl start postgresql.service redis-server.service
-systemctl is-active postgresql.service redis-server.service
+sudo systemctl start postgresql.service
+systemctl is-active postgresql.service
 ```
 
-Both should report `active`. Atlas creates its own database and role, installs
+The service should report `active`. Atlas creates its own database and role, installs
 the application dependencies, builds the web app and enables the Atlas
 systemd services.
 
@@ -203,7 +205,7 @@ a custom env-file path, use it in place of `.env`:
 docker compose --env-file .env -f infra/docker/docker-compose.yml up -d --build --wait
 ```
 
-If you installed with `--manual-only`, append `gateway api web worker postgres redis`
+If you installed with `--manual-only`, append `gateway api web worker postgres`
 to this command to start only the core stack.
 
 **Native installation stopped.** Check the services and API log. Keep the

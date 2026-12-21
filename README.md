@@ -8,6 +8,8 @@
 
 **Understand what keeps your services running.**
 
+> Experimental branch only. [ADR 0020](docs/decisions/0020-postgresql-dispatch.md) describes the proposed Redis removal. Published releases retain their original prerequisites.
+
 Atlas Impact is a self-hosted operational knowledge platform for homelab
 operators and small IT teams. It connects the things you run to the
 capabilities they provide and the work those capabilities make possible.
@@ -61,8 +63,8 @@ Choose how to run Atlas on your Linux host:
 
 | Installation | What you provide |
 | --- | --- |
-| [Docker Compose](docs/deployment/installation.md#docker-compose) | Docker Engine and Compose v2. Atlas runs PostgreSQL 17 and Redis in containers. |
-| [Native/systemd](docs/deployment/installation.md#nativesystemd) | A Debian or Ubuntu systemd host with Python, Node.js, PostgreSQL 17 or later, and Redis. |
+| [Docker Compose](docs/deployment/installation.md#docker-compose) | Docker Engine and Compose v2. Atlas runs PostgreSQL 17 in a container. |
+| [Native/systemd](docs/deployment/installation.md#nativesystemd) | A Debian or Ubuntu systemd host with Python, Node.js, PostgreSQL 17 or later. |
 
 The [installation guide](docs/deployment/installation.md) takes you from download
 through first browser sign-in. Use the

@@ -13,7 +13,7 @@ and object-context checks before querying or mutating PostgreSQL.
 
 PostgreSQL is the durable authority for users, roles, permissions, assignments,
 inventory ownership, managed types, custom fields, session versions, and audit
-events. Redis and the worker do not grant user access. Discovery and background
+events. The worker does not grant user access. Discovery and background
 jobs must carry a trusted actor/service identity and customer/site context before
 they can write scoped records.
 
