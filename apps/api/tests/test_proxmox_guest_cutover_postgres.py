@@ -475,12 +475,10 @@ def test_replacement_absence_requires_real_attributed_complete_baseline(cases):
             assert not db.get(DiscoveryRun, run.id).summary.get("no_longer_observed_count")
 
 
-@pytest.mark.skipif(not os.getenv("ATLAS_TEST_CP2_REDIS_URL"), reason="requires an isolated disposable Redis instance")
 def test_queued_admission_and_retry_keep_the_admitted_epoch(cases, monkeypatch):
     case = slot(cases(), 841)
     prior = case.seed()
     hold = hold_after_retirement(case, prior)
-    monkeypatch.setenv("REDIS_URL", os.environ["ATLAS_TEST_CP2_REDIS_URL"])
     record = SimpleNamespace(connector_id="proxmox", version=case.integration.connector_version,
         bundle_digest=case.integration.connector_digest, verification_evidence={})
 
@@ -505,11 +503,8 @@ def test_queued_admission_and_retry_keep_the_admitted_epoch(cases, monkeypatch):
             return run.id
 
     pending = admit(0)
-    assert orchestration.enqueue(pending)
     with case.session() as db, db.begin():
         decision_fixture(db, case, prior, hold, "replace")
-    with orchestration.redis_client() as redis:
-        assert redis.lpop(orchestration.QUEUE) == str(pending)
     with case.session() as db:
         asyncio.run(orchestration.dispatch(db, pending))
     with case.session() as db:

@@ -380,6 +380,7 @@ def test_native_worker_filtered_environment_preserves_installation_secrets(tmp_p
     values.update(REDIS_URL="redis://127.0.0.1:6379/0", ATLAS_INSTALL_METHOD="systemd")
     native.configure_worker(values, configuration)
     content = (tmp_path/"worker.env").read_text()
+    assert "REDIS_URL" not in content
     assert values["AUTH_SECRET_KEY"] not in content and "AUTH_SECRET_KEY" not in content
     assert values["ATLAS_DATA_ENCRYPTION_KEY"] in content and values["POSTGRES_PASSWORD"] in content
     assert (tmp_path/"worker.env").stat().st_mode & 0o777 == 0o600

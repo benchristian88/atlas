@@ -100,14 +100,14 @@ def preflight(*, fresh=True, values=None, runtime_enabled=True):
         except (OSError, subprocess.SubprocessError):
             errors.append("npm could not run; check the host Node.js/npm installation.")
     if available["systemctl"]:
-        for unit in ("postgresql.service", "redis-server.service"):
-            try:
-                if probe(["systemctl", "cat", unit]).returncode:
-                    errors.append(f"Required service is missing: {unit}; install the host distribution package.")
-                elif probe(["systemctl", "is-active", "--quiet", unit]).returncode:
-                    errors.append(f"Start {unit} before installation/preflight.")
-            except (OSError, subprocess.SubprocessError):
-                errors.append(f"Cannot inspect required service: {unit}; check systemd.")
+        unit = "postgresql.service"
+        try:
+            if probe(["systemctl", "cat", unit]).returncode:
+                errors.append(f"Required service is missing: {unit}; install the host distribution package.")
+            elif probe(["systemctl", "is-active", "--quiet", unit]).returncode:
+                errors.append(f"Start {unit} before installation/preflight.")
+        except (OSError, subprocess.SubprocessError):
+            errors.append(f"Cannot inspect required service: {unit}; check systemd.")
     try:
         native_ingress.safe_path(STATE.parent)
         if STATE.is_symlink():
@@ -287,7 +287,7 @@ def configure_worker(values, configuration=None):
     if any(parent.is_symlink() for parent in (path, *path.parents)):
         raise ValueError("Worker configuration must not be a symlink")
     allowed = {"DATABASE_URL", "POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD",
-        "REDIS_URL", "ATLAS_DATA_ENCRYPTION_KEY", "ATLAS_INSTALL_METHOD", "ATLAS_RUNTIME_ENABLED", "ATLAS_RUNTIME_URL",
+        "ATLAS_DATA_ENCRYPTION_KEY", "ATLAS_INSTALL_METHOD", "ATLAS_RUNTIME_ENABLED", "ATLAS_RUNTIME_URL",
         "ATLAS_RUNTIME_CONTROL_SECRET_FILE", "ATLAS_CONNECTOR_STORE_PATH", "ATLAS_RUNTIME_BASELINE_FILE"}
     if any(not isinstance(values[name], str) or any(character in values[name] for character in "\n\r\x00") for name in allowed & values.keys()):
         raise ValueError("Invalid worker environment value")
@@ -370,7 +370,7 @@ def install(ingress, needs_nginx, *, runtime_enabled=True):
                         ignore=shutil.ignore_patterns("node_modules", ".next", ".venv", "__pycache__", ".env", ".env.*"))
     build_application(account)
     python = str(DESTINATION / "venv/bin/python")
-    run(["systemctl", "enable", "--now", "postgresql.service", "redis-server.service"])
+    run(["systemctl", "enable", "--now", "postgresql.service"])
     values = dict(line.split("=", 1) for line in CONFIGURATION.read_text().splitlines() if line and not line.startswith("#"))
     configure_worker(values)
     # Peer-authenticated local provisioning. Password is passed on stdin,

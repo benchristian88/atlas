@@ -290,7 +290,6 @@ def test_real_restore_separates_pending_approvals_from_historical_receipts(
 
     monkeypatch.setenv("ATLAS_DATA_ENCRYPTION_KEY", secrets.token_hex(32))
     monkeypatch.setenv("ATLAS_INSTALL_METHOD", "development")
-    monkeypatch.setenv("REDIS_URL", "")
     service = backups.BackupService(engine)
     passphrase = secrets.token_urlsafe(28)
 

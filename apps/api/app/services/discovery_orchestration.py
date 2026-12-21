@@ -1,7 +1,6 @@
-"""PostgreSQL-owned discovery intent; Redis carries disposable dispatch hints."""
+"""PostgreSQL-owned discovery intent."""
 from datetime import datetime, timedelta, timezone
 import logging
-import os
 import uuid
 
 from anyio import from_thread
@@ -20,7 +19,6 @@ from app.services import discovery_tokens, discovery_diagnostics
 
 logger = logging.getLogger("atlas.discovery")
 SCHEDULES = {"manual": None, "hourly": 3600, "6_hours": 21600, "12_hours": 43200, "daily": 86400, "weekly": 604800}
-QUEUE = "atlas:discovery:dispatch:v1"
 MAX_ATTEMPTS = 3
 JOB_SECONDS = 600
 REQUIRED_OPERATIONS = {"run_discovery", "get_job", "cancel_job"}
@@ -166,26 +164,6 @@ def insert_run(db, row, eligible, trigger, user_id):
     row.last_run_at = run.started_at
     logger.info("discovery run=%s integration=%s state=pending", run.id, row.id)
     return run
-
-
-def redis_client():
-    from redis import Redis
-    return Redis.from_url(os.getenv("REDIS_URL", "redis://localhost:6379/0"),
-        socket_connect_timeout=1, socket_timeout=1, decode_responses=True)
-
-
-def enqueue(run_id):
-    from redis.exceptions import RedisError
-    try:
-        with redis_client() as client:
-            with client.pipeline(transaction=True) as pipeline:
-                pipeline.lpush(QUEUE, str(run_id))
-                pipeline.ltrim(QUEUE, 0, 4095)
-                pipeline.execute()
-        return True
-    except (RedisError, OSError, ValueError):
-        logger.warning("discovery run=%s category=dispatch_hint_unavailable", run_id)
-        return False  # Durable pending intent is scanned/reconciled by worker.
 
 
 def next_run(preset, now):

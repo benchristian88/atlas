@@ -38,7 +38,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-atlas}
       POSTGRES_USER: ${POSTGRES_USER:-atlas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the production bootstrap helper or set a development credential}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:?AUTH_SECRET_KEY must be set}
       ATLAS_DATA_ENCRYPTION_KEY: ${ATLAS_DATA_ENCRYPTION_KEY:?ATLAS_DATA_ENCRYPTION_KEY must be set to 64 random hex characters}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-auto}
@@ -64,8 +63,6 @@ services:
       - runtime_private
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
     healthcheck:
       test:
@@ -108,7 +105,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-atlas}
       POSTGRES_USER: ${POSTGRES_USER:-atlas}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the production bootstrap helper or set a development credential}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
       ATLAS_STATE_DIR: /var/lib/atlas
       ATLAS_DATA_ENCRYPTION_KEY: ${ATLAS_DATA_ENCRYPTION_KEY:?ATLAS_DATA_ENCRYPTION_KEY must be set}
       ATLAS_RUNTIME_ENABLED: ${ATLAS_RUNTIME_ENABLED:-true}
@@ -126,8 +122,6 @@ services:
       - runtime_private
     depends_on:
       postgres:
-        condition: service_healthy
-      redis:
         condition: service_healthy
       api:
         condition: service_healthy
@@ -234,23 +228,8 @@ services:
       timeout: 5s
       retries: 10
 
-  redis:
-    restart: unless-stopped
-    build:
-      context: .
-      dockerfile: alpine-security.Dockerfile
-      target: redis
-    volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
 volumes:
   postgres_data:
-  redis_data:
   atlas_state:
   runtime_control:
   connector_store:

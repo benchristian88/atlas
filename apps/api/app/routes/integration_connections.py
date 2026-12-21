@@ -235,8 +235,6 @@ def _create_integration(payload, request, principal, db):
         audit(db, row, principal, request, "credential_configured", metadata={"fields": provider.state(row)})
         result = response(row, provider)
         db.commit()
-        if initial:
-            discovery.enqueue(initial.id)
         return result
     except HTTPException:
         db.rollback()

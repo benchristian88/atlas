@@ -82,7 +82,7 @@ def test_preflight_collects_missing_services_tools_and_venv_before_any_install_m
     with pytest.raises(SystemExit) as result:
         native.main()
     message = str(result.value)
-    for expected in ("pg_dump", "pg_restore", "python3-venv", "postgresql.service", "redis-server.service", "nginx.service"):
+    for expected in ("pg_dump", "pg_restore", "python3-venv", "postgresql.service", "nginx.service"):
         assert expected in message
     assert "Traceback" not in message and "CalledProcessError" not in message
     assert not native.DESTINATION.exists() and not native.CONFIGURATION.exists()
@@ -120,7 +120,7 @@ def test_preflight_groups_old_node_inactive_services_and_bad_nginx(prepared_host
     monkeypatch.setattr(native, "probe", broken)
     with pytest.raises(ValueError) as result:
         native.preflight()
-    for message in ("Node.js 22", "Start postgresql.service", "Start redis-server.service", "nginx -t"):
+    for message in ("Node.js 22", "Start postgresql.service", "nginx -t"):
         assert message in str(result.value)
 
 

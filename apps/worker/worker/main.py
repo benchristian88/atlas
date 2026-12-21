@@ -1,4 +1,4 @@
-"""Bounded Atlas worker. PostgreSQL owns intent; Redis provides dispatch hints."""
+"""Bounded Atlas worker. PostgreSQL owns intent."""
 import asyncio
 import logging
 import signal
@@ -20,12 +20,6 @@ PAUSED_ERRORS = {"authentication_failed", "tls_trust_required", "source_incompat
 
 
 async def tick(session_factory=SessionLocal):
-    from redis.exceptions import RedisError
-    try:
-        with discovery.redis_client() as client:
-            client.lpop(discovery.QUEUE, count=32)
-    except (RedisError, OSError, ValueError):
-        logger.warning("category=dispatch_hints_unavailable")
     # Missed schedules coalesce to one current run, never a backlog of ticks.
     with normal_operation(read_only=True), session_factory() as db:
         purge_expired(db)
@@ -51,11 +45,8 @@ async def tick(session_factory=SessionLocal):
             row.next_run_at = discovery.next_run(row.schedule_preset, discovery.utcnow())
             try:
                 if discovery.active_run(db, row.id) is None:
-                    run = await discovery.create_run(db, row, trigger="schedule")
-                    db.commit()
-                    discovery.enqueue(run.id)
-                else:
-                    db.commit()
+                    await discovery.create_run(db, row, trigger="schedule")
+                db.commit()
             except (ValueError, OSError, RuntimeError) as error:
                 row.last_error_code = error.code if isinstance(error, discovery.DiscoveryEligibilityError) else "configuration_unavailable"
                 db.commit()

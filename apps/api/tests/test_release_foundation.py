@@ -135,7 +135,7 @@ def test_deployment_restart_and_security_contracts():
     compose = yaml.safe_load((ROOT / "infra/docker/docker-compose.yml").read_text())
     services = compose["services"]
     assert set(services) == {
-        "gateway", "api", "web", "worker", "postgres", "redis",
+        "gateway", "api", "web", "worker", "postgres",
         "runtime", "runtime-init", "connector-bootstrap",
     }
     assert all(
@@ -173,7 +173,7 @@ def test_deployment_restart_and_security_contracts():
         "connector-bootstrap": {"condition": "service_completed_successfully"},
     }
     assert "ports" not in services["postgres"]
-    assert "ports" not in services["redis"]
+    assert "redis" not in services and "redis_data" not in compose["volumes"]
     for key in ("POSTGRES_PASSWORD", "AUTH_SECRET_KEY", "ATLAS_DATA_ENCRYPTION_KEY"):
         assert key not in services["web"].get("environment", {})
         assert key not in services["web"].get("build", {}).get("args", {})

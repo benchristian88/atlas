@@ -448,7 +448,9 @@ def test_docker_upgrade_stops_writers_after_build_and_preserves_configuration(mo
     calls = []
     monkeypatch.setenv(module.ONBOARDING_OVERRIDE, "false")
     monkeypatch.setenv("COMPOSE_PROJECT_NAME", "atlas-existing")
+    monkeypatch.setenv("COMPOSE_REMOVE_ORPHANS", "1")
     def run(arguments, *, env):
+        assert env["COMPOSE_REMOVE_ORPHANS"] == "0"
         assert module.ONBOARDING_OVERRIDE not in env
         assert env["COMPOSE_PROJECT_NAME"] == "atlas-existing"
         calls.append(arguments[6:])
@@ -460,18 +462,21 @@ def test_docker_upgrade_stops_writers_after_build_and_preserves_configuration(mo
     monkeypatch.setattr(module, "docker_upgrade_preflight", preflight)
     monkeypatch.setattr(module, "running_api_configuration", lambda *_: ("b" * 64, "false"))
     monkeypatch.setattr(module, "add_runtime_configuration", lambda *_: None)
-    monkeypatch.setattr(module, "protected_configuration", lambda path, method: {})
+    from configuration import generate_configuration
     environment = tmp_path / "existing.env"
-    environment.write_text("operator configuration"); before = environment.read_bytes()
+    generate_configuration(environment, "docker_compose", ingress={})
+    with environment.open("a") as stream:
+        stream.write("REDIS_URL=obsolete-invalid-url\n")
+    before = environment.read_bytes()
     module.docker_upgrade(environment)
     assert calls[:4] == [
         ["preflight"],
-        ["build", "gateway", "api", "web", "worker", "postgres", "redis", "runtime", "runtime-init", "connector-bootstrap"],
+        ["build", "gateway", "api", "web", "worker", "postgres", "runtime", "runtime-init", "connector-bootstrap"],
         ["preflight"],
         ["stop", "gateway", "web", "worker", "api"],
     ]
     assert calls[4][0] == "up"
-    assert not any("down" in call or "-v" in call for call in calls)
+    assert not any({"down", "-v", "--remove-orphans", "redis"}.intersection(call) for call in calls)
     assert environment.read_bytes() == before
 
 
@@ -653,6 +658,7 @@ def test_native_upgrade_reuses_install_primitives_and_preserves_state(monkeypatc
     configuration = tmp_path / "etc/atlas/atlas.env"
     configuration.parent.mkdir(parents=True)
     values = {key: secrets.token_hex(32) for key in ("POSTGRES_PASSWORD", "AUTH_SECRET_KEY", "ATLAS_DATA_ENCRYPTION_KEY")}
+    values["REDIS_URL"] = "obsolete-invalid-url"
     configuration.write_text("".join(f"{key}={value}\n" for key, value in values.items()) + "AUTH_COOKIE_SECURE=true\n")
     configuration.chmod(0o640)
     original_configuration = configuration.read_bytes()

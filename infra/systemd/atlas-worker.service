@@ -1,7 +1,7 @@
 [Unit]
 Description=Atlas Impact worker boundary
-Requires=postgresql.service redis-server.service
-After=network-online.target postgresql.service redis-server.service
+Requires=postgresql.service
+After=network-online.target postgresql.service
 Wants=network-online.target
 StartLimitIntervalSec=300
 StartLimitBurst=10

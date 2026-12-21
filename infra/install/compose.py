@@ -42,11 +42,12 @@ def main():
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
     compose += ["--env-file", str(configuration)]
-    services = ["gateway", "api", "web", "worker", "postgres", "redis"]
-    subprocess.run(compose + ["up", "-d", "--build", "--wait", "--wait-timeout", "300", *services], check=True)
+    env = os.environ | {"COMPOSE_REMOVE_ORPHANS": "0"}
+    services = ["gateway", "api", "web", "worker", "postgres"]
+    subprocess.run(compose + ["up", "-d", "--build", "--wait", "--wait-timeout", "300", *services], env=env, check=True)
     if not args.manual_only:
         try:
-            subprocess.run(compose + ["up", "-d", "--build", "--wait", "--wait-timeout", "60", "runtime"], check=True)
+            subprocess.run(compose + ["up", "-d", "--build", "--wait", "--wait-timeout", "60", "runtime"], env=env, check=True)
         except (OSError, subprocess.SubprocessError):
             print("Local runtime is unavailable; Atlas knowledge services are ready. Inspect the runtime service and Runtime page.")
     access_url = f"http://{ingress['ATLAS_BIND_ADDRESS']}:{ingress['ATLAS_PORT']}"

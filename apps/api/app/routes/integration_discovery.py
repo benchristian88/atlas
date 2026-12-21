@@ -115,7 +115,6 @@ def start(integration_id, request, principal, db, *, trigger):
             customer_id=row.customer_id, site_id=row.site_id, actor=principal.user, request=request,
             summary="Integration discovery requested", metadata={"trigger": trigger, "integration_id": str(row.id)})
         db.commit()
-        orchestration.enqueue(run.id)
         return run_response(db, run)
     except HTTPException:
         db.rollback()
@@ -194,7 +193,6 @@ def cancel_run(run_id: uuid.UUID, request: Request,
         customer_id=run.customer_id, site_id=run.site_id, actor=principal.user, request=request,
         summary="Integration discovery cancellation requested")
     db.commit()
-    orchestration.enqueue(run.id)
     return run_response(db, run)
 
 

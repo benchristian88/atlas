@@ -1,4 +1,4 @@
-# Development only: optional split-port web/API and local database/cache access.
+# Development only: optional split-port web/API and local database access.
 # Gateway remains available on 3000; direct Next.js uses 3001 to avoid a clash.
 services:
   api:
@@ -12,6 +12,3 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
-  redis:
-    ports:
-      - "127.0.0.1:6379:6379"

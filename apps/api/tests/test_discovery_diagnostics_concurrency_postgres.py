@@ -1,9 +1,7 @@
 """Committed PostgreSQL arming while a creator retains a stale Integration."""
 import asyncio
-from contextlib import nullcontext
 from datetime import timedelta
 import os
-from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine, delete, event, inspect, select
@@ -81,11 +79,7 @@ def test_committed_arming_refreshes_stale_creator_and_is_consumed_once(db, confi
         real_lock(creator, connector_id)
 
     monkeypatch.setattr(lifecycle, "lock_connector", arm_before_creator_lock)
-    enqueued = []
-    monkeypatch.setattr(orchestration, "enqueue", enqueued.append)
     # Exercise scheduling/creation without dispatching a source job.
-    monkeypatch.setattr(orchestration, "redis_client",
-        lambda: nullcontext(SimpleNamespace(lpop=lambda *args, **kwargs: None)))
     async def no_dispatch(session, run_id):
         pass
     monkeypatch.setattr(orchestration, "dispatch", no_dispatch)
@@ -100,12 +94,12 @@ def test_committed_arming_refreshes_stale_creator_and_is_consumed_once(db, confi
             asyncio.run(tick(session_factory=sessions))
 
     create()
-    assert armed and len(stale_rows) == 1 and len(enqueued) == 1
+    assert armed and len(stale_rows) == 1
     with sessions() as verifier:
         runs = list(verifier.scalars(select(DiscoveryRun).where(DiscoveryRun.integration_id == identifier)))
         assert len(runs) == 1
         first = runs[0]
-        assert first.id == enqueued[0] and first.debug_enabled is True
+        assert first.dispatch_state == "pending" and first.debug_enabled is True
         assert first.execution_provenance["debug_enabled"] is True
         assert first.execution_provenance["trigger"] == creation_path
         assert first.debug_expires_at == first.created_at + timedelta(hours=48)
@@ -119,9 +113,48 @@ def test_committed_arming_refreshes_stale_creator_and_is_consumed_once(db, confi
     create()
     with sessions() as verifier:
         runs = list(verifier.scalars(select(DiscoveryRun).where(DiscoveryRun.integration_id == identifier)))
-        assert len(runs) == 2 and len(enqueued) == 2
+        assert len(runs) == 2
         assert [run.id for run in runs if run.debug_enabled] == [first_id]
         following = next(run for run in runs if run.id != first_id)
-        assert following.id == enqueued[1] and following.debug_enabled is False
+        assert following.dispatch_state == "pending" and following.debug_enabled is False
         assert following.execution_provenance["debug_enabled"] is False and following.debug_expires_at is None
         assert verifier.scalar(select(Integration.debug_next_run).where(Integration.id == identifier)) is False
+
+
+def test_two_workers_poll_same_committed_run_once(db, configured, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    from uuid import uuid4
+
+    monkeypatch.syspath_prepend(str(ROOT / "apps/worker"))
+    from worker.main import tick
+
+    row, principal, _, _ = configured
+    sessions = sessionmaker(bind=db.get_bind(), autoflush=False, expire_on_commit=False)
+    with sessions() as producer:
+        identifier = asyncio.run(routes.run_now(row.id, request(), principal, producer))["id"]
+
+    # Both independent scans must observe the same pending row before either claims it.
+    ready = Barrier(2, timeout=10)
+    dispatch = orchestration.dispatch
+    starts = []
+
+    async def race(session, run_id):
+        assert run_id == identifier
+        ready.wait()
+        await dispatch(session, run_id)
+
+    async def start(payload):
+        starts.append(payload["request_id"])
+        return {"state": "queued", "job_id": str(uuid4())}
+
+    monkeypatch.setattr(orchestration, "dispatch", race)
+    monkeypatch.setattr(orchestration.runtime, "run_discovery", start)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        workers = [pool.submit(asyncio.run, tick(session_factory=sessions)) for _ in range(2)]
+        for worker in workers:
+            worker.result(timeout=20)
+    assert starts == [str(identifier)]
+    with sessions() as verifier:
+        run = verifier.get(DiscoveryRun, identifier)
+        assert (run.status, run.dispatch_attempts) == ("running", 1)

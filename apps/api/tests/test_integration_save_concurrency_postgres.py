@@ -75,7 +75,7 @@ def test_overlapping_creates_keep_api_responsive_and_retry_exactly_once(env, tmp
     health = {**_approved_baseline(), "status": "healthy", "packaging_mode": "development",
         "capabilities": {"operations": ["run_discovery", "get_job", "cancel_job"], "aip_versions": ["1.0"]}}
     entered, release, listening = Event(), Event(), Event()
-    calls, hints = [], []
+    calls = []
 
     async def gated_health():
         calls.append(None)
@@ -89,7 +89,6 @@ def test_overlapping_creates_keep_api_responsive_and_retry_exactly_once(env, tmp
 
     monkeypatch.setattr(runtime, "health", gated_health)
     monkeypatch.setattr(connector_lifecycle, "package_store", lambda: store)
-    monkeypatch.setattr(discovery_orchestration, "enqueue", hints.append)
     monkeypatch.setenv("ATLAS_DATA_ENCRYPTION_KEY", secrets.token_hex(32))
     with env.sessions.begin() as db:
         connector_lifecycle.activate(db, stored, health)
@@ -154,7 +153,6 @@ def test_overlapping_creates_keep_api_responsive_and_retry_exactly_once(env, tmp
                     [run] = db.scalars(select(DiscoveryRun).where(DiscoveryRun.site_id == site_id))
                     assert (run.integration_id, run.data_source_id, run.dispatch_state, run.created_by_user_id) == (
                         row.id, source.id, "pending", actor.id)
-                    assert hints == [run.id]
                     audits = db.execute(select(AuditEvent.event_type, AuditEvent.user_id)
                         .where(AuditEvent.target_id == row.id).order_by(AuditEvent.event_type)).all()
                     assert audits == [("integration.created", actor.id), ("integration.credential_configured", actor.id)]
@@ -179,7 +177,7 @@ def authorization_case(env, tmp_path, monkeypatch, request):
     store = PackageStore(tmp_path / "authority-store")
     health = {**_approved_baseline(), "status": "healthy", "packaging_mode": "development",
         "capabilities": {"operations": ["run_discovery", "get_job", "cancel_job"], "aip_versions": ["1.0"]}}
-    references, hints = [], []
+    references = []
 
     async def report_health():
         return health
@@ -194,11 +192,10 @@ def authorization_case(env, tmp_path, monkeypatch, request):
     monkeypatch.setattr(connector_lifecycle, "package_store", lambda: store)
     monkeypatch.setattr(runtime, "health", report_health)
     monkeypatch.setattr(runtime, "verify_connector", verify_reference)
-    monkeypatch.setattr(discovery_orchestration, "enqueue", hints.append)
     monkeypatch.setenv("ATLAS_DATA_ENCRYPTION_KEY", secrets.token_hex(32))
     try:
         yield SimpleNamespace(pair=pair, package=package, verifier=verifier, store=store,
-            health=health, references=references, hints=hints)
+            health=health, references=references)
     finally:
         with env.sessions.begin() as db:
             for model in (DiscoveryRun, IntegrationSecret, Integration, AuditEvent):
@@ -355,7 +352,6 @@ def test_staged_save_rolls_back_when_actor_loses_authority(env, active_connector
         assert_invalid_session(actor.client.get("/api/auth/me"))
         assert_invalid_session(result)
     assert_no_saved_state(env, site_id)
-    assert case.hints == []
 
 
 @pytest.mark.parametrize("operation", ["run", "initial-discovery", "test-connection", "schedule"])
@@ -390,7 +386,6 @@ def test_saved_integration_writer_rechecks_authority_after_connector_lock(env, a
         assert db.scalar(select(DiscoveryRun.id).where(DiscoveryRun.integration_id == row.id)) is None
         actions = set(db.scalars(select(AuditEvent.event_type).where(AuditEvent.site_id == site_id)))
         assert actions == {"integration.created", "integration.credential_configured"}
-    assert case.hints == []
 
 
 @pytest.mark.parametrize("revocation", ["grant", "session"])
@@ -399,7 +394,8 @@ def test_debug_delete_rechecks_authority_after_run_lock(env, active_connector, m
     actor = env.actor({"integrations.manage", "integrations.run", "integrations.view", "integration_runtime.manage"})
     saved = actor.client.post("/api/integrations", json=connection_payload(case))
     assert saved.status_code == 201
-    [run_id] = case.hints
+    with env.sessions() as db:
+        [run_id] = db.scalars(select(DiscoveryRun.id).where(DiscoveryRun.integration_id == UUID(saved.json()["id"])))
     runtime_deletions = []
 
     async def get_job(*args, **kwargs):
@@ -492,7 +488,6 @@ def test_create_revalidates_originating_session_after_runtime_health(env, active
             result = request.result(timeout=8)
         assert_invalid_session(result)
         assert_no_saved_state(env, site_id)
-        assert case.hints == []
     finally:
         if epoch_changed:
             with env.sessions.begin() as db:
@@ -535,7 +530,6 @@ def test_saved_probe_rolls_back_after_dispatched_runtime_work(env, active_connec
         assert set(db.scalars(select(AuditEvent.event_type).where(AuditEvent.target_id == row.id))) == {
             "integration.created", "integration.credential_configured",
         }
-    assert case.hints == []
 
 
 @pytest.mark.parametrize("authorization_case,preparation,authority,requested,enabled,schedule,run_exists", [
@@ -602,7 +596,6 @@ def test_create_checks_every_durable_discovery_intent(env, active_connector, mon
         if authority == "withdrawn":
             assert saved.json()["detail"] == "Discovery permission changed while saving the Integration"
         assert_no_saved_state(env, site_id)
-        assert case.hints == []
         # The failed request did not claim the key. The same actor can retry a
         # configuration-only save on the same key, then replay the result.
         saved = actor.client.post("/api/integrations", json={**payload, "start_initial_discovery": False})
@@ -634,9 +627,8 @@ def test_create_checks_every_durable_discovery_intent(env, active_connector, mon
                 row.id, source.id, "pending", actor.id,
             )
             assert row.last_run_at == run.started_at
-            assert case.hints == [run.id]
         else:
-            assert runs == [] and row.last_run_at is None and case.hints == []
+            assert runs == [] and row.last_run_at is None
         assert set(db.execute(select(AuditEvent.event_type, AuditEvent.user_id).where(AuditEvent.site_id == site_id))) == {
             ("integration.created", actor.id), ("integration.credential_configured", actor.id),
         }

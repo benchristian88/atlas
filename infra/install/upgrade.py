@@ -228,13 +228,14 @@ def docker_upgrade(configuration, *, validate_only=False, overrides=()):
         compose.extend(["-f", str(override.resolve(strict=True))])
     # The retained file is the upgrade's source for this one operator override.
     # Preserve Compose project selection and all unrelated interpolation inputs.
-    env = os.environ.copy()
+    # Preserve legacy services even if the caller normally removes orphans.
+    env = os.environ | {"COMPOSE_REMOVE_ORPHANS": "0"}
     shell_override = env.pop(ONBOARDING_OVERRIDE, None)
     prepared = docker_upgrade_preflight(compose, env, shell_override)
     if validate_only:
         return
     # Build before the maintenance window. Writers stop before API migration.
-    run(compose + ["build", "gateway", "api", "web", "worker", "postgres", "redis",
+    run(compose + ["build", "gateway", "api", "web", "worker", "postgres",
                    "runtime", "runtime-init", "connector-bootstrap"], env=env)
     if docker_upgrade_preflight(compose, env, shell_override) != prepared:
         raise ValueError("Upgrade blocked before cutover: the API container, database storage or Guided setup configuration "
@@ -243,7 +244,7 @@ def docker_upgrade(configuration, *, validate_only=False, overrides=()):
     add_runtime_configuration(configuration, "docker_compose")
     values = protected_configuration(configuration, "docker_compose")
     run(compose + ["stop", "gateway", "web", "worker", "api"], env=env)
-    services = ["gateway", "api", "web", "worker", "postgres", "redis"]
+    services = ["gateway", "api", "web", "worker", "postgres"]
     runtime_enabled = values.get("ATLAS_RUNTIME_ENABLED", "true").lower() not in {"false", "0", "no"}
     if not runtime_enabled:
         run(compose + ["stop", "runtime"], env=env)

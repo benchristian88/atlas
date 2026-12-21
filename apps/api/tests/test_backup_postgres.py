@@ -15,7 +15,6 @@ from alembic import command
 from fastapi.testclient import TestClient
 import pyotp
 import pytest
-from redis import Redis
 from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.orm import Session
 
@@ -59,7 +58,7 @@ def installations(tmp_path, monkeypatch):
     monkeypatch.setenv("ATLAS_INSTALL_METHOD", "development")
     monkeypatch.setenv("AUTH_COOKIE_SECURE", "false")
     monkeypatch.setenv("AUTH_SECRET_KEY", secrets.token_hex(48))
-    monkeypatch.setenv("REDIS_URL", os.getenv("ATLAS_TEST_H3_REDIS_URL", ""))
+    monkeypatch.setenv("REDIS_URL", "obsolete-invalid-url")
     source_key, target_key = secrets.token_hex(32), secrets.token_hex(32)
     monkeypatch.setenv("ATLAS_DATA_ENCRYPTION_KEY", source_key)
     migrate(source); migrate(target)
@@ -209,9 +208,6 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
     environment_file = inst["tmp"] / "target.env"
     environment_file.write_text("target deployment configuration")
     before = environment_file.read_bytes()
-    if os.getenv("ATLAS_TEST_H3_REDIS_URL"):
-        redis = Redis.from_url(os.environ["ATLAS_TEST_H3_REDIS_URL"])
-        redis.set("stale-job", "old database id")
     first_restore_step = int(time.time()) // totp.interval
     restore(inst, archive)
     last_restore_step = int(time.time()) // totp.interval
@@ -291,8 +287,6 @@ def test_fresh_full_state_mfa_portability_target_secrets_and_sessions(installati
         completed = client.get(f"/api/onboarding/{customer_id}/{completed_site_id}").json()
         assert completed["status"] == "completed" and completed["progress"]["stage_decisions"] == completed_decisions
         assert client.post("/api/setup/verify", json={"code": secrets.token_urlsafe(24)}).status_code == 409
-    if os.getenv("ATLAS_TEST_H3_REDIS_URL"):
-        assert redis.dbsize() == 0
 
 
 def test_same_archive_second_target_key_and_overwrite_removes_later_data(installations):

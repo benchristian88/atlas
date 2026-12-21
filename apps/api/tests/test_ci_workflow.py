@@ -134,16 +134,6 @@ def test_ci_has_only_read_permissions_pinned_actions_and_no_publication():
 def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     job = ordinary_job()
     assert job["env"]["PYTHONPATH"] == "${{ github.workspace }}/plugins/sdk:${{ github.workspace }}/plugins/proxmox"
-    redis_urls = {
-        "ATLAS_TEST_H3_REDIS_URL": "redis://127.0.0.1:6379/0",
-        "ATLAS_TEST_CP2_REDIS_URL": "redis://127.0.0.1:6379/1",
-    }
-    for name, url in redis_urls.items():
-        assert job["env"][name] == url
-    redis = job["services"]["redis"]
-    assert re.fullmatch(r"redis:7\.4\.\d+-alpine@sha256:[a-f0-9]{64}", redis["image"])
-    assert redis["ports"] == ["127.0.0.1:6379:6379"]
-    assert '--health-cmd "redis-cli ping"' in redis["options"]
     source = (ROOT / "infra/ci/prepare-postgres.py").read_text()
     tree = ast.parse(source)
     databases = next(ast.literal_eval(node.value) for node in tree.body
@@ -151,14 +141,14 @@ def test_backend_enables_every_optional_database_suite_and_rejects_skips():
     required = set()
     for path in (ROOT / "apps/api/tests").glob("test_*.py"):
         required.update(re.findall(r"ATLAS_TEST_[A-Z0-9_]+URL", path.read_text()))
-    assert required - redis_urls.keys() == set(databases)
+    assert required == set(databases)
     assert len({name for name, _ in databases.values()}) == len(databases) == 15
     assert sum(migrate for _, migrate in databases.values()) == 5
     assert all(not migrate for key, (_, migrate) in databases.items() if "MIGRATION" in key)
     assert "NOSUPERUSER NOCREATEDB NOCREATEROLE" in source
     shell = runs(job)
-    assert 'echo "REDIS_URL=redis://127.0.0.1:6379/0" >> "$GITHUB_ENV"' in shell
     assert re.search(r"postgres:17\.\d+-alpine@sha256:[a-f0-9]{64}", shell)
+    assert "redis" not in job.get("services", {}) and "REDIS_URL" not in shell
     assert "--publish 127.0.0.1:5432:5432" in shell
     assert "POSTGRES_HOST_AUTH_METHOD" not in shell
     assert "--env-file" in shell and "configuration.py --method docker_compose" in shell
@@ -652,13 +642,13 @@ def test_release_integrity_reuses_h4_and_builds_without_publication():
     shell = runs(job)
     for command in ("release.py metadata", "build --dry-run", "verify --require-committed",
                     "sha256sum -c SHA256SUMS", "compose.py --help", "native.py --help",
-                    "upgrade.py", "protected_configuration", "config --quiet", "build gateway api web worker postgres redis runtime runtime-init connector-bootstrap",
+                    "upgrade.py", "protected_configuration", "config --quiet", "build gateway api web worker postgres runtime runtime-init connector-bootstrap",
                     "docker-compose.dev.yml", "git diff --check", "actionlint@v1.7.12"):
         assert command in shell
     assert "--worktree" not in shell
     assert all(" up " not in step.get("run", "") for step in job["steps"])
     for configured_job in (job, release["build"]):
-        assert "build gateway api web worker postgres redis runtime runtime-init connector-bootstrap" in runs(configured_job)
+        assert "build gateway api web worker postgres runtime runtime-init connector-bootstrap" in runs(configured_job)
     assert "python -m pytest docs/architecture/integrations/contracts/tests" in shell
 
 

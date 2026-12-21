@@ -73,7 +73,7 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/atlas-package.env"' EXIT
           python infra/install/configuration.py --method docker_compose --output "$RUNNER_TEMP/atlas-package.env"
           docker compose --env-file "$RUNNER_TEMP/atlas-package.env" -f "$RUNNER_TEMP"/atlas-package/atlas-docker-compose-*/infra/docker/docker-compose.yml config --quiet
-          docker compose --env-file "$RUNNER_TEMP/atlas-package.env" -f "$RUNNER_TEMP"/atlas-package/atlas-docker-compose-*/infra/docker/docker-compose.yml build gateway api web worker postgres redis runtime runtime-init connector-bootstrap
+          docker compose --env-file "$RUNNER_TEMP/atlas-package.env" -f "$RUNNER_TEMP"/atlas-package/atlas-docker-compose-*/infra/docker/docker-compose.yml build gateway api web worker postgres runtime runtime-init connector-bootstrap
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:

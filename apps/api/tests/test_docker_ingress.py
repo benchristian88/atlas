@@ -134,7 +134,7 @@ def test_production_gateway_is_the_only_published_service():
     assert dev["api"]["ports"] == ["127.0.0.1:8000:8000"]
     assert dev["web"]["ports"] == ["127.0.0.1:3001:3000"]
     assert dev["postgres"]["ports"] == ["127.0.0.1:5432:5432"]
-    assert dev["redis"]["ports"] == ["127.0.0.1:6379:6379"]
+    assert "redis" not in dev
     assert dev["api"]["environment"]["FORWARDED_ALLOW_IPS"] != "*"
 
 
@@ -179,6 +179,8 @@ def test_installer_passes_actual_url_without_printing_secrets(configuration, mon
     commands = []
     def run(command, **kw):
         commands.append(command)
+        if "up" in command:
+            assert kw["env"]["COMPOSE_REMOVE_ORPHANS"] == "0" and "redis" not in command
         if command[-3:] == ["config", "--format", "json"]:
             assert not (tmp_path / "atlas.env").exists()
             return SimpleNamespace(stdout=json.dumps({

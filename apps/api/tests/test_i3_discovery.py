@@ -97,10 +97,8 @@ def new_run(db, configured):
     return run
 
 
-def test_guided_save_uses_manual_schedule_and_pins_installed_package(db, configured, monkeypatch):
+def test_guided_save_uses_manual_schedule_and_pins_installed_package(db, configured):
     row, principal, _, _ = configured
-    queued = []
-    monkeypatch.setattr(orchestration, "enqueue", queued.append)
     payload = connections.ConnectionCreate(
         creation_key=uuid.uuid4(), name="Verified guided connection", connector_id=row.connector_id,
         customer_id=row.customer_id, site_id=row.site_id, config=row.config_json,
@@ -120,16 +118,14 @@ def test_guided_save_uses_manual_schedule_and_pins_installed_package(db, configu
     saved = asyncio.run(connections.create_integration(payload, request(), principal, db))
     assert saved["schedule_preset"] == "manual"
     assert orchestration.active_run(db, saved["id"]) is None
-    assert queued == []
 
     ordinary = payload.model_copy(update={"creation_key": uuid.uuid4(), "start_initial_discovery": True,
         "expected_connector_digest": None})
     saved = asyncio.run(connections.create_integration(ordinary, request(), principal, db))
     automatic = orchestration.active_run(db, saved["id"])
-    assert automatic is not None
+    assert automatic is not None and automatic.dispatch_state == "pending"
     assert automatic.execution_provenance["trigger"] == "onboarding"
     assert saved["schedule_preset"] == "hourly"
-    assert queued == [automatic.id]
 
 
 def auth_request(token):
@@ -363,27 +359,23 @@ def test_dispatch_duplicate_delivery_secret_lease_and_runtime_recovery(db, confi
     assert run.status == "failed" and run.dispatch_state == "settled" and run.error_message == "runtime_interrupted"
 
 
-def test_run_now_real_redis_duplicate_hints_dispatch_once(db, configured, monkeypatch):
-    monkeypatch.setattr(orchestration, "QUEUE", "atlas:test:i3:" + uuid.uuid4().hex)
-    with orchestration.redis_client() as redis:
-        assert redis.ping()
-        result = asyncio.run(routes.run_now(configured[0].id, request(), configured[1], db))
-        identifier = result["id"]
-        assert result["status"] == "pending" and redis.llen(orchestration.QUEUE) == 1
-        with pytest.raises(HTTPException) as error:
-            asyncio.run(routes.run_now(configured[0].id, request(), configured[1], db))
-        assert error.value.status_code == 409 and error.value.detail["run_id"] == str(identifier)
-        redis.lpush(orchestration.QUEUE, str(identifier), str(identifier))
-        calls = []
-        async def start(payload):
-            calls.append(payload["credentials"])
-            return {"state": "queued", "job_id": str(uuid.uuid4())}
-        monkeypatch.setattr(orchestration.runtime, "run_discovery", start)
-        sys.path.insert(0, str(ROOT / "apps/worker"))
-        from worker.main import tick
-        asyncio.run(tick(session_factory=lambda: db))
-        asyncio.run(orchestration.dispatch(db, identifier))
-        assert calls == [{}] and redis.llen(orchestration.QUEUE) == 0
+def test_run_now_polled_once_despite_duplicate_dispatch(db, configured, monkeypatch):
+    result = asyncio.run(routes.run_now(configured[0].id, request(), configured[1], db))
+    identifier = result["id"]
+    assert result["status"] == "pending"
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(routes.run_now(configured[0].id, request(), configured[1], db))
+    assert error.value.status_code == 409 and error.value.detail["run_id"] == str(identifier)
+    calls = []
+    async def start(payload):
+        calls.append(payload["credentials"])
+        return {"state": "queued", "job_id": str(uuid.uuid4())}
+    monkeypatch.setattr(orchestration.runtime, "run_discovery", start)
+    sys.path.insert(0, str(ROOT / "apps/worker"))
+    from worker.main import tick
+    asyncio.run(tick(session_factory=lambda: db))
+    asyncio.run(orchestration.dispatch(db, identifier))
+    assert calls == [{}]
 
 
 def test_retry_bounds_and_disabled_pending_intent_never_execute(db, configured, monkeypatch):
@@ -421,3 +413,17 @@ def test_schedule_manual_permission_and_scoped_nondisclosure(db, configured, mon
     asyncio.run(tick(session_factory=lambda: db))
     # tick owns/closes its sessions: use the shared connection for verification.
     assert len(dispatched) == 1
+
+
+def test_expired_pending_run_settles_without_starting_runtime(db, configured, monkeypatch):
+    run = new_run(db, configured)
+    later = orchestration.utcnow() + timedelta(minutes=16)
+    monkeypatch.setattr(orchestration, "utcnow", lambda: later)
+
+    async def unexpected_start(payload):
+        pytest.fail("Expired discovery reached the runtime")
+
+    monkeypatch.setattr(orchestration.runtime, "run_discovery", unexpected_start)
+    asyncio.run(orchestration.dispatch(db, run.id))
+    assert (run.status, run.error_message, run.dispatch_attempts) == ("failed", "dispatch_expired", 0)
+    assert run.dispatch_state == "settled"

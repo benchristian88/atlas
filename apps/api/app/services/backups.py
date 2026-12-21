@@ -1,8 +1,8 @@
 """One bounded in-process backup/restore executor, shared by API and local CLI.
 
-Atlas's current worker is idle and has no queue. Passphrases stay only in this
-process; jobs are not restartable or serialized into Redis. Target-local locks
-and encrypted recovery artifacts survive crashes without becoming backup data.
+Backup passphrases stay only in this process. Jobs are not restartable.
+Target-local locks and encrypted recovery artifacts survive crashes without
+becoming backup data.
 """
 from __future__ import annotations
 
@@ -36,24 +36,6 @@ logger = logging.getLogger("atlas.backup")
 def restore_epoch(db: Session) -> str:
     value = db.scalar(select(SystemSetting.value_).where(SystemSetting.key == RESTORE_EPOCH_KEY))
     return str(value) if value is not None else ""
-
-
-def clear_redis(*, check_only=False):
-    import os
-    url = os.getenv("REDIS_URL") or ("redis://127.0.0.1:6379/0" if os.getenv("ATLAS_INSTALL_METHOD") == "systemd" else None)
-    if url:
-        from redis import Redis
-        from redis.exceptions import RedisError
-        try:
-            with Redis.from_url(url, socket_timeout=5, socket_connect_timeout=5) as redis:
-                # Supported deployments dedicate the selected Redis database to
-                # Atlas; no source Redis data is imported.
-                if check_only:
-                    redis.ping()
-                else:
-                    redis.flushdb()
-        except (RedisError, ValueError):
-            raise BackupError("Atlas transient cache could not be invalidated.") from None
 
 
 class BackupService:
@@ -90,7 +72,6 @@ class BackupService:
         if opened.manifest.postgres_major > major:
             raise BackupError("Backup requires a newer PostgreSQL server major version.")
         self.postgres.validate_dump(opened.dump, opened.manifest.source_revision)
-        clear_redis(check_only=True)
         return opened, key
 
     def authorize_current(self, authorization):
@@ -214,7 +195,6 @@ class BackupService:
             destructive = True
             self.postgres.replace(opened.dump)
             self.post_restore(opened, target_key, authorization["actor_email"])
-            clear_redis()
             runtime.clear_maintenance()
         except BaseException:
             if recovery:
@@ -250,7 +230,6 @@ class BackupService:
                 revision = connection.scalar(text("SELECT version_num FROM alembic_version"))
                 if revision != restored.manifest.source_revision:
                     raise BackupError("Local rollback validation failed.")
-            clear_redis()
             self.audit("restore.failed", actor_email=actor_email, success=False)
             self.audit("restore.rollback_completed", actor_email=actor_email)
             runtime.clear_maintenance()
