@@ -3,4 +3,4 @@ FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f666
 RUN apk add --no-cache --upgrade 'libexpat=2.11.0-r0' 'libxml2=2.13.9-r5' 'zlib=1.4-r0'
 
 FROM postgres:17.12-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73 AS postgres
-RUN apk add --no-cache --upgrade 'libcrypto3=3.5.9-r1' 'libssl3=3.5.9-r1' 'libxml2=2.13.9-r5'
+RUN apk add --no-cache --upgrade 'libcrypto3=3.5.10-r0' 'libssl3=3.5.10-r0' 'libxml2=2.13.9-r5'

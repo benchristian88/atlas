@@ -7,7 +7,7 @@ LABEL org.opencontainers.image.title="Atlas Ansible Runtime" \
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        'libzstd1=1.5.7+dfsg-1+deb13u1' 'login.defs=1:4.17.4-2+deb13u1' 'passwd=1:4.17.4-2+deb13u1' \
+        'libzstd1=1.5.7+dfsg-1+deb13u1' 'login.defs=1:4.17.5-0+deb13u1' 'passwd=1:4.17.5-0+deb13u1' \
     && rm -rf /var/lib/apt/lists/*
 COPY vendor/sdk /vendor/sdk
 RUN pip install --no-index --no-deps --require-hashes --find-links /vendor/sdk -r /vendor/sdk/requirements.txt
